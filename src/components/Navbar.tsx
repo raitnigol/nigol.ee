@@ -14,6 +14,11 @@ const pages = [
 		href: "/physical-media",
 		title: "Media Collection",
 		color: "text-emerald-400 signature"
+	},
+	{
+		href: "/digital-art",
+		title: "Digital Art",
+		color: "text-sky-300 signature"
 	}
 ];
 
