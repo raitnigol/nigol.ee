@@ -12,6 +12,12 @@ Open the [private Record Room](https://pohhuy-record-room.nixol.chatgpt.site/man
 
 The public site reads the published collection at `/physical-media`. The management interface, drafts, acquisition details, private notes and write operations stay in the Record Room. The public reader uses fixed upstream paths for the published feed and its uploaded cover art. It never forwards browser credentials. The public feed is refreshed after at most 60 seconds on the next server request. New requests for uploaded artwork check current publication before serving the image.
 
+## Digital art
+
+The gallery is at `/digital-art`. Add image files to `public/images/art/` and entries to `src/data/digitalArt.ts` in display order. Each entry needs its image path, descriptive alt text, and original width and height in pixels. Titles and years are optional. Images retain their proportions and link to the original file.
+
+The page shows a simple empty state until the first artwork is added.
+
 ## Vercel environments
 
 Set `RECORD_ROOM_READ_TOKEN` as a server-side sensitive environment variable. Its value is the private Record Room's Sites service-access bearer, obtained by the owner through the Sites connection. Supply the raw value without a Bearer prefix. The Record Room consumes this credential at the hosting boundary. Record management requires separate owner authorization. Keep all management credentials on the private Site.
