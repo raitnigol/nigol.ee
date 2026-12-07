@@ -14,9 +14,9 @@ The public site reads the published collection at `/physical-media`. The managem
 
 ## Digital art
 
-The gallery is at `/digital-art`. Add image files to `public/images/art/` and entries to `src/data/digitalArt.ts` in display order. Each entry needs its image path, descriptive alt text, and original width and height in pixels. Titles and years are optional. Images retain their proportions and link to the original file.
+The gallery at `/digital-art` uses React Photo Album's server component and a dynamically loaded Yet Another React Lightbox with Zoom and Download. Next.js Image serves responsive previews at quality 90. The lightbox and original download use the unchanged source file, preserving all uploaded pixels.
 
-The page shows a simple empty state until the first artwork is added.
+Add original image files to `src/assets/art/`, import them in `src/data/digitalArt.ts`, and add entries in display order with descriptive alt text. Static imports provide dimensions and blur placeholders automatically; titles and years are optional. Next.js fingerprints the files for immutable caching, so replacing an image generates a new URL. Preview compression does not modify the source file.
 
 ## Vercel environments
 
