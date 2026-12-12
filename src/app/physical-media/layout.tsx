@@ -26,6 +26,7 @@ const prepareReload = `
 		rule(".site-header", "height:" + px(layout.header));
 		rule("#collection-loading", "height:" + px(layout.height) + ";background:" + tiles(0,0));
 		rule("#collection", "height:" + px(layout.shelf) + ";overflow:clip");
+		if (layout.listening) rule("#listening .rr-listening-content", "height:" + px(layout.listening) + ";overflow:clip");
 		rule("#collection .rr-grid", "grid-template-rows:" + layout.rows.map(px).join(" "));
 		layout.headings.forEach((h, i) => rule(
 			"#spotify-listening .physical-media-spotify > section:nth-of-type(" + (i+1) + ") h3",

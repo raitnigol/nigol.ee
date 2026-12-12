@@ -3,7 +3,16 @@ export type Format = (typeof formats)[number];
 const sorts = ["shelf", "artist", "title", "new", "old"] as const;
 export type Sort = (typeof sorts)[number];
 
+export type RoomState = {
+	format: Format;
+	query: string;
+	limit: number;
+	chosen?: string;
+	playerOpen?: boolean;
+};
+
 type Shelf = {
+	listening?: RoomState;
 	format: Format;
 	sort: Sort;
 	view: "grid" | "list";
@@ -12,6 +21,31 @@ type Shelf = {
 };
 
 export const pageSize = 24;
+export const formatAnchors = { cd: "cds", vinyl: "vinyl", mixed: "mixed" };
+
+export function syncFormatLink(format: Format) {
+	if (!Object.values(formatAnchors).includes(location.hash.slice(1))) return;
+	const fragment = format === "all" ? "" : "#" + formatAnchors[format];
+	history.replaceState(
+		history.state,
+		"",
+		location.pathname + location.search + fragment
+	);
+}
+
+function validRoom(value: RoomState) {
+	return (
+		value &&
+		formats.includes(value.format) &&
+		typeof value.query === "string" &&
+		Number.isSafeInteger(value.limit) &&
+		value.limit > 0 &&
+		(value.chosen === undefined || typeof value.chosen === "string") &&
+		(value.playerOpen === undefined ||
+			typeof value.playerOpen === "boolean")
+	);
+}
+
 export const storageKey = "nigol:physical-media:reload";
 
 // Keep the anchor shareable at its destination. Once the reader moves away,
@@ -79,6 +113,9 @@ function measureLayout(shelf: Shelf) {
 		header: document.querySelector(".site-header")?.getBoundingClientRect()
 			.height,
 		shelf: box.height,
+		listening: room
+			.querySelector(".rr-listening-content")
+			?.getBoundingClientRect().height,
 		rows: grid
 			? getComputedStyle(grid).gridTemplateRows.split(" ").map(parseFloat)
 			: [],
@@ -167,7 +204,8 @@ export function takeReloadPosition(): (Shelf & { y: number }) | undefined {
 			(saved.view === "grid" || saved.view === "list") &&
 			typeof saved.query === "string" &&
 			Number.isSafeInteger(saved.limit) &&
-			saved.limit > 0
+			saved.limit > 0 &&
+			(saved.listening === undefined || validRoom(saved.listening))
 		)
 			return saved;
 	} catch {

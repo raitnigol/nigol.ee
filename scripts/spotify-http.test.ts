@@ -246,3 +246,44 @@ test("an invalid grant response is rejected before a resource request and does n
 	assert.equal((await read()).body.id, "artist-id");
 	assert.equal(tokenRequests, 2);
 });
+
+test("concurrent listening history requests share six Spotify lookups and can retry a failure", async t => {
+	const { default: handler } = await import("../src/pages/api/topMusic");
+	let requests = 0;
+	let failed = true;
+	t.mock.method(console, "error", () => {});
+	mockSpotify(t, (_request, url) => {
+		if (url.href === TOKEN_URL) return token("chart-access");
+		requests++;
+		if (failed) return new Response(null, { status: 503 });
+		return Response.json({ items: [] });
+	});
+	async function read() {
+		let statusCode = 0;
+		const response = {
+			setHeader() {},
+			status(code: number) {
+				statusCode = code;
+				return this;
+			},
+			json() {}
+		};
+		await handler(
+			{ method: "GET", query: { view: "history" } } as Parameters<
+				typeof handler
+			>[0],
+			response as unknown as Parameters<typeof handler>[1]
+		);
+		return statusCode;
+	}
+	assert.deepEqual(await Promise.all([read(), read()]), [503, 503]);
+	assert.equal(requests, 6);
+	failed = false;
+	assert.deepEqual(
+		await Promise.all([read(), read(), read()]),
+		[200, 200, 200]
+	);
+	assert.equal(requests, 12);
+	assert.equal(await read(), 200);
+	assert.equal(requests, 12);
+});

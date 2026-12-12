@@ -1,7 +1,7 @@
 import Image, { getImageProps } from "next/image";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 
-export const formatNames = { cd: "CD", vinyl: "Vinyl", mixed: "Mixed set" };
+export { formatNames } from "../../lib/recordPath";
 const fallbackArt = "/images/physical-media/covers/placeholder.jpg";
 
 const coverSlots = {

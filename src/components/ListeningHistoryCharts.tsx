@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
 import { ArtistList } from "./ArtistList";
 import { TrackList } from "./TrackList";
@@ -22,10 +22,10 @@ const trackSections = [
 	},
 	{
 		id: "long",
-		title: "Top tracks I've listened to of all time",
+		title: "Top tracks I've listened to over the past year",
 		tracksKey: "long" as const,
 		artistsKey: "long" as const,
-		genreLabel: "All time"
+		genreLabel: "Past year"
 	}
 ];
 
@@ -40,26 +40,55 @@ function formatGenreList(names: string[]): string {
 	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
-function genreIntro(label: string): string {
-	if (label === "Past month") return "This month leans toward";
-	if (label === "Past 6 months") return "Over the past six months it's been";
-	return "Across everything, it keeps coming back to";
-}
-
 function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
-	if (genres.length === 0)
-		return (
-			<div
-				aria-hidden="true"
-				className="physical-media-section__description"
-			/>
-		);
+	const summary = useRef<HTMLParagraphElement>(null);
+	const [clipped, setClipped] = useState(false);
+	const text = formatGenreList(genres);
+	useEffect(() => {
+		const element = summary.current;
+		if (!element || !text) return;
+		const observer = new ResizeObserver(() => {
+			setClipped(element.scrollHeight > element.clientHeight + 1);
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [text, label]);
 
 	return (
-		<p className="physical-media-section__description">
-			{genreIntro(label)}{" "}
-			<span className="text-white">{formatGenreList(genres)}</span>.
-		</p>
+		<div className="physical-media-section__description">
+			<p ref={summary}>
+				{text && (
+					<>
+						{label} · Genres from my top artists{" · "}
+						<span className="text-white">{text}</span>.
+					</>
+				)}
+			</p>
+			{text && clipped && (
+				<>
+					<button
+						type="button"
+						className="rr-genres-more"
+						popoverTarget="rr-genres"
+						aria-label="Show all genres"
+					>
+						…
+					</button>
+					<div id="rr-genres" popover="auto">
+						<p>{label} · Genres from my top artists</p>
+						<p>{text}.</p>
+						<button
+							type="button"
+							className="rr-link-button"
+							popoverTarget="rr-genres"
+							popoverTargetAction="hide"
+						>
+							Close
+						</button>
+					</div>
+				</>
+			)}
+		</div>
 	);
 }
 
@@ -76,8 +105,8 @@ export function ListeningHistoryCharts({
 
 	const genreLabel =
 		activeCarousel >= ARTISTS_SECTION_INDEX
-			? "All time"
-			: trackSections[activeCarousel]?.genreLabel ?? "All time";
+			? "Past year"
+			: trackSections[activeCarousel]?.genreLabel ?? "Past year";
 
 	const genres = history?.genres[genreRangeKey] ?? [];
 
@@ -99,6 +128,7 @@ export function ListeningHistoryCharts({
 						{section.title}
 					</h3>
 					<TrackList
+						label={section.title}
 						tracks={history?.tracks[section.tracksKey]}
 						priority={index === 0}
 						isActive={activeCarousel === index}
@@ -115,7 +145,7 @@ export function ListeningHistoryCharts({
 							: "text-subtle"
 					}`}
 				>
-					{"Top artists I've listened to of all time"}
+					{"Top artists I've listened to over the past year"}
 				</h3>
 				<ArtistList
 					artists={history?.artists}

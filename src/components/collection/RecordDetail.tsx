@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { recordPath } from "../../lib/recordPath";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
@@ -19,8 +20,6 @@ export function RecordDetail({
 	onClose: () => void;
 }) {
 	const ref = useRef<HTMLDialogElement>(null);
-	const [play, setPlay] = useState(false);
-	const [copyStatus, setCopyStatus] = useState("");
 	useEffect(() => {
 		const dialog = ref.current;
 		const opener = document.activeElement;
@@ -31,34 +30,6 @@ export function RecordDetail({
 				opener.focus({ preventScroll: true });
 		};
 	}, []);
-
-	const digital = record.metadataKind === "digital";
-	const credit = artworkCredits.get(record.imageSource || "");
-	const facts = [
-		[
-			"Format",
-			[
-				record.mediaCount && `${record.mediaCount} ×`,
-				formatNames[record.format]
-			]
-				.filter(Boolean)
-				.join(" ")
-		],
-		[
-			record.editionDate
-				? "Edition date"
-				: digital
-				? "Digital release"
-				: "Album year",
-			record.editionDate || record.year
-		],
-		[digital ? "Digital label" : "Label", record.label],
-		["Country", record.country],
-		["Catalogue number", record.catalogNumber],
-		["Packaging", record.packaging],
-		["Colour", record.color],
-		["Tracks", record.tracks]
-	];
 
 	return (
 		<dialog
@@ -91,93 +62,137 @@ export function RecordDetail({
 					Close <span aria-hidden="true">×</span>
 				</button>
 			</header>
-			<div className="rr-detail-content">
-				<div className="rr-detail-art">
-					<RecordArt record={record} slot="detail" />
-					{credit && (
-						<p className="rr-credit">Artwork via {credit}</p>
+			<RecordContent record={record} />
+		</dialog>
+	);
+}
+
+export function RecordContent({
+	record,
+	standalone = false
+}: {
+	record: PublishedRecord;
+	standalone?: boolean;
+}) {
+	const Heading = standalone ? "h1" : "h2";
+	const [play, setPlay] = useState(false);
+	const [copyStatus, setCopyStatus] = useState("");
+	const digital = record.metadataKind === "digital";
+	const credit = artworkCredits.get(record.imageSource || "");
+	const facts = [
+		[
+			"Format",
+			[
+				record.mediaCount && `${record.mediaCount} ×`,
+				formatNames[record.format]
+			]
+				.filter(Boolean)
+				.join(" ")
+		],
+		[
+			record.editionDate
+				? "Edition date"
+				: digital
+				? "Digital release"
+				: "Album year",
+			record.editionDate || record.year
+		],
+		[digital ? "Digital label" : "Label", record.label],
+		["Country", record.country],
+		["Catalogue number", record.catalogNumber],
+		["Packaging", record.packaging],
+		["Colour", record.color],
+		["Tracks", record.tracks]
+	];
+
+	return (
+		<div className="rr-detail-content">
+			<div className="rr-detail-art">
+				<RecordArt record={record} slot="detail" />
+				{credit && <p className="rr-credit">Artwork via {credit}</p>}
+			</div>
+			<div className="rr-detail-copy">
+				<span className={`rr-tag rr-tag-${record.format}`}>
+					{formatNames[record.format]}
+				</span>
+				<Heading id="rr-detail-title">{record.title}</Heading>
+				<p className="rr-artist">{record.artist}</p>
+				{record.description && (
+					<p className="rr-description">{record.description}</p>
+				)}
+				<dl className="rr-facts">
+					{facts.map(([label, value]) =>
+						value ? (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						) : null
 					)}
-				</div>
-				<div className="rr-detail-copy">
-					<span className={`rr-tag rr-tag-${record.format}`}>
-						{formatNames[record.format]}
-					</span>
-					<h2 id="rr-detail-title">{record.title}</h2>
-					<p className="rr-artist">{record.artist}</p>
-					{record.description && (
-						<p className="rr-description">{record.description}</p>
-					)}
-					<dl className="rr-facts">
-						{facts.map(([label, value]) =>
-							value ? (
-								<div key={label}>
-									<dt>{label}</dt>
-									<dd>{value}</dd>
-								</div>
-							) : null
-						)}
-					</dl>
-					{digital && !record.editionConfirmed && (
-						<p className="rr-credit">
-							Digital release metadata. The physical edition is
-							unconfirmed.
-						</p>
-					)}
-					{record.references.length > 0 && (
-						<div className="rr-source-links">
-							{record.references.map((source, index) => (
-								<a
-									key={index}
-									href={source.url}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{source.provider === "discogs"
-										? "Data provided by Discogs"
-										: "MusicBrainz"}{" "}
-									↗
-								</a>
-							))}
-						</div>
-					)}
-					<div className="rr-detail-actions">
-						{record.spotifyUrl && !play && (
-							<button
-								type="button"
-								className="rr-button rr-dark-button"
-								onClick={() => setPlay(true)}
+				</dl>
+				{digital && !record.editionConfirmed && (
+					<p className="rr-credit">
+						Digital release metadata. The physical edition is
+						unconfirmed.
+					</p>
+				)}
+				{record.references.length > 0 && (
+					<div className="rr-source-links">
+						{record.references.map((source, index) => (
+							<a
+								key={index}
+								href={source.url}
+								target="_blank"
+								rel="noopener noreferrer"
 							>
-								Listen on Spotify
-							</button>
-						)}
-						{record.spotifyUrl && <SpotifyLink record={record} />}
+								{source.provider === "discogs"
+									? "Data provided by Discogs"
+									: "MusicBrainz"}{" "}
+								↗
+							</a>
+						))}
+					</div>
+				)}
+				<div className="rr-detail-actions">
+					{record.spotifyUrl && !play && (
 						<button
 							type="button"
-							className="rr-link-button"
-							onClick={async () => {
-								try {
-									await navigator.clipboard.writeText(
-										location.href
-									);
-									setCopyStatus("Link copied.");
-								} catch {
-									setCopyStatus(
-										"Copy the link from your address bar."
-									);
-								}
-							}}
+							className="rr-button rr-dark-button"
+							onClick={() => setPlay(true)}
 						>
-							Copy link
+							Listen on Spotify
 						</button>
-					</div>
-					{copyStatus && (
-						<p role="status" className="rr-credit">
-							{copyStatus}
-						</p>
 					)}
-					{play && <SpotifyEmbed record={record} />}
+					{record.spotifyUrl && <SpotifyLink record={record} />}
+					<button
+						type="button"
+						className="rr-link-button"
+						onClick={async () => {
+							try {
+								await navigator.clipboard.writeText(
+									new URL(
+										recordPath(record.id),
+										location.origin
+									).href
+								);
+								setCopyStatus("Link copied.");
+							} catch {
+								setCopyStatus(
+									"Copy the link from your address bar."
+								);
+							}
+						}}
+					>
+						Copy link
+					</button>
 				</div>
+				{copyStatus && (
+					<p role="status" className="rr-credit">
+						{copyStatus}
+					</p>
+				)}
+				{play && <SpotifyEmbed record={record} />}
 			</div>
-		</dialog>
+		</div>
 	);
 }

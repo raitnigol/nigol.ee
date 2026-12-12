@@ -384,6 +384,8 @@
 	gap: clamp(1.4rem, 2.4vw, 2.5rem) clamp(0.65rem, 1.8vw, 1.8rem);
 }
 .rr-record {
+	color: inherit;
+	text-decoration: none;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
@@ -664,7 +666,7 @@ body:has(.rr-dialog[open]) {
 	gap: 1.5rem;
 	padding: clamp(1rem, 3vw, 2.4rem);
 }
-.rr-detail-content h2 {
+.rr-detail-content :is(h1, h2) {
 	font-family: var(--site-font-heading);
 	font-size: clamp(1.85rem, 3.4vw, 2.75rem);
 	letter-spacing: -0.035em;
@@ -796,22 +798,143 @@ body:has(.rr-dialog[open]) {
 	}
 }
 
+/* A late genre response or carousel change should never move the charts. */
 .physical-media-section__description {
-	margin: 0.75rem 0 0;
-	/* Hold two lines for the genre summary until the response arrives. */
-	min-height: 3.3em;
-	max-width: 38rem;
+	--genre-lines: 2;
+	display: flex;
+	align-items: start;
+	margin-top: 0.75rem;
+	max-width: 44rem;
 	font-size: 1rem;
 	line-height: 1.65;
 	color: var(--text-secondary);
 }
-
+.physical-media-section__description > p {
+	flex: 1;
+	min-width: 0;
+	height: calc(var(--genre-lines) * 1.65em);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--genre-lines);
+	overflow: hidden;
+}
+.rr-genres-more {
+	width: 44px;
+	height: 44px;
+	border: 1px solid #65656e;
+	border-radius: 0.4rem;
+}
+#rr-genres {
+	width: min(32rem, 90vw);
+	margin: auto;
+	padding: 1.5rem;
+	background: #141416;
+	color: var(--rr-text);
+	border: 1px solid #444;
+	border-radius: 0.5rem;
+}
+#rr-genres::backdrop {
+	background: #000a;
+}
 .physical-media-spotify {
 	min-width: 0;
 }
-
 @media (max-width: 44rem) {
 	.physical-media-section__description {
-		min-height: 6.6em;
+		--genre-lines: 4;
 	}
+}
+
+.rr-history {
+	position: relative;
+	display: flow-root;
+}
+.rr-history-error {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+.rr-history-error > div {
+	position: sticky;
+	top: calc(var(--site-header-bar-height, 4.25rem) + 1.5rem);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.8rem;
+	width: fit-content;
+	padding: 1.2rem;
+	margin-inline: auto;
+	background: #141416;
+	border: 1px solid #444;
+	border-radius: 0.5rem;
+}
+.rr-history-error a {
+	text-decoration: underline;
+}
+.rr-history-error + .physical-media-spotify {
+	opacity: 0.32;
+}
+.rr-history-error + .physical-media-spotify * {
+	animation: none;
+}
+.rr-record {
+	scroll-margin-block-start: calc(
+		var(--site-header-bar-height, 4.25rem) + 1rem
+	);
+}
+@media (max-width: 22rem) {
+	.physical-media-section__description {
+		--genre-lines: 5;
+	}
+}
+
+.rr-missing {
+	padding-block: 1rem;
+}
+.rr-manifesto .rr-button + .rr-button {
+	margin-inline-start: 0.75rem;
+}
+.rr-index-page {
+	padding-block: var(--site-page-space);
+}
+.rr-index-page ul {
+	padding: 0;
+	margin-top: 1.5rem;
+	list-style: none;
+}
+.rr-index-page li a {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	padding-block: 0.8rem;
+	border-top: 1px solid var(--rr-line);
+}
+.rr-index-page li a:hover {
+	color: var(--rr-accent);
+}
+.rr-index-page small {
+	color: var(--rr-muted);
+}
+
+/* Match loaded covers and captions without mounting four nested nodes per card. */
+.rr-chart-tile::before,
+.rr-chart-tile::after {
+	content: "";
+	display: block;
+	border-radius: 0.5rem;
+	background: #0f172a;
+}
+.rr-chart-tile::before {
+	aspect-ratio: 1;
+}
+.rr-chart-tile::after {
+	height: 4.75rem;
+	margin-top: 0.5rem;
+	background: linear-gradient(#1e293b 0 0) 0 0 / 100% 0.875rem no-repeat,
+		linear-gradient(#1e293b 0 0) 0 1.25rem / 80% 0.75rem no-repeat;
+}
+.rr-chart-artist::after {
+	height: 2.5rem;
 }

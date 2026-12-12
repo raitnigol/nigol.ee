@@ -10,7 +10,7 @@ export type TopMusicResponseSuccess = {
 	short: SpotifyApi.UsersTopTracksResponse;
 	medium: SpotifyApi.UsersTopTracksResponse;
 	long: SpotifyApi.UsersTopTracksResponse;
-	/** All-time top artists (used by the artists carousel). */
+	/** Past-year top artists (used by the artists carousel). */
 	artists: SpotifyApi.UsersTopArtistsResponse;
 	/** Top artists by time range — used for genre summaries. */
 	artistsByRange: {
@@ -25,6 +25,42 @@ export type TopMusicResponse = TopMusicResponseSuccess | TopMusicResponseError;
 let cachedTime = 0;
 let cachedHistory: ListeningHistory | undefined;
 let cached: TopMusicResponseSuccess | undefined;
+let inFlight: Promise<TopMusicResponseSuccess> | undefined;
+
+async function fetchRankings(): Promise<TopMusicResponseSuccess> {
+	const [short, medium, long, artistsShort, artistsMedium, artistsLong] =
+		await withSpotifyUserClient(api =>
+			Promise.all([
+				api.getMyTopTracks({ limit: 24, time_range: "short_term" }),
+				api.getMyTopTracks({
+					limit: 24,
+					time_range: "medium_term"
+				}),
+				api.getMyTopTracks({ limit: 24, time_range: "long_term" }),
+				api.getMyTopArtists({
+					limit: 24,
+					time_range: "short_term"
+				}),
+				api.getMyTopArtists({
+					limit: 24,
+					time_range: "medium_term"
+				}),
+				api.getMyTopArtists({ limit: 24, time_range: "long_term" })
+			])
+		);
+
+	return {
+		short: short.body,
+		medium: medium.body,
+		long: long.body,
+		artists: artistsLong.body,
+		artistsByRange: {
+			short: artistsShort.body,
+			medium: artistsMedium.body,
+			long: artistsLong.body
+		}
+	};
+}
 
 export default async function handler(
 	req: NextApiRequest,
@@ -38,45 +74,10 @@ export default async function handler(
 
 	try {
 		if (!cached || Date.now() > cachedTime) {
-			const [
-				short,
-				medium,
-				long,
-				artistsShort,
-				artistsMedium,
-				artistsLong
-			] = await withSpotifyUserClient(api =>
-				Promise.all([
-					api.getMyTopTracks({ limit: 24, time_range: "short_term" }),
-					api.getMyTopTracks({
-						limit: 24,
-						time_range: "medium_term"
-					}),
-					api.getMyTopTracks({ limit: 24, time_range: "long_term" }),
-					api.getMyTopArtists({
-						limit: 24,
-						time_range: "short_term"
-					}),
-					api.getMyTopArtists({
-						limit: 24,
-						time_range: "medium_term"
-					}),
-					api.getMyTopArtists({ limit: 24, time_range: "long_term" })
-				])
-			);
-
-			cached = {
-				short: short.body,
-				medium: medium.body,
-				long: long.body,
-				artists: artistsLong.body,
-				artistsByRange: {
-					short: artistsShort.body,
-					medium: artistsMedium.body,
-					long: artistsLong.body
-				}
-			};
-
+			inFlight ??= fetchRankings().finally(() => {
+				inFlight = undefined;
+			});
+			cached = await inFlight;
 			cachedHistory = projectListeningHistory(cached);
 			cachedTime = Date.now() + 24 * 60 * 60 * 1000;
 		}

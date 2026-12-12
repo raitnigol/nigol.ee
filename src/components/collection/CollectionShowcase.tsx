@@ -1,18 +1,23 @@
 "use client";
 
+import Link from "next/link";
+
 import dynamic from "next/dynamic";
 import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
-	useRef,
 	useState
 } from "react";
+import { recordPath } from "../../lib/recordPath";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
 	cancelOnInteraction,
+	formatAnchors,
+	syncFormatLink,
+	type RoomState,
 	formats,
 	pageSize,
 	restorePosition,
@@ -41,7 +46,7 @@ const filterLabels = {
 	vinyl: "Vinyl",
 	mixed: "Mixed sets"
 };
-const formatAnchors = { cd: "cds", vinyl: "vinyl", mixed: "mixed" };
+
 const collator = new Intl.Collator("en", {
 	sensitivity: "base",
 	numeric: true
@@ -100,10 +105,11 @@ export function CollectionShowcase({
 	const [view, setView] = useState<"grid" | "list">("grid");
 	const [query, setQuery] = useState("");
 	const [limit, setLimit] = useState(pageSize);
+	const [listening, setListening] = useState<RoomState>();
 	const [reloadY, setReloadY] = useState<number>();
 	const [selected, setSelected] = useState<PublishedRecord>();
-	const searchRef = useRef<HTMLInputElement>(null);
-	const previousHash = useRef("");
+
+	const [missingRecord, setMissingRecord] = useState(false);
 	const favorite = records.find(record => record.grail);
 	const feature =
 		favorite ||
@@ -154,24 +160,30 @@ export function CollectionShowcase({
 	}, [records, format, query, sort]);
 
 	const openRecord = useCallback((record: PublishedRecord) => {
-		previousHash.current = location.hash;
-		history.replaceState(
-			history.state,
+		setMissingRecord(false);
+		history.pushState(
+			{ ...history.state, collectionDialog: record.id },
 			"",
 			`#record=${encodeURIComponent(record.id)}`
 		);
 		setSelected(record);
 	}, []);
 	const closeRecord = useCallback(() => {
+		// Only traverse history when this dialog was opened from the shelf.
+		if (selected && history.state?.collectionDialog === selected.id) {
+			history.back();
+			return;
+		}
 		if (location.hash.startsWith("#record=")) {
 			history.replaceState(
 				history.state,
 				"",
-				location.pathname + location.search + previousHash.current
+				location.pathname + location.search
 			);
 		}
 		setSelected(undefined);
-	}, []);
+		setMissingRecord(false);
+	}, [selected]);
 	const browseFormat = useCallback((value: Format) => {
 		setFormat(value);
 		setQuery("");
@@ -179,22 +191,27 @@ export function CollectionShowcase({
 		document.getElementById("collection")?.scrollIntoView();
 	}, []);
 	useEffect(() => {
-		function readHash() {
+		function readHash(event?: HashChangeEvent) {
 			const hash = location.hash;
 			if (hash.startsWith("#record=")) {
+				let match: PublishedRecord | undefined;
 				try {
 					const id = decodeURIComponent(hash.slice(8));
-					setSelected(
-						records.find(
-							record => record.id === id || record.copyId === id
-						)
+					match = records.find(
+						record => record.id === id || record.copyId === id
 					);
 				} catch {
-					setSelected(undefined);
+					// A malformed escape should show the same message as a removed record.
 				}
+				setSelected(match);
+				setMissingRecord(!match);
 				return;
 			}
 			setSelected(undefined);
+			setMissingRecord(false);
+			// Returning to the shelf should retain its query, page and scroll position.
+			if (event && new URL(event.oldURL).hash.startsWith("#record="))
+				return;
 			const legacy =
 				hash === "#cds"
 					? "cd"
@@ -226,6 +243,7 @@ export function CollectionShowcase({
 				setView(saved.view);
 				setQuery(saved.query);
 				setLimit(saved.limit);
+				setListening(saved.listening);
 				setReloadY(saved.y);
 			}
 			if (location.hash.startsWith("#record=")) readHash();
@@ -247,35 +265,11 @@ export function CollectionShowcase({
 		if (reloadY !== undefined) return restorePosition(reloadY);
 	}, [reloadY]);
 	useEffect(
-		() => trackShelf({ format, sort, view, query, limit }),
-		[format, sort, view, query, limit]
+		() => trackShelf({ format, sort, view, query, limit, listening }),
+		[format, sort, view, query, limit, listening]
 	);
-	useEffect(() => {
-		function shortcut(event: KeyboardEvent) {
-			if (
-				event.key !== "/" ||
-				selected ||
-				event.defaultPrevented ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey
-			)
-				return;
-			const element = event.target;
-			if (
-				element instanceof HTMLElement &&
-				(element.isContentEditable ||
-					/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName))
-			)
-				return;
-			event.preventDefault();
-			searchRef.current?.focus();
-		}
-		window.addEventListener("keydown", shortcut);
-		return () => window.removeEventListener("keydown", shortcut);
-	}, [selected]);
-
 	function reset() {
+		syncFormatLink("all");
 		setQuery("");
 		setFormat("all");
 		setSort("shelf");
@@ -288,6 +282,23 @@ export function CollectionShowcase({
 	const hasSpotify = records.some(record => record.spotifyUrl);
 	return (
 		<div className="rr-room" id="physical-media">
+			{missingRecord && (
+				<p className="site-shell rr-missing" role="status">
+					This record is unavailable.{" "}
+					<button
+						type="button"
+						className="rr-link-button"
+						onClick={() => {
+							closeRecord();
+							document
+								.getElementById("collection")
+								?.scrollIntoView();
+						}}
+					>
+						Browse the shelves
+					</button>
+				</p>
+			)}
 			<section className="rr-hero rr-section" aria-labelledby="rr-title">
 				<div className="rr-hero-main">
 					<div>
@@ -374,6 +385,7 @@ export function CollectionShowcase({
 									key={key}
 									aria-pressed={format === key}
 									onClick={() => {
+										syncFormatLink(key);
 										setFormat(key);
 										setLimit(pageSize);
 									}}
@@ -387,7 +399,6 @@ export function CollectionShowcase({
 						<span className="rr-sr">Find an artist or record</span>
 						<input
 							type="search"
-							ref={searchRef}
 							placeholder="Find an artist or record…"
 							value={query}
 							onChange={event => {
@@ -453,6 +464,9 @@ export function CollectionShowcase({
 						{filtered.length}{" "}
 						{filtered.length === 1 ? "record" : "records"} on the
 						shelf
+						<span className="rr-sr">
+							. Showing {Math.min(limit, filtered.length)}.
+						</span>
 					</p>
 					{(query || format !== "all" || sort !== "shelf") && (
 						<button
@@ -477,10 +491,21 @@ export function CollectionShowcase({
 					<ul className={`rr-catalogue rr-${view}`}>
 						{filtered.slice(0, limit).map(record => (
 							<li key={record.copyId}>
-								<button
-									type="button"
+								<a
+									href={recordPath(record.id)}
 									className="rr-record"
-									onClick={() => openRecord(record)}
+									onClick={event => {
+										if (
+											event.button !== 0 ||
+											event.metaKey ||
+											event.ctrlKey ||
+											event.altKey ||
+											event.shiftKey
+										)
+											return;
+										event.preventDefault();
+										openRecord(record);
+									}}
 								>
 									<span className="rr-record-cover">
 										<RecordArt
@@ -500,7 +525,7 @@ export function CollectionShowcase({
 									<span className="rr-record-artist">
 										{record.artist}
 									</span>
-								</button>
+								</a>
 							</li>
 						))}
 					</ul>
@@ -527,7 +552,26 @@ export function CollectionShowcase({
 						<button
 							type="button"
 							className="rr-button"
-							onClick={() => setLimit(limit + pageSize)}
+							onClick={event => {
+								const list =
+									event.currentTarget.parentElement
+										?.previousElementSibling;
+								setLimit(limit + pageSize);
+								if (event.detail === 0)
+									requestAnimationFrame(() => {
+										const first =
+											list?.children[
+												limit
+											]?.querySelector<HTMLElement>(
+												".rr-record"
+											);
+										first?.focus({ preventScroll: true });
+										first?.scrollIntoView({
+											block: "nearest",
+											behavior: "instant"
+										});
+									});
+							}}
 						>
 							More from the shelves
 						</button>
@@ -537,7 +581,13 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
-			{hasSpotify && <LazyListeningRoom records={records} />}
+			{hasSpotify && (
+				<LazyListeningRoom
+					records={records}
+					state={listening}
+					onChange={setListening}
+				/>
+			)}
 			<section
 				id="spotify-listening"
 				className="rr-section rr-rankings"
@@ -557,6 +607,9 @@ export function CollectionShowcase({
 				<a className="rr-button rr-dark-button" href="#collection">
 					Back to the shelves
 				</a>
+				<Link prefetch={false} href="/records" className="rr-button">
+					Full record index
+				</Link>
 			</section>
 			{selected && (
 				<RecordDetail

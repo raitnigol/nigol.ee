@@ -6,6 +6,7 @@ import type { RankedTrack } from "../lib/listeningHistory";
 import { RankBadge } from "./RankBadge";
 
 interface TrackListProps {
+	label?: string;
 	tracks?: RankedTrack[];
 	priority?: boolean;
 	isActive?: boolean;
@@ -13,6 +14,7 @@ interface TrackListProps {
 }
 
 export function TrackList({
+	label = "Top tracks",
 	tracks,
 	priority = false,
 	isActive = false,
@@ -76,7 +78,7 @@ export function TrackList({
 			className={`group/carousel relative mb-12 min-w-0 transition-opacity duration-300 ${
 				isActive ? "opacity-100" : "opacity-75 hover:opacity-90"
 			}`}
-			aria-label="Top tracks"
+			aria-label={label}
 			aria-roledescription="carousel"
 			onPointerDown={handleActivate}
 		>
@@ -97,14 +99,8 @@ export function TrackList({
 						: [...new Array(16)].map((_, i) => (
 								<div
 									key={i}
-									className="snap-start snap-always flex flex-col animate-pulse"
-								>
-									<div className="aspect-square w-full rounded-lg bg-slate-900" />
-									<div className="mt-2 flex min-h-[4.75rem] flex-col gap-1.5">
-										<div className="h-3.5 w-full rounded bg-slate-800" />
-										<div className="h-3 w-4/5 rounded bg-slate-800" />
-									</div>
-								</div>
+									className="snap-start snap-always animate-pulse rr-chart-tile"
+								/>
 						  ))}
 				</div>
 			</div>

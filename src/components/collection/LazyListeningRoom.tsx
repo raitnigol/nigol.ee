@@ -1,18 +1,20 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { ListeningRoom } from "./ListeningRoom";
+import type { RoomState } from "./collectionPosition";
 import { useState } from "react";
 import { useInView } from "react-intersection-observer";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 
-const ListeningRoom = dynamic(
-	() => import("./ListeningRoom").then(module => module.ListeningRoom),
-	{
-		loading: () => <p role="status">Loading listening room…</p>
-	}
-);
-
-export function LazyListeningRoom({ records }: { records: PublishedRecord[] }) {
+export function LazyListeningRoom({
+	records,
+	state,
+	onChange
+}: {
+	records: PublishedRecord[];
+	state?: RoomState;
+	onChange: (value: RoomState) => void;
+}) {
 	const { ref, inView } = useInView({
 		rootMargin: "320px 0px",
 		triggerOnce: true,
@@ -31,8 +33,12 @@ export function LazyListeningRoom({ records }: { records: PublishedRecord[] }) {
 				Listening room
 			</h2>
 			<div className="rr-listening-content">
-				{inView || requested ? (
-					<ListeningRoom records={records} />
+				{inView || requested || state ? (
+					<ListeningRoom
+						records={records}
+						state={state}
+						onChange={onChange}
+					/>
 				) : (
 					<button
 						type="button"

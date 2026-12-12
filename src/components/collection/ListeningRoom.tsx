@@ -1,17 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { RoomState } from "./collectionPosition";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
-export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
-	const [format, setFormat] = useState<"all" | PublishedRecord["format"]>(
-		"all"
-	);
-	const [chosen, setChosen] = useState<string>();
+export function ListeningRoom({
+	records,
+	state,
+	onChange
+}: {
+	records: PublishedRecord[];
+	state?: RoomState;
+	onChange: (value: RoomState) => void;
+}) {
+	const room = state ?? { format: "all", limit: 5, query: "" };
+	const { format, query, limit, chosen } = room;
+	// Restore the space taken by a player, but never start an embed on reload.
 	const [playing, setPlaying] = useState<string>();
-	const [limit, setLimit] = useState(5);
-	const [query, setQuery] = useState("");
+	function play(copyId: string) {
+		onChange({ ...room, chosen: copyId, playerOpen: true });
+		setPlaying(copyId);
+	}
 	const available = useMemo(
 		() =>
 			records.filter(
@@ -59,8 +69,12 @@ export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
 								key={value}
 								aria-pressed={format === value}
 								onClick={() => {
-									setFormat(value);
-									setLimit(5);
+									onChange({
+										...room,
+										format: value,
+										limit: 5,
+										playerOpen: false
+									});
 									setPlaying(undefined);
 								}}
 							>
@@ -77,8 +91,13 @@ export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
 							placeholder="Find a release…"
 							value={query}
 							onChange={event => {
-								setQuery(event.target.value);
-								setLimit(5);
+								onChange({
+									...room,
+									query: event.target.value,
+									limit: 5,
+									playerOpen: false
+								});
+								setPlaying(undefined);
 							}}
 						/>
 					</label>
@@ -95,8 +114,7 @@ export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
 									record.copyId === selected?.copyId
 								}
 								onClick={() => {
-									setChosen(record.copyId);
-									setPlaying(record.copyId);
+									play(record.copyId);
 								}}
 							>
 								<RecordArt record={record} slot="list" />
@@ -118,7 +136,17 @@ export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
 					<button
 						type="button"
 						className="rr-link-button"
-						onClick={() => setLimit(limit + 8)}
+						onClick={event => {
+							const list =
+								event.currentTarget.previousElementSibling;
+							onChange({ ...room, limit: limit + 8 });
+							if (event.detail === 0)
+								requestAnimationFrame(() =>
+									list?.children[limit]
+										?.querySelector("button")
+										?.focus()
+								);
+						}}
 					>
 						More releases
 					</button>
@@ -143,7 +171,16 @@ export function ListeningRoom({ records }: { records: PublishedRecord[] }) {
 						<button
 							type="button"
 							className="rr-button rr-acid-button"
-							onClick={() => setPlaying(selected.copyId)}
+							style={
+								room.playerOpen && chosen === selected.copyId
+									? {
+											height: 152,
+											marginTop: "0.3rem",
+											width: "100%"
+									  }
+									: undefined
+							}
+							onClick={() => play(selected.copyId)}
 						>
 							Load Spotify player
 						</button>
