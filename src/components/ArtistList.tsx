@@ -94,13 +94,13 @@ export function ArtistList({
 									priority={priority}
 								/>
 						  ))
-						: [...new Array(24)].map((_, i) => (
+						: [...new Array(16)].map((_, i) => (
 								<div
 									key={i}
 									className="snap-start snap-always flex flex-col items-center animate-pulse"
 								>
 									<div className="aspect-square w-full rounded-lg bg-slate-900" />
-									<div className="mt-2 h-3 w-full rounded bg-slate-800" />
+									<div className="mt-2 h-10 w-full rounded bg-slate-800" />
 								</div>
 						  ))}
 				</div>
@@ -193,7 +193,7 @@ function ArtistCard({ artist, rank, priority }: ArtistCardProps) {
 					</div>
 				)}
 			</div>
-			<p className="mt-2 w-full text-sm font-bold leading-snug text-white line-clamp-2 transition group-hover:text-violet-300">
+			<p className="mt-2 min-h-10 w-full text-sm font-bold leading-snug text-white line-clamp-2 transition group-hover:text-violet-300">
 				{artist.name}
 			</p>
 		</a>

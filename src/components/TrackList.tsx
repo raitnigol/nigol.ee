@@ -94,13 +94,13 @@ export function TrackList({
 									priority={priority && index < 4}
 								/>
 						  ))
-						: [...new Array(24)].map((_, i) => (
+						: [...new Array(16)].map((_, i) => (
 								<div
 									key={i}
 									className="snap-start snap-always flex flex-col animate-pulse"
 								>
 									<div className="aspect-square w-full rounded-lg bg-slate-900" />
-									<div className="mt-2 flex min-h-[3.5rem] flex-col gap-1.5">
+									<div className="mt-2 flex min-h-[4.75rem] flex-col gap-1.5">
 										<div className="h-3.5 w-full rounded bg-slate-800" />
 										<div className="h-3 w-4/5 rounded bg-slate-800" />
 									</div>
@@ -193,7 +193,7 @@ function Track({ track, rank, priority }: TrackProps) {
 				) : null}
 			</div>
 
-			<div className="mt-2 flex min-h-[3.5rem] min-w-0 flex-col">
+			<div className="mt-2 flex min-h-[4.75rem] min-w-0 flex-col">
 				<p className="font-bold text-sm leading-snug text-white line-clamp-2 transition group-hover:text-violet-300">
 					{track.name}
 				</p>

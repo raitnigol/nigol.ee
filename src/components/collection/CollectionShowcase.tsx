@@ -1,12 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState
+} from "react";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
 	cancelOnInteraction,
 	formats,
+	pageSize,
 	restorePosition,
 	takeReloadPosition,
 	trackShelf,
@@ -34,7 +42,6 @@ const filterLabels = {
 	mixed: "Mixed sets"
 };
 const formatAnchors = { cd: "cds", vinyl: "vinyl", mixed: "mixed" };
-const pageSize = 24;
 const collator = new Intl.Collator("en", {
 	sensitivity: "base",
 	numeric: true
@@ -236,7 +243,7 @@ export function CollectionShowcase({
 			window.removeEventListener("hashchange", readHash);
 		};
 	}, [records, browseFormat]);
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (reloadY !== undefined) return restorePosition(reloadY);
 	}, [reloadY]);
 	useEffect(
