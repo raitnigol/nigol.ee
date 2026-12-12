@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import CollectionLayout from "../src/app/physical-media/layout";
 import {
 	finishPreviewWatch,
+	releasePreview,
+	takeShelfReload,
 	storageKey,
 	restorePosition,
 	syncFormatLink,
@@ -267,10 +269,10 @@ test("a late load cannot replace a restored card or override a new gesture", asy
 	stop();
 });
 
-function changedWidthReload(t: TestContext) {
+function preparePreview(t: TestContext, innerWidth = 390) {
 	const { window, sheet, stop } = collection(t);
 	stop();
-	let release = () => {};
+	let release: (() => void) | undefined;
 	t.mock.method(window, "setTimeout", (fn: () => void) => {
 		release = fn;
 		return 0;
@@ -281,7 +283,14 @@ function changedWidthReload(t: TestContext) {
 			...shelf,
 			url: location.href,
 			y: 2300,
-			layout: { width: 1363 },
+			layout: {
+				width: 1363,
+				custom: true,
+				shelf: 9000,
+				tiles: [],
+				rows: [],
+				headings: []
+			},
 			anchor: { copyId: "one", offset: 94 }
 		})
 	);
@@ -295,22 +304,36 @@ function changedWidthReload(t: TestContext) {
 		document,
 		window,
 		AbortController,
-		innerWidth: 390
+		innerWidth
 	});
-	assert.ok(sheet.cssRules.includes("#shelf-reflow{display:grid}"));
-	return { window, sheet, release };
+	assert.equal(
+		sheet.cssRules.includes("#shelf-reflow{display:grid}"),
+		innerWidth !== 1363
+	);
+	return { window, sheet, fallback: () => release };
 }
 
 test("a wheel event before hydration cancels the reload preview and the pending jump", t => {
-	const { window, sheet } = changedWidthReload(t);
+	const { window, sheet } = preparePreview(t);
 	window.dispatchEvent(new Event("wheel"));
 	assert.equal(sheet.disabled, true);
-	assert.equal(finishPreviewWatch(), true);
+	const { saved, interrupted } = takeShelfReload(
+		new AbortController().signal
+	);
+	assert.equal(interrupted, true);
+	assert.equal(saved?.limit, 48);
+	assert.equal(saved?.sort, "artist");
+	assert.equal(saved?.query, "jazz");
 	assert.equal(finishPreviewWatch(), false);
 });
 
-test("input still wins when the preview has timed out before hydration", t => {
-	const { window, sheet, release } = changedWidthReload(t);
+test("the fallback waits for load, then reveals the page if hydration fails", t => {
+	const { window, sheet, fallback } = preparePreview(t);
+	assert.equal(fallback(), undefined);
+	assert.equal(sheet.disabled, false);
+	window.dispatchEvent(new Event("load"));
+	const release = fallback();
+	assert.ok(release);
 	release();
 	assert.equal(sheet.disabled, true);
 	window.dispatchEvent(new Event("keydown"));
@@ -318,8 +341,48 @@ test("input still wins when the preview has timed out before hydration", t => {
 });
 
 test("an uninterrupted reload hands over to the shelf without releasing its styles early", t => {
-	const { window, sheet } = changedWidthReload(t);
+	const { window, sheet } = preparePreview(t);
 	assert.equal(finishPreviewWatch(), false);
 	window.dispatchEvent(new Event("pointerdown"));
 	assert.equal(sheet.disabled, false);
+});
+
+test("an interaction after hydration also preserves the saved batch and filters", t => {
+	const { window, stop } = collection(t);
+	window.dispatchEvent(new Event("pagehide"));
+	const controller = new AbortController();
+	controller.abort();
+	const { saved, interrupted } = takeShelfReload(controller.signal);
+	assert.equal(interrupted, true);
+	assert.equal(saved?.limit, 48);
+	assert.equal(saved?.query, "jazz");
+	assert.equal(saved?.sort, "artist");
+	assert.equal(saved?.view, "list");
+	assert.equal(saved?.format, "cd");
+	stop();
+});
+
+test("an early touch keeps a deep shelf tall until its saved batch renders", t => {
+	const { window, sheet } = preparePreview(t, 1363);
+	window.dispatchEvent(new Event("touchstart"));
+	assert.equal(sheet.disabled, false);
+	assert.ok(
+		sheet.cssRules.some(rule => rule.includes("#collection{height:9000px"))
+	);
+	const { saved, interrupted } = takeShelfReload(
+		new AbortController().signal
+	);
+	assert.equal(saved?.limit, 48);
+	assert.equal(interrupted, true);
+	releasePreview();
+	assert.ok(sheet.disabled);
+});
+
+test("a withheld shelf keeps the preview until the saved row is ready", t => {
+	const { sheet, fallback } = preparePreview(t, 1363);
+	const check = fallback();
+	assert.ok(check);
+	check();
+	assert.equal(sheet.disabled, false);
+	assert.ok(sheet.cssRules.includes("#shelf-reflow{display:grid}"));
 });
