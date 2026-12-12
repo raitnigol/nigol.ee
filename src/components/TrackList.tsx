@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ChartCarousel, type Recovery } from "./ChartCarousel";
+import { ChartCarousel } from "./ChartCarousel";
+import type { Recovery } from "./ListeningRetry";
 import type { RankedTrack } from "../lib/listeningHistory";
 import { RankBadge } from "./RankBadge";
 

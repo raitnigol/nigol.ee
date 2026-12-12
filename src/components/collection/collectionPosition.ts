@@ -159,7 +159,10 @@ function visibleCopy(records: Copy[]): ShelfAnchor | undefined {
 			!closest ||
 			Math.abs(box.top - top) < Math.abs(closest.offset - top)
 		)
-			closest = { copyId: records[i].copyId, offset: box.top };
+			closest = {
+				copyId: records[i].copyId,
+				offset: box.top
+			};
 	}
 	return closest;
 }
@@ -246,6 +249,18 @@ export function takeReloadPosition():
 	} catch {
 		// Ignore unavailable storage and invalid snapshots.
 	}
+}
+
+// The inline preview can see a gesture before React attaches listeners.
+export function finishPreviewWatch() {
+	const preview = document.getElementById("shelf-preview") as
+		| (HTMLStyleElement & { watch?: AbortController })
+		| null;
+	if (!preview?.watch) return false;
+	const interrupted = preview.watch.signal.aborted;
+	preview.watch.abort();
+	delete preview.watch;
+	return interrupted;
 }
 
 // A new gesture or link always wins over a pending jump.

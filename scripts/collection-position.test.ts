@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { runInNewContext } from "node:vm";
+import { renderToStaticMarkup } from "react-dom/server";
+import CollectionLayout from "../src/app/physical-media/layout";
 import {
+	finishPreviewWatch,
+	storageKey,
 	restorePosition,
 	syncFormatLink,
 	takeReloadPosition,
@@ -35,16 +40,24 @@ function collection(t: TestContext) {
 	const navigation = { name: location.href, type: "reload" };
 	t.mock.method(performance, "getEntriesByType", () => [navigation]);
 
-	const sheet = { disabled: false };
+	const rules: string[] = [];
+	const sheet = {
+		disabled: false,
+		cssRules: rules,
+		insertRule: (rule: string) => rules.push(rule)
+	};
+	const preview = { sheet };
 	const globals = {
 		window,
 		location,
 		document: {
 			fonts: { status: "loaded", ready: Promise.resolve() },
-			querySelector: () => ({ sheet }),
+			querySelector: () => preview,
 			documentElement: { scrollHeight: 6000 },
 			getElementById: (id: string) =>
-				id === "spotify-listening"
+				id === "shelf-preview"
+					? preview
+					: id === "spotify-listening"
 					? {
 							getBoundingClientRect: () => ({
 								top: 3084 - window.scrollY
@@ -252,4 +265,61 @@ test("a late load cannot replace a restored card or override a new gesture", asy
 	assert.equal(history.scrollRestoration, "auto");
 	cleanup();
 	stop();
+});
+
+function changedWidthReload(t: TestContext) {
+	const { window, sheet, stop } = collection(t);
+	stop();
+	let release = () => {};
+	t.mock.method(window, "setTimeout", (fn: () => void) => {
+		release = fn;
+		return 0;
+	});
+	sessionStorage.setItem(
+		storageKey,
+		JSON.stringify({
+			...shelf,
+			url: location.href,
+			y: 2300,
+			layout: { width: 1363 },
+			anchor: { copyId: "one", offset: 94 }
+		})
+	);
+	const html = renderToStaticMarkup(CollectionLayout({ children: null }));
+	const source = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+	assert.ok(source);
+	runInNewContext(source, {
+		performance,
+		sessionStorage,
+		location,
+		document,
+		window,
+		AbortController,
+		innerWidth: 390
+	});
+	assert.ok(sheet.cssRules.includes("#shelf-reflow{display:grid}"));
+	return { window, sheet, release };
+}
+
+test("a wheel event before hydration cancels the reload preview and the pending jump", t => {
+	const { window, sheet } = changedWidthReload(t);
+	window.dispatchEvent(new Event("wheel"));
+	assert.equal(sheet.disabled, true);
+	assert.equal(finishPreviewWatch(), true);
+	assert.equal(finishPreviewWatch(), false);
+});
+
+test("input still wins when the preview has timed out before hydration", t => {
+	const { window, sheet, release } = changedWidthReload(t);
+	release();
+	assert.equal(sheet.disabled, true);
+	window.dispatchEvent(new Event("keydown"));
+	assert.equal(finishPreviewWatch(), true);
+});
+
+test("an uninterrupted reload hands over to the shelf without releasing its styles early", t => {
+	const { window, sheet } = changedWidthReload(t);
+	assert.equal(finishPreviewWatch(), false);
+	window.dispatchEvent(new Event("pointerdown"));
+	assert.equal(sheet.disabled, false);
 });

@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-
-import dynamic from "next/dynamic";
 import {
 	useCallback,
 	useEffect,
@@ -19,6 +17,7 @@ import {
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
 	cancelOnInteraction,
+	finishPreviewWatch,
 	locateCopy,
 	type Position,
 	formatAnchors,
@@ -33,18 +32,8 @@ import {
 	type Sort
 } from "./collectionPosition";
 import { LazyListeningRoom } from "./LazyListeningRoom";
+import { RecordDetail } from "./RecordDetail";
 import { formatNames, RecordArt } from "./RecordArt";
-
-const RecordDetail = dynamic(
-	() => import("./RecordDetail").then(module => module.RecordDetail),
-	{
-		loading: () => (
-			<p role="status" className="rr-sr">
-				Loading record details…
-			</p>
-		)
-	}
-);
 
 const filterLabels = {
 	all: "All",
@@ -252,7 +241,7 @@ export function CollectionShowcase({
 		const controller = cancelOnInteraction();
 		const frame = window.requestAnimationFrame(async () => {
 			const saved = takeReloadPosition();
-			if (controller.signal.aborted) return;
+			if (finishPreviewWatch() || controller.signal.aborted) return;
 			if (saved) {
 				setFormat(saved.format);
 				setSort(saved.sort);

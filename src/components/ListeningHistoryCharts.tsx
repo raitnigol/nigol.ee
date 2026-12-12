@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
-import type { Recovery } from "./ChartCarousel";
+import { ListeningRetry, type Recovery } from "./ListeningRetry";
 import { ArtistList } from "./ArtistList";
 import { TrackList } from "./TrackList";
 
@@ -44,10 +44,12 @@ function formatGenreList(names: string[]): string {
 function TopGenresLine({
 	label,
 	genres,
+	loaded,
 	recovery
 }: {
 	label: string;
 	genres: string[];
+	loaded: boolean;
 	recovery?: Recovery;
 }) {
 	const summary = useRef<HTMLParagraphElement>(null);
@@ -65,20 +67,17 @@ function TopGenresLine({
 
 	return (
 		<div className="physical-media-section__description">
-			<p ref={summary}>
+			<p ref={summary} tabIndex={-1} data-recovery-scope="">
 				{recovery && (
 					<>
 						<span role="status">Genres unavailable. </span>
-						<button
-							type="button"
-							className="rr-link-button"
-							disabled={recovery.pending}
-							onClick={recovery.retry}
-						>
-							{recovery.pending ? "Retrying…" : "Try again"}
-						</button>
+						<ListeningRetry inline recovery={recovery} />
 					</>
 				)}
+				{loaded &&
+					!text &&
+					!recovery &&
+					"No genres listed for this period."}
 				{text && (
 					<>
 						{label} · Genres from my top artists{" · "}
@@ -138,6 +137,7 @@ export function ListeningHistoryCharts({
 		<>
 			<TopGenresLine
 				label={genreLabel}
+				loaded={!!history}
 				genres={genres}
 				recovery={
 					history?.unavailable?.artists.includes(genreRangeKey)
