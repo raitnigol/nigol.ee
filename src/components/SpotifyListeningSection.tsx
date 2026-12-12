@@ -5,10 +5,18 @@ import { useEffect, useState } from "react";
 import { useInView } from "react-intersection-observer";
 import type { ListeningHistory } from "../lib/listeningHistory";
 
-const ListeningHistoryCharts = dynamic(() =>
-	import("./ListeningHistoryCharts").then(
-		module => module.ListeningHistoryCharts
-	)
+const ListeningHistoryCharts = dynamic(
+	() =>
+		import("./ListeningHistoryCharts").then(
+			module => module.ListeningHistoryCharts
+		),
+	{
+		loading: () => (
+			<p role="status" className="physical-media-spotify--deferred">
+				Loading listening history…
+			</p>
+		)
+	}
 );
 
 export function SpotifyListeningSection() {
