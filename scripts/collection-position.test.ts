@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import {
+	restorePosition,
 	takeReloadPosition,
 	trackShelf
 } from "../src/components/collection/collectionPosition";
@@ -19,6 +20,9 @@ function collection(t: TestContext) {
 	);
 	const window = Object.assign(new EventTarget(), {
 		scrollY: 3000,
+		scrollTo({ top }: { top: number }) {
+			this.scrollY = top;
+		},
 		requestAnimationFrame: (fn: () => void) => setTimeout(fn, 0),
 		cancelAnimationFrame: clearTimeout,
 		innerHeight: 900,
@@ -30,15 +34,22 @@ function collection(t: TestContext) {
 	const navigation = { name: location.href, type: "reload" };
 	t.mock.method(performance, "getEntriesByType", () => [navigation]);
 
+	const sheet = { disabled: false };
 	const globals = {
 		window,
 		location,
 		document: {
-			fonts: { status: "loaded" },
+			fonts: { status: "loaded", ready: Promise.resolve() },
+			querySelector: () => ({ sheet }),
 			documentElement: { scrollHeight: 6000 },
-			getElementById: () => ({
-				getBoundingClientRect: () => ({ top: 3084 - window.scrollY })
-			})
+			getElementById: (id: string) =>
+				id === "spotify-listening"
+					? {
+							getBoundingClientRect: () => ({
+								top: 3084 - window.scrollY
+							})
+					  }
+					: null
 		},
 		getComputedStyle: () => ({ scrollMarginTop: "84px" }),
 		history: {
@@ -63,7 +74,7 @@ function collection(t: TestContext) {
 		});
 	}
 	const stop = trackShelf(shelf);
-	return { window, location, navigation, stop };
+	return { window, location, navigation, sheet, stop };
 }
 
 test("scrolling away retires the section link but preserves record links and the query", t => {
@@ -112,4 +123,26 @@ test("only a reload of the same URL can consume the shelf and position once", t 
 	navigation.type = "reload";
 	save();
 	assert.equal(takeReloadPosition(), undefined);
+});
+
+test("an already restored viewport stays still as fonts settle", async t => {
+	const { window, sheet, stop } = collection(t);
+	const scroll = t.mock.method(window, "scrollTo");
+	restorePosition(window.scrollY);
+	await document.fonts.ready;
+	assert.equal(scroll.mock.callCount(), 0);
+	assert.ok(sheet.disabled);
+	stop();
+});
+
+test("interaction releases the preview and prevents late positioning", async t => {
+	const { window, sheet, stop } = collection(t);
+	restorePosition(4200);
+	assert.equal(window.scrollY, 4200);
+	window.dispatchEvent(new Event("wheel"));
+	window.scrollY = 3900;
+	await document.fonts.ready;
+	assert.ok(sheet.disabled);
+	assert.equal(window.scrollY, 3900);
+	stop();
 });

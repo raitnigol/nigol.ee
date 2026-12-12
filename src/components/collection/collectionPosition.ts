@@ -11,7 +11,8 @@ type Shelf = {
 	limit: number;
 };
 
-const storageKey = "nigol:physical-media:reload";
+export const pageSize = 24;
+export const storageKey = "nigol:physical-media:reload";
 
 // Keep the anchor shareable at its destination. Once the reader moves away,
 // retire only our section links, never a record permalink or another fragment.
@@ -43,6 +44,60 @@ function clearStaleAnchor() {
 		);
 }
 
+// Save the dimensions that can change when web fonts replace the fallback
+// font. Custom shelves need neutral placeholders until React applies filters.
+function measureLayout(shelf: Shelf) {
+	if (!window.scrollY) return;
+	const room = document.getElementById("physical-media");
+	const section = document.getElementById("collection");
+	if (!room || !section) return;
+	const view = room.getBoundingClientRect();
+	const box = section.getBoundingClientRect();
+	const grid = section.querySelector(".rr-grid");
+	const tiles = Array.from(
+		room.querySelectorAll(
+			".rr-record-cover, .rr-play-list img, .rr-deck, .physical-media-spotify .aspect-square"
+		)
+	)
+		.map(el => el.getBoundingClientRect())
+		.filter(
+			rect =>
+				rect.bottom > 0 &&
+				rect.top < window.innerHeight &&
+				rect.right > 0 &&
+				rect.left < window.innerWidth
+		)
+		.map(rect => [
+			rect.left - view.left,
+			rect.top - view.top,
+			rect.width,
+			rect.height
+		]);
+	return {
+		width: window.innerWidth,
+		height: view.height,
+		header: document.querySelector(".site-header")?.getBoundingClientRect()
+			.height,
+		shelf: box.height,
+		rows: grid
+			? getComputedStyle(grid).gridTemplateRows.split(" ").map(parseFloat)
+			: [],
+		headings: Array.from(
+			room.querySelectorAll("#spotify-listening h3"),
+			el => el.getBoundingClientRect().height
+		),
+		custom:
+			shelf.format !== "all" ||
+			!!shelf.query ||
+			shelf.view !== "grid" ||
+			shelf.sort !== "shelf" ||
+			shelf.limit > pageSize,
+		left: box.left - view.left,
+		top: box.top - view.top,
+		tiles
+	};
+}
+
 export function trackShelf(shelf: Shelf) {
 	// Wheel scrolling can omit scrollend even in browsers that expose it.
 	// Wait for a quiet frame so a pause mid-navigation keeps the link.
@@ -68,6 +123,7 @@ export function trackShelf(shelf: Shelf) {
 				storageKey,
 				JSON.stringify({
 					...shelf,
+					layout: measureLayout(shelf),
 					url: location.href,
 					y: window.scrollY
 				})
@@ -137,27 +193,24 @@ export function cancelOnInteraction() {
 }
 
 export function restorePosition(y: number) {
-	const room = document.getElementById("physical-media");
-	if (!room) return;
 	const controller = cancelOnInteraction();
+	const sheet =
+		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
 	const stop = () => controller.abort();
-	const timeout = window.setTimeout(stop, 10000);
-
-	// Reaching the temporary bottom activates the lazy charts. Retry only
-	// when the layout grows, and release control as soon as it settles.
-	const observer = new ResizeObserver(() => {
-		window.scrollTo({ top: y, behavior: "instant" });
-		if (
-			Math.abs(window.scrollY - y) < 1 &&
-			!room.querySelector('#spotify-listening [aria-busy="true"]')
-		) {
-			stop();
-		}
-	});
-	observer.observe(room);
 	controller.signal.addEventListener("abort", () => {
-		observer.disconnect();
-		window.clearTimeout(timeout);
+		if (sheet) sheet.disabled = true;
+	});
+	// The initial chart grid now occupies its final size. Correct only when
+	// native restoration couldn't reach the saved position before hydration.
+	const align = () => {
+		if (Math.abs(window.scrollY - y) >= 1)
+			window.scrollTo({ top: y, behavior: "instant" });
+	};
+	align();
+	document.fonts.ready.then(() => {
+		if (controller.signal.aborted) return;
+		stop();
+		align();
 	});
 	return stop;
 }

@@ -1,23 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useInView } from "react-intersection-observer";
 import type { ListeningHistory } from "../lib/listeningHistory";
-
-const ListeningHistoryCharts = dynamic(
-	() =>
-		import("./ListeningHistoryCharts").then(
-			module => module.ListeningHistoryCharts
-		),
-	{
-		loading: () => (
-			<p role="status" className="physical-media-spotify--deferred">
-				Loading listening history…
-			</p>
-		)
-	}
-);
+import { ListeningHistoryCharts } from "./ListeningHistoryCharts";
 
 export function SpotifyListeningSection() {
 	const { ref: rootRef, inView: shouldFetch } = useInView({
@@ -63,12 +49,9 @@ export function SpotifyListeningSection() {
 			</h2>
 			<div
 				ref={rootRef}
-				className={
-					shouldFetch
-						? "physical-media-spotify"
-						: "physical-media-spotify physical-media-spotify--deferred"
-				}
+				className="physical-media-spotify"
 				aria-busy={shouldFetch && !topMusic && !loadFailed}
+				inert={!topMusic && !loadFailed}
 			>
 				{loadFailed ? (
 					<p
@@ -78,7 +61,7 @@ export function SpotifyListeningSection() {
 						Spotify listening data is temporarily unavailable.
 					</p>
 				) : (
-					shouldFetch && <ListeningHistoryCharts history={topMusic} />
+					<ListeningHistoryCharts history={topMusic} />
 				)}
 			</div>
 		</>

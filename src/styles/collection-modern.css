@@ -798,6 +798,8 @@ body:has(.rr-dialog[open]) {
 
 .physical-media-section__description {
 	margin: 0.75rem 0 0;
+	/* Hold two lines for the genre summary until the response arrives. */
+	min-height: 3.3em;
 	max-width: 38rem;
 	font-size: 1rem;
 	line-height: 1.65;
@@ -808,7 +810,8 @@ body:has(.rr-dialog[open]) {
 	min-width: 0;
 }
 
-.physical-media-spotify--deferred {
-	/* Leave room to reach the heading even before the charts load. */
-	min-height: max(12rem, calc(100svh - 12rem));
+@media (max-width: 44rem) {
+	.physical-media-section__description {
+		min-height: 6.6em;
+	}
 }

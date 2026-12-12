@@ -47,7 +47,13 @@ function genreIntro(label: string): string {
 }
 
 function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
-	if (genres.length === 0) return null;
+	if (genres.length === 0)
+		return (
+			<div
+				aria-hidden="true"
+				className="physical-media-section__description"
+			/>
+		);
 
 	return (
 		<p className="physical-media-section__description">
