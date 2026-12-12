@@ -7,8 +7,15 @@ import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import { LazyListeningRoom } from "./LazyListeningRoom";
 import { formatNames, RecordArt } from "./RecordArt";
 
-const RecordDetail = dynamic(() =>
-	import("./RecordDetail").then(module => module.RecordDetail)
+const RecordDetail = dynamic(
+	() => import("./RecordDetail").then(module => module.RecordDetail),
+	{
+		loading: () => (
+			<p role="status" className="rr-sr">
+				Loading record details…
+			</p>
+		)
+	}
 );
 
 type Format = "all" | PublishedRecord["format"];
