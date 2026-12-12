@@ -20,6 +20,10 @@ type Shelf = {
 	limit: number;
 };
 
+type Copy = { copyId: string };
+type ShelfAnchor = Copy & { offset: number };
+export type Position = { y: number; card?: { index: number; offset: number } };
+
 export const pageSize = 24;
 export const formatAnchors = { cd: "cds", vinyl: "vinyl", mixed: "mixed" };
 
@@ -135,7 +139,32 @@ function measureLayout(shelf: Shelf) {
 	};
 }
 
-export function trackShelf(shelf: Shelf) {
+// Measure only at pagehide. Prefer the visible row closest to the header.
+// On wide shelves the first copy in the row is the reading anchor.
+function visibleCopy(records: Copy[]): ShelfAnchor | undefined {
+	if (!records.length || !window.scrollY) return;
+	// The mobile header scrolls out of view, while desktop keeps it pinned.
+	const top = Math.max(
+		0,
+		document.querySelector(".site-header")?.getBoundingClientRect()
+			.bottom ?? 0
+	);
+	let closest: ShelfAnchor | undefined;
+	const cards = document.querySelectorAll(".rr-catalogue .rr-record");
+	for (let i = 0; i < cards.length; i++) {
+		const box = cards[i].getBoundingClientRect();
+		if (box.top > top + 128) break;
+		if (box.bottom <= top || !records[i]) continue;
+		if (
+			!closest ||
+			Math.abs(box.top - top) < Math.abs(closest.offset - top)
+		)
+			closest = { copyId: records[i].copyId, offset: box.top };
+	}
+	return closest;
+}
+
+export function trackShelf(shelf: Shelf, records: Copy[] = []) {
 	// Wheel scrolling can omit scrollend even in browsers that expose it.
 	// Wait for a quiet frame so a pause mid-navigation keeps the link.
 	let timer: number;
@@ -161,6 +190,7 @@ export function trackShelf(shelf: Shelf) {
 				JSON.stringify({
 					...shelf,
 					layout: measureLayout(shelf),
+					anchor: visibleCopy(records),
 					url: location.href,
 					y: window.scrollY
 				})
@@ -181,7 +211,9 @@ export function trackShelf(shelf: Shelf) {
 }
 
 // Consume the snapshot once. Opening a shared URL must still follow its link.
-export function takeReloadPosition(): (Shelf & { y: number }) | undefined {
+export function takeReloadPosition():
+	| (Shelf & { y: number; anchor?: ShelfAnchor })
+	| undefined {
 	try {
 		const raw = sessionStorage.getItem(storageKey);
 		if (!raw) return;
@@ -199,6 +231,9 @@ export function takeReloadPosition(): (Shelf & { y: number }) | undefined {
 			saved?.url === location.href &&
 			Number.isFinite(saved.y) &&
 			saved.y >= 0 &&
+			(saved.anchor === undefined ||
+				(typeof saved.anchor?.copyId === "string" &&
+					Number.isFinite(saved.anchor.offset))) &&
 			formats.includes(saved.format) &&
 			sorts.includes(saved.sort) &&
 			(saved.view === "grid" || saved.view === "list") &&
@@ -230,8 +265,44 @@ export function cancelOnInteraction() {
 	return controller;
 }
 
-export function restorePosition(y: number) {
+// Resolve against the new filtered order. A copy can move into another batch.
+export function locateCopy(anchor: ShelfAnchor | undefined, records: Copy[]) {
+	if (!anchor) return;
+	const index = records.findIndex(record => record.copyId === anchor.copyId);
+	if (index >= 0) return { index, offset: anchor.offset };
+}
+
+// Chromium may apply the navigation's original scroll offset again when
+// slow cover images finish loading. Once the shelf takes over, suppress only
+// this pending native restoration. Return control for future history entries.
+function holdNativeRestore() {
+	if (
+		document.readyState === "complete" ||
+		history.scrollRestoration !== "auto"
+	)
+		return;
+	history.scrollRestoration = "manual";
+	const pending = new AbortController();
+	const release = () => {
+		if (pending.signal.aborted) return;
+		pending.abort();
+		history.scrollRestoration = "auto";
+	};
+	window.addEventListener(
+		"load",
+		() => window.requestAnimationFrame(release),
+		{ once: true, signal: pending.signal }
+	);
+	window.addEventListener("pagehide", release, {
+		once: true,
+		signal: pending.signal
+	});
+	return release;
+}
+
+export function restorePosition(y: number, card?: Position["card"]) {
 	const controller = cancelOnInteraction();
+	const release = card && holdNativeRestore();
 	const sheet =
 		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
 	const stop = () => controller.abort();
@@ -241,14 +312,28 @@ export function restorePosition(y: number) {
 	// The initial chart grid now occupies its final size. Correct only when
 	// native restoration couldn't reach the saved position before hydration.
 	const align = () => {
-		if (Math.abs(window.scrollY - y) >= 1)
-			window.scrollTo({ top: y, behavior: "instant" });
+		const element =
+			card &&
+			document.querySelectorAll(".rr-catalogue .rr-record")[card.index];
+		const target =
+			card && element
+				? window.scrollY +
+				  element.getBoundingClientRect().top -
+				  card.offset
+				: y;
+		if (Math.abs(window.scrollY - target) >= 1)
+			window.scrollTo({ top: target, behavior: "instant" });
 	};
-	align();
+	// A moved copy may still be clipped to the old batch height. Wait for
+	// the preview to release before jumping to its new row.
+	if (!card || !sheet || sheet.disabled) align();
 	document.fonts.ready.then(() => {
 		if (controller.signal.aborted) return;
 		stop();
 		align();
 	});
-	return stop;
+	return () => {
+		stop();
+		release?.();
+	};
 }

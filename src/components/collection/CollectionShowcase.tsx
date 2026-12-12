@@ -11,10 +11,16 @@ import {
 	useState
 } from "react";
 import { recordPath } from "../../lib/recordPath";
-import type { PublishedRecord } from "../../lib/publishedRecord";
+import {
+	type ShelfRecord,
+	type ShelfPayload,
+	unpackShelfRecord
+} from "../../lib/shelfRecord";
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
 	cancelOnInteraction,
+	locateCopy,
+	type Position,
 	formatAnchors,
 	syncFormatLink,
 	type RoomState,
@@ -52,14 +58,47 @@ const collator = new Intl.Collator("en", {
 	numeric: true
 });
 
+function filterRecords(
+	records: ShelfRecord[],
+	format: Format,
+	query: string,
+	sort: Sort
+) {
+	const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+	const matches = records.filter(record => {
+		if (format !== "all" && record.format !== format) return false;
+		const haystack = `${record.artist} ${record.title} ${
+			record.year || ""
+		} ${record.label || ""} ${
+			record.catalogNumber || ""
+		}`.toLocaleLowerCase();
+		return words.every(word => haystack.includes(word));
+	});
+	if (sort === "artist" || sort === "title")
+		matches.sort(
+			(a, b) =>
+				collator.compare(a[sort], b[sort]) ||
+				collator.compare(a.title, b.title)
+		);
+	if (sort === "new" || sort === "old")
+		matches.sort((a, b) => {
+			const aYear = Number(a.year);
+			const bYear = Number(b.year);
+			if (!aYear || !bYear)
+				return Number(Boolean(bYear)) - Number(Boolean(aYear));
+			return sort === "new" ? bYear - aYear : aYear - bYear;
+		});
+	return matches;
+}
+
 function Sleeve({
 	record,
 	priority,
 	onOpen
 }: {
-	record: PublishedRecord;
+	record: ShelfRecord;
 	priority?: boolean;
-	onOpen: (record: PublishedRecord) => void;
+	onOpen: (record: ShelfRecord) => void;
 }) {
 	return (
 		<figure className="rr-sleeve" id={record.grail ? "grail" : undefined}>
@@ -96,18 +135,22 @@ function Sleeve({
 }
 
 export function CollectionShowcase({
-	records
+	catalogue
 }: {
-	records: PublishedRecord[];
+	catalogue: ShelfPayload[];
 }) {
+	const records = useMemo(
+		() => catalogue.map(unpackShelfRecord),
+		[catalogue]
+	);
 	const [format, setFormat] = useState<Format>("all");
 	const [sort, setSort] = useState<Sort>("shelf");
 	const [view, setView] = useState<"grid" | "list">("grid");
 	const [query, setQuery] = useState("");
 	const [limit, setLimit] = useState(pageSize);
 	const [listening, setListening] = useState<RoomState>();
-	const [reloadY, setReloadY] = useState<number>();
-	const [selected, setSelected] = useState<PublishedRecord>();
+	const [position, setPosition] = useState<Position>();
+	const [selected, setSelected] = useState<ShelfRecord>();
 
 	const [missingRecord, setMissingRecord] = useState(false);
 	const favorite = records.find(record => record.grail);
@@ -127,39 +170,12 @@ export function CollectionShowcase({
 			),
 		[records]
 	);
-	const filtered = useMemo(() => {
-		const words = query
-			.trim()
-			.toLocaleLowerCase()
-			.split(/\s+/)
-			.filter(Boolean);
-		const matches = records.filter(record => {
-			if (format !== "all" && record.format !== format) return false;
-			const haystack = `${record.artist} ${record.title} ${
-				record.year || ""
-			} ${record.label || ""} ${
-				record.catalogNumber || ""
-			}`.toLocaleLowerCase();
-			return words.every(word => haystack.includes(word));
-		});
-		if (sort === "artist" || sort === "title")
-			matches.sort(
-				(a, b) =>
-					collator.compare(a[sort], b[sort]) ||
-					collator.compare(a.title, b.title)
-			);
-		if (sort === "new" || sort === "old")
-			matches.sort((a, b) => {
-				const aYear = Number(a.year);
-				const bYear = Number(b.year);
-				if (!aYear || !bYear)
-					return Number(Boolean(bYear)) - Number(Boolean(aYear));
-				return sort === "new" ? bYear - aYear : aYear - bYear;
-			});
-		return matches;
-	}, [records, format, query, sort]);
+	const filtered = useMemo(
+		() => filterRecords(records, format, query, sort),
+		[records, format, query, sort]
+	);
 
-	const openRecord = useCallback((record: PublishedRecord) => {
+	const openRecord = useCallback((record: ShelfRecord) => {
 		setMissingRecord(false);
 		history.pushState(
 			{ ...history.state, collectionDialog: record.id },
@@ -194,7 +210,7 @@ export function CollectionShowcase({
 		function readHash(event?: HashChangeEvent) {
 			const hash = location.hash;
 			if (hash.startsWith("#record=")) {
-				let match: PublishedRecord | undefined;
+				let match: ShelfRecord | undefined;
 				try {
 					const id = decodeURIComponent(hash.slice(8));
 					match = records.find(
@@ -242,9 +258,21 @@ export function CollectionShowcase({
 				setSort(saved.sort);
 				setView(saved.view);
 				setQuery(saved.query);
-				setLimit(saved.limit);
+				const card =
+					saved.anchor &&
+					locateCopy(
+						saved.anchor,
+						filterRecords(
+							records,
+							saved.format,
+							saved.query,
+							saved.sort
+						)
+					);
+				const batch = card ? 1 + Math.floor(card.index / pageSize) : 1;
+				setLimit(Math.max(saved.limit, batch * pageSize));
 				setListening(saved.listening);
-				setReloadY(saved.y);
+				setPosition({ y: saved.y, card });
 			}
 			if (location.hash.startsWith("#record=")) readHash();
 			else if (!saved && location.hash) {
@@ -262,11 +290,15 @@ export function CollectionShowcase({
 		};
 	}, [records, browseFormat]);
 	useLayoutEffect(() => {
-		if (reloadY !== undefined) return restorePosition(reloadY);
-	}, [reloadY]);
+		if (position) return restorePosition(position.y, position.card);
+	}, [position]);
 	useEffect(
-		() => trackShelf({ format, sort, view, query, limit, listening }),
-		[format, sort, view, query, limit, listening]
+		() =>
+			trackShelf(
+				{ format, sort, view, query, limit, listening },
+				filtered
+			),
+		[format, sort, view, query, limit, listening, filtered]
 	);
 	function reset() {
 		syncFormatLink("all");
@@ -275,7 +307,7 @@ export function CollectionShowcase({
 		setSort("shelf");
 		setLimit(pageSize);
 	}
-	function pick(pool: PublishedRecord[]) {
+	function pick(pool: ShelfRecord[]) {
 		if (pool.length)
 			openRecord(pool[Math.floor(Math.random() * pool.length)]);
 	}

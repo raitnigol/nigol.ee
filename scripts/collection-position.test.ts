@@ -199,3 +199,57 @@ test("invalid saved listening room controls cannot break hydration", t => {
 	assert.equal(takeReloadPosition(), undefined);
 	finish();
 });
+
+test("a moved copy restores its own offset and a removed one falls back to scroll Y", async t => {
+	const { locateCopy } = await import(
+		"../src/components/collection/collectionPosition"
+	);
+	const { window, stop } = collection(t);
+	const anchor = { copyId: "second", offset: 96 };
+	const records = [{ copyId: "first" }, { copyId: "second" }];
+	const card = locateCopy(anchor, records);
+	assert.deepEqual(card, { index: 1, offset: 96 });
+	assert.deepEqual(locateCopy(anchor, records.slice().reverse()), {
+		index: 0,
+		offset: 96
+	});
+	let top = 1600;
+	Object.assign(document, {
+		querySelectorAll: () => [
+			null,
+			{ getBoundingClientRect: () => ({ top: top - window.scrollY }) }
+		]
+	});
+	restorePosition(3000, card);
+	assert.equal(window.scrollY, 3000);
+	top = 1640;
+	await document.fonts.ready;
+	assert.equal(window.scrollY, 1544);
+	restorePosition(3000, locateCopy(anchor, records.slice(0, 1)));
+	await document.fonts.ready;
+	assert.equal(window.scrollY, 3000);
+	stop();
+});
+
+test("a late load cannot replace a restored card or override a new gesture", async t => {
+	const { window, stop } = collection(t);
+	Object.assign(document, {
+		readyState: "interactive",
+		querySelectorAll: () => [
+			{ getBoundingClientRect: () => ({ top: 2000 - window.scrollY }) }
+		]
+	});
+	Object.assign(history, { scrollRestoration: "auto" });
+	const cleanup = restorePosition(3000, { index: 0, offset: 100 });
+	await document.fonts.ready;
+	assert.equal(window.scrollY, 1900);
+	assert.equal(history.scrollRestoration, "manual");
+	window.dispatchEvent(new Event("touchstart"));
+	window.scrollY = 1600;
+	window.dispatchEvent(new Event("load"));
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.equal(window.scrollY, 1600);
+	assert.equal(history.scrollRestoration, "auto");
+	cleanup();
+	stop();
+});

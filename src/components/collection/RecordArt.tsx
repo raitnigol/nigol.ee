@@ -1,5 +1,5 @@
 import Image, { getImageProps } from "next/image";
-import type { PublishedRecord } from "../../lib/publishedRecord";
+import type { ShelfRecord } from "../../lib/shelfRecord";
 
 export { formatNames } from "../../lib/recordPath";
 const fallbackArt = "/images/physical-media/covers/placeholder.jpg";
@@ -40,7 +40,7 @@ export function RecordArt({
 	slot,
 	priority = false
 }: {
-	record: PublishedRecord;
+	record: ShelfRecord;
 	slot: keyof typeof coverSlots;
 	priority?: boolean;
 }) {
@@ -84,7 +84,7 @@ export function RecordArt({
 	);
 }
 
-export function SpotifyLink({ record }: { record: PublishedRecord }) {
+export function SpotifyLink({ record }: { record: ShelfRecord }) {
 	if (!record.spotifyUrl) return null;
 	return (
 		<a
@@ -105,7 +105,7 @@ export function SpotifyLink({ record }: { record: PublishedRecord }) {
 	);
 }
 
-export function SpotifyEmbed({ record }: { record: PublishedRecord }) {
+export function SpotifyEmbed({ record }: { record: ShelfRecord }) {
 	if (!record.spotifyId || !record.spotifyType || !record.spotifyUrl)
 		return null;
 	return (

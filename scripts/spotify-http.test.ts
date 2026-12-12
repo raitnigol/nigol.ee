@@ -287,3 +287,125 @@ test("concurrent listening history requests share six Spotify lookups and can re
 	assert.equal(await read(), 200);
 	assert.equal(requests, 12);
 });
+
+test("one unavailable Spotify range leaves the others usable and only that lookup retries", async t => {
+	const { default: handler } = await import("../src/pages/api/topMusic");
+	let now = Date.now();
+	t.mock.method(Date, "now", () => now);
+	t.mock.method(console, "error", () => {});
+	let missing = "";
+	const calls: string[] = [];
+	mockSpotify(t, (_request, url) => {
+		if (url.href === TOKEN_URL) return token("chart-access");
+		const kind = url.pathname.split("/").at(-1);
+		const range = url.searchParams.get("time_range")?.split("_")[0];
+		const key = kind + "-" + range;
+		calls.push(key);
+		if (missing === key && key === "tracks-medium")
+			return Response.json({ items: [null] });
+		if (missing === key) return new Response(null, { status: 503 });
+		const item = {
+			id: key,
+			name: key,
+			external_urls: { spotify: "https://open.spotify.com/" },
+			genres: [range],
+			artists: [{ name: "Artist" }],
+			album: { images: [] }
+		};
+		return Response.json({ items: [item] });
+	});
+	async function read(view = "history") {
+		let status = 0,
+			policy = "";
+		let data: unknown;
+		const response = {
+			setHeader(name: string, value: string) {
+				if (name === "Cache-Control") policy = value;
+			},
+			status(code: number) {
+				status = code;
+				return this;
+			},
+			json(value: unknown) {
+				data = value;
+			}
+		};
+		await handler(
+			{ method: "GET", query: { view } } as Parameters<typeof handler>[0],
+			response as unknown as Parameters<typeof handler>[1]
+		);
+		return {
+			status,
+			policy,
+			data: data as import("../src/lib/listeningHistory").ListeningHistory
+		};
+	}
+	for (const kind of ["tracks", "artists"])
+		for (const range of ["short", "medium", "long"]) {
+			now += 25 * 60 * 60 * 1000;
+			calls.length = 0;
+			missing = kind + "-" + range;
+			const [partial, legacy] = await Promise.all([read(), read("raw")]);
+			assert.equal(calls.length, 6);
+			assert.equal(legacy.status, 503);
+			assert.equal(legacy.policy, "no-store");
+			assert.equal(partial.status, 200);
+			assert.equal(partial.policy, "no-store");
+			assert.deepEqual(partial.data.unavailable, {
+				tracks: [],
+				artists: [],
+				[kind]: [range]
+			});
+			for (const key of ["short", "medium", "long"] as const) {
+				assert.equal(
+					partial.data.tracks[key].length,
+					missing === "tracks-" + key ? 0 : 1
+				);
+				assert.deepEqual(
+					partial.data.genres[key],
+					missing === "artists-" + key ? [] : [key]
+				);
+			}
+			assert.equal(
+				partial.data.artists.length,
+				missing === "artists-long" ? 0 : 1
+			);
+			const failed = missing;
+			missing = "";
+			const [fixed, complete] = await Promise.all([read(), read("raw")]);
+			assert.equal(fixed.status, 200);
+			assert.match(fixed.policy, /public/);
+			assert.equal(fixed.data.unavailable, undefined);
+			assert.equal(complete.status, 200);
+			assert.ok("artistsByRange" in complete.data);
+			assert.deepEqual(calls.slice(6), [failed]);
+		}
+});
+
+test("retries on another instance cannot remove an already displayed chart", async () => {
+	const { mergeHistory } = await import("../src/lib/listeningHistory");
+	const artist = {
+		id: "artist",
+		name: "Artist",
+		url: "https://open.spotify.com/",
+		image: null
+	};
+	const track = { ...artist, artists: "Artist", year: null };
+	const previous = {
+		tracks: { short: [], medium: [track], long: [] },
+		genres: { short: [], medium: [], long: ["rap"] },
+		artists: [artist],
+		unavailable: { tracks: ["short" as const], artists: [] }
+	};
+	const result = mergeHistory(previous, {
+		tracks: { short: [track], medium: [], long: [] },
+		genres: { short: [], medium: [], long: [] },
+		artists: [],
+		unavailable: { tracks: ["medium"], artists: ["long"] }
+	});
+	assert.equal(result.unavailable, undefined);
+	assert.deepEqual(result.artists, [artist]);
+	assert.deepEqual(result.genres.long, ["rap"]);
+	assert.deepEqual(result.tracks.short, [track]);
+	assert.deepEqual(result.tracks.medium, [track]);
+});

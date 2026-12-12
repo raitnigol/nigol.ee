@@ -73,3 +73,52 @@ test("only supported provider links and Spotify record identifiers reach the pag
 		{ provider: "discogs", url: "https://www.discogs.com/release/1234" }
 	]);
 });
+
+test("the shelf round-trips search, playback and edition data without server-only keys", async () => {
+	const { shelfPayload, unpackShelfRecord } = await import(
+		"../src/lib/shelfRecord"
+	);
+	const rows = parsePublishedRecords(
+		[
+			source,
+			{
+				...source,
+				spotifyUrl: "https://open.spotify.com/album/ABC123?si=share",
+				mediaCount: 2,
+				year: "2022",
+				label: "test",
+				metadataKind: "physical",
+				editionConfirmed: true,
+				catalogNumber: "ABC-1",
+				country: "US",
+				editionDate: "2022",
+				packaging: "Gatefold",
+				color: "red",
+				description: "Notes",
+				featured: true,
+				grail: true,
+				references: [
+					{
+						provider: "discogs",
+						url: "https://www.discogs.com/release/123"
+					}
+				]
+			}
+		],
+		String
+	);
+	for (const row of rows) {
+		const payload = JSON.parse(JSON.stringify(shelfPayload(row)));
+		assert.ok(
+			!(
+				"collectionId" in payload ||
+				"sortOrder" in payload ||
+				"spotifyUrl" in payload
+			)
+		);
+		const { collectionId, sortOrder, ...kept } = row;
+		assert.equal(collectionId, source.collectionId);
+		assert.equal(sortOrder, 0);
+		assert.deepEqual(unpackShelfRecord(payload), kept);
+	}
+});

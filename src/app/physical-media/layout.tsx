@@ -10,7 +10,7 @@ const prepareReload = `
 		if (performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
 		const saved = JSON.parse(sessionStorage.getItem("${storageKey}"));
 		const layout = saved?.layout;
-		if (saved?.url !== location.href || layout?.width !== innerWidth || !(saved.y > 0)) return;
+		if (saved?.url !== location.href || !(saved.y > 0)) return;
 
 		const sheet = document.getElementById("shelf-preview").sheet;
 		const release = () => { sheet.disabled = true; };
@@ -22,7 +22,9 @@ const prepareReload = `
 			"linear-gradient(#171719,#171719) " + px(x - left) + " " + px(y - top) + "/" + px(w) + " " + px(h) + " no-repeat"
 		).join(",") || "none";
 
+		// Even at a new width, do not animate native restoration past the saved copy.
 		rule("html", "scroll-behavior:auto");
+		if (layout?.width !== innerWidth) return;
 		rule(".site-header", "height:" + px(layout.header));
 		rule("#collection-loading", "height:" + px(layout.height) + ";background:" + tiles(0,0));
 		rule("#collection", "height:" + px(layout.shelf) + ";overflow:clip");

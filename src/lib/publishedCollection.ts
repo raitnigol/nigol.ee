@@ -93,7 +93,9 @@ export async function getPublishedArtwork(id: string): Promise<Response> {
 	if (!uuid.test(id) || !token)
 		return new Response(null, { status: 404, headers: noStore });
 	try {
-		const current = await readLiveCollection();
+		// Share only an active publication check. Each media response still has
+		// to confirm the reference is public at the time the bytes are served.
+		const current = await refreshCollection();
 		if (!current.some(row => row.image === artRoute + id)) {
 			return new Response(null, { status: 404, headers: noStore });
 		}
