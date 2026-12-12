@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
 import { ArtistList } from "./ArtistList";
 import { TrackList } from "./TrackList";
@@ -41,19 +41,54 @@ function formatGenreList(names: string[]): string {
 }
 
 function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
-	if (genres.length === 0)
-		return (
-			<div
-				aria-hidden="true"
-				className="physical-media-section__description"
-			/>
-		);
+	const summary = useRef<HTMLParagraphElement>(null);
+	const [clipped, setClipped] = useState(false);
+	const text = formatGenreList(genres);
+	useEffect(() => {
+		const element = summary.current;
+		if (!element || !text) return;
+		const observer = new ResizeObserver(() => {
+			setClipped(element.scrollHeight > element.clientHeight + 1);
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [text, label]);
 
 	return (
-		<p className="physical-media-section__description">
-			{label} · Genres from my top artists{" · "}
-			<span className="text-white">{formatGenreList(genres)}</span>.
-		</p>
+		<div className="physical-media-section__description">
+			<p ref={summary}>
+				{text && (
+					<>
+						{label} · Genres from my top artists{" · "}
+						<span className="text-white">{text}</span>.
+					</>
+				)}
+			</p>
+			{text && clipped && (
+				<>
+					<button
+						type="button"
+						className="rr-genres-more"
+						popoverTarget="rr-genres"
+						aria-label="Show all genres"
+					>
+						…
+					</button>
+					<div id="rr-genres" popover="auto">
+						<p>{label} · Genres from my top artists</p>
+						<p>{text}.</p>
+						<button
+							type="button"
+							className="rr-link-button"
+							popoverTarget="rr-genres"
+							popoverTargetAction="hide"
+						>
+							Close
+						</button>
+					</div>
+				</>
+			)}
+		</div>
 	);
 }
 

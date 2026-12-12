@@ -798,23 +798,50 @@ body:has(.rr-dialog[open]) {
 	}
 }
 
+/* A late genre response or carousel change should never move the charts. */
 .physical-media-section__description {
-	margin: 0.75rem 0 0;
-	/* Hold two lines for the genre summary until the response arrives. */
-	min-height: 3.3em;
-	max-width: 38rem;
+	--genre-lines: 2;
+	display: flex;
+	align-items: start;
+	margin-top: 0.75rem;
+	max-width: 44rem;
 	font-size: 1rem;
 	line-height: 1.65;
 	color: var(--text-secondary);
 }
-
+.physical-media-section__description > p {
+	flex: 1;
+	min-width: 0;
+	height: calc(var(--genre-lines) * 1.65em);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--genre-lines);
+	overflow: hidden;
+}
+.rr-genres-more {
+	width: 44px;
+	height: 44px;
+	border: 1px solid #65656e;
+	border-radius: 0.4rem;
+}
+#rr-genres {
+	width: min(32rem, 90vw);
+	margin: auto;
+	padding: 1.5rem;
+	background: #141416;
+	color: var(--rr-text);
+	border: 1px solid #444;
+	border-radius: 0.5rem;
+}
+#rr-genres::backdrop {
+	background: #000a;
+}
 .physical-media-spotify {
 	min-width: 0;
 }
-
 @media (max-width: 44rem) {
 	.physical-media-section__description {
-		min-height: 6.6em;
+		--genre-lines: 4;
 	}
 }
 
@@ -857,7 +884,7 @@ body:has(.rr-dialog[open]) {
 }
 @media (max-width: 22rem) {
 	.physical-media-section__description {
-		min-height: 8.25em;
+		--genre-lines: 5;
 	}
 }
 
