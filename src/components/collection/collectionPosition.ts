@@ -272,8 +272,37 @@ export function locateCopy(anchor: ShelfAnchor | undefined, records: Copy[]) {
 	if (index >= 0) return { index, offset: anchor.offset };
 }
 
+// Chromium may apply the navigation's original scroll offset again when
+// slow cover images finish loading. Once the shelf takes over, suppress only
+// this pending native restoration. Return control for future history entries.
+function holdNativeRestore() {
+	if (
+		document.readyState === "complete" ||
+		history.scrollRestoration !== "auto"
+	)
+		return;
+	history.scrollRestoration = "manual";
+	const pending = new AbortController();
+	const release = () => {
+		if (pending.signal.aborted) return;
+		pending.abort();
+		history.scrollRestoration = "auto";
+	};
+	window.addEventListener(
+		"load",
+		() => window.requestAnimationFrame(release),
+		{ once: true, signal: pending.signal }
+	);
+	window.addEventListener("pagehide", release, {
+		once: true,
+		signal: pending.signal
+	});
+	return release;
+}
+
 export function restorePosition(y: number, card?: Position["card"]) {
 	const controller = cancelOnInteraction();
+	const release = card && holdNativeRestore();
 	const sheet =
 		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
 	const stop = () => controller.abort();
@@ -295,11 +324,16 @@ export function restorePosition(y: number, card?: Position["card"]) {
 		if (Math.abs(window.scrollY - target) >= 1)
 			window.scrollTo({ top: target, behavior: "instant" });
 	};
-	align();
+	// A moved copy may still be clipped to the old batch height. Wait for
+	// the preview to release before jumping to its new row.
+	if (!card || !sheet || sheet.disabled) align();
 	document.fonts.ready.then(() => {
 		if (controller.signal.aborted) return;
 		stop();
 		align();
 	});
-	return stop;
+	return () => {
+		stop();
+		release?.();
+	};
 }
