@@ -2,7 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type Recovery = { retry: () => void; pending: boolean };
+import { ListeningRetry, type Recovery } from "./ListeningRetry";
 
 interface ChartProps {
 	label: string;
@@ -83,6 +83,7 @@ export function ChartCarousel({
 			}`}
 			aria-label={label}
 			aria-roledescription="carousel"
+			data-recovery-scope=""
 			onPointerDown={handleActivate}
 			onFocus={handleActivate}
 		>
@@ -116,21 +117,12 @@ export function ChartCarousel({
 			</div>
 			{count === 0 && (
 				<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-white">
-					<p role="status">
+					<p role="status" tabIndex={-1} data-chart-message="">
 						{recovery
 							? "These rankings are temporarily unavailable."
 							: "No listening data for this period."}
 					</p>
-					{recovery && (
-						<button
-							type="button"
-							className="rr-button"
-							disabled={recovery.pending}
-							onClick={recovery.retry}
-						>
-							{recovery.pending ? "Retrying…" : "Try again"}
-						</button>
-					)}
+					{recovery && <ListeningRetry recovery={recovery} />}
 				</div>
 			)}
 			{(count ?? 0) > 2 && (canScrollLeft || canScrollRight) && (

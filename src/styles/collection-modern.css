@@ -938,3 +938,55 @@ body:has(.rr-dialog[open]) {
 .rr-chart-artist::after {
 	height: 2.5rem;
 }
+
+/* Allow the keyboard outline to remain visible inside each scroll port. */
+.rr-room [aria-roledescription="carousel"] a:focus-visible {
+	outline-offset: -2px;
+}
+.rr-room :is([data-chart-message], p[data-recovery-scope]):focus-visible {
+	outline: 2px solid var(--rr-accent);
+	outline-offset: 2px;
+}
+.rr-room button[aria-disabled="true"] {
+	cursor: wait;
+}
+
+/* A reload at another width cannot reuse the old shelf's measured boxes. */
+#shelf-reflow {
+	position: fixed;
+	inset: 0;
+	z-index: 39;
+	background: #000;
+	align-content: start;
+	justify-items: center;
+	gap: 1.5rem;
+	padding: calc(var(--site-header-bar-height) + 2.5rem) var(--site-gutter) 0;
+	overflow: hidden;
+	color: var(--text-secondary);
+}
+#shelf-reflow::after {
+	content: "";
+	width: min(100%, var(--site-max));
+	height: 100vh;
+	background: linear-gradient(
+			to right,
+			#151518 calc(100% - 1rem),
+			transparent 0
+		)
+		0 0 / 20% 100%;
+	mask-image: repeating-linear-gradient(
+		to bottom,
+		black 0 min(16vw, 14rem),
+		transparent min(16vw, 14rem) calc(min(16vw, 14rem) + 3rem)
+	);
+}
+@media (max-width: 44rem) {
+	#shelf-reflow::after {
+		background-size: 50% 100%;
+		mask-image: repeating-linear-gradient(
+			to bottom,
+			black 0 40vw,
+			transparent 40vw calc(40vw + 3rem)
+		);
+	}
+}

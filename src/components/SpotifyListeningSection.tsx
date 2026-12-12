@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useLayoutEffect, useRef } from "react";
 import { useInView } from "react-intersection-observer";
 import { mergeHistory, type ListeningHistory } from "../lib/listeningHistory";
+import { focusRecoveredContent, ListeningRetry } from "./ListeningRetry";
 import { ListeningHistoryCharts } from "./ListeningHistoryCharts";
 
 export function SpotifyListeningSection() {
@@ -15,11 +16,20 @@ export function SpotifyListeningSection() {
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	const [pending, setPending] = useState(false);
-	function retry() {
-		setLoadFailed(false);
+	const trigger = useRef<HTMLButtonElement | null>(null);
+	const focusAfterRetry = useRef<HTMLElement | null>(null);
+	function retry(button: HTMLButtonElement) {
+		trigger.current = button;
+
 		setPending(true);
 		setAttempt(n => n + 1);
 	}
+
+	useLayoutEffect(() => {
+		const target = focusAfterRetry.current;
+		focusAfterRetry.current = null;
+		if (target) focusRecoveredContent(target);
+	}, [topMusic]);
 
 	useEffect(() => {
 		if (!shouldFetch) return;
@@ -36,8 +46,16 @@ export function SpotifyListeningSection() {
 				return response.json() as Promise<ListeningHistory>;
 			})
 			.then(info => {
-				if (!controller.signal.aborted)
-					setTopMusic(previous => mergeHistory(previous, info));
+				if (controller.signal.aborted) return;
+				// Only transfer focus if the retry still owns it when the response arrives.
+				const button = trigger.current;
+				if (button && button === document.activeElement)
+					focusAfterRetry.current = button.closest<HTMLElement>(
+						"[data-recovery-scope]"
+					);
+				trigger.current = null;
+				setLoadFailed(false);
+				setTopMusic(previous => mergeHistory(previous, info));
 			})
 			.catch(() => {
 				if (!controller.signal.aborted) setLoadFailed(true);
@@ -58,7 +76,14 @@ export function SpotifyListeningSection() {
 			<h2 id="spotify-listening-heading" className="rr-heading">
 				My Spotify listening
 			</h2>
-			<div className="rr-history" ref={rootRef}>
+			<div className="rr-history" ref={rootRef} data-recovery-scope="">
+				<span className="rr-sr" aria-live="polite">
+					{pending
+						? "Retrying Spotify…"
+						: attempt && loadFailed
+						? "Spotify is still unavailable."
+						: ""}
+				</span>
 				{/* Keep the chart boxes in flow even if the request fails below the fold. */}
 				{loadFailed && !topMusic && (
 					<div className="rr-history-error">
@@ -67,13 +92,7 @@ export function SpotifyListeningSection() {
 								Spotify listening data is temporarily
 								unavailable.
 							</p>
-							<button
-								type="button"
-								className="rr-button"
-								onClick={retry}
-							>
-								Try again
-							</button>
+							<ListeningRetry recovery={{ retry, pending }} />
 							<a href="#rr-manifesto-title">
 								Skip listening history
 							</a>
@@ -82,7 +101,9 @@ export function SpotifyListeningSection() {
 				)}
 				<div
 					className="physical-media-spotify"
-					aria-busy={shouldFetch && !topMusic && !loadFailed}
+					aria-busy={
+						pending || (shouldFetch && !topMusic && !loadFailed)
+					}
 					inert={!topMusic}
 				>
 					<ListeningHistoryCharts

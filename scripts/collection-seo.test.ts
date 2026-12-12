@@ -11,7 +11,10 @@ test("the collection, index and sitemap advertise the final www host", () => {
 	assert.ok(urls.includes(origin + "/physical-media"));
 	assert.ok(urls.includes(origin + "/records"));
 	assert.ok(urls.every(url => new URL(url).origin === origin));
-	assert.equal(robots().sitemap, origin + "/sitemap.xml");
+	assert.deepEqual(robots().sitemap, [
+		origin + "/sitemap.xml",
+		origin + "/records/sitemap.xml"
+	]);
 	const path = recordPath("cd / #1?");
 	assert.equal(path, "/records/cd%20%2F%20%231%3F");
 	const metadata = pageMetadata("Test", "A release", path);
