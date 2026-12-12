@@ -486,6 +486,7 @@
 	margin-top: 2.2rem;
 }
 .rr-facts {
+	container-type: inline-size;
 	display: grid;
 	margin: 1rem 0;
 	gap: 0;
@@ -496,6 +497,13 @@
 	grid-template-columns: minmax(6rem, 0.7fr) minmax(0, 1.2fr);
 	gap: 0.6rem;
 	border-top: 1px solid var(--rr-line);
+}
+/* Leave room for values at large text sizes, including in the dialog. */
+@container (max-width: 13rem) {
+	.rr-facts > div {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.125rem;
+	}
 }
 .rr-facts dt {
 	font-size: var(--site-type-caption);
