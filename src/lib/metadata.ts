@@ -7,6 +7,16 @@ export function pageMetadata(
 	path: string
 ): Metadata {
 	const url = new URL(path, SITE_URL).href;
+	const collection =
+		path === "/physical-media" ||
+		path === "/records" ||
+		path.startsWith("/records/");
+	const image = collection
+		? {
+				url: SITE_URL + "/collection.png",
+				alt: "Rait Nigol’s CD and vinyl collection with a record and a compact disc"
+		  }
+		: { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
 	const pageTitle = path === "/" ? title : `${title} · ${SITE_NAME}`;
 	return {
 		title: pageTitle,
@@ -19,20 +29,13 @@ export function pageMetadata(
 			url,
 			title: pageTitle,
 			description,
-			images: [
-				{
-					url: DEFAULT_OG_IMAGE,
-					width: 1200,
-					height: 630,
-					alt: "nigol.ee"
-				}
-			]
+			images: [{ ...image, width: 1200, height: 630 }]
 		},
 		twitter: {
 			card: "summary_large_image",
 			title: pageTitle,
 			description,
-			images: [DEFAULT_OG_IMAGE]
+			images: [image]
 		}
 	};
 }

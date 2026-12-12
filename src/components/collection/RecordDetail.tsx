@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { recordPath } from "../../lib/recordPath";
-import type { PublishedRecord } from "../../lib/publishedRecord";
+import type { ShelfRecord } from "../../lib/shelfRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
 const artworkCredits = new Map([
@@ -16,7 +16,7 @@ export function RecordDetail({
 	record,
 	onClose
 }: {
-	record: PublishedRecord;
+	record: ShelfRecord;
 	onClose: () => void;
 }) {
 	const ref = useRef<HTMLDialogElement>(null);
@@ -71,7 +71,7 @@ export function RecordContent({
 	record,
 	standalone = false
 }: {
-	record: PublishedRecord;
+	record: ShelfRecord;
 	standalone?: boolean;
 }) {
 	const Heading = standalone ? "h1" : "h2";

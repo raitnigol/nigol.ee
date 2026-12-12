@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
+import type { Recovery } from "./ChartCarousel";
 import { ArtistList } from "./ArtistList";
 import { TrackList } from "./TrackList";
 
@@ -40,7 +41,15 @@ function formatGenreList(names: string[]): string {
 	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
-function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
+function TopGenresLine({
+	label,
+	genres,
+	recovery
+}: {
+	label: string;
+	genres: string[];
+	recovery?: Recovery;
+}) {
 	const summary = useRef<HTMLParagraphElement>(null);
 	const [clipped, setClipped] = useState(false);
 	const text = formatGenreList(genres);
@@ -57,6 +66,19 @@ function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
 	return (
 		<div className="physical-media-section__description">
 			<p ref={summary}>
+				{recovery && (
+					<>
+						<span role="status">Genres unavailable. </span>
+						<button
+							type="button"
+							className="rr-link-button"
+							disabled={recovery.pending}
+							onClick={recovery.retry}
+						>
+							{recovery.pending ? "Retrying…" : "Try again"}
+						</button>
+					</>
+				)}
 				{text && (
 					<>
 						{label} · Genres from my top artists{" · "}
@@ -93,8 +115,10 @@ function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
 }
 
 export function ListeningHistoryCharts({
-	history
+	history,
+	recovery
 }: {
+	recovery: Recovery;
 	history: ListeningHistory | null;
 }) {
 	const [activeCarousel, setActiveCarousel] = useState(0);
@@ -112,7 +136,15 @@ export function ListeningHistoryCharts({
 
 	return (
 		<>
-			<TopGenresLine label={genreLabel} genres={genres} />
+			<TopGenresLine
+				label={genreLabel}
+				genres={genres}
+				recovery={
+					history?.unavailable?.artists.includes(genreRangeKey)
+						? recovery
+						: undefined
+				}
+			/>
 			{trackSections.map((section, index) => (
 				<section
 					key={section.id}
@@ -129,6 +161,13 @@ export function ListeningHistoryCharts({
 					</h3>
 					<TrackList
 						label={section.title}
+						recovery={
+							history?.unavailable?.tracks.includes(
+								section.tracksKey
+							)
+								? recovery
+								: undefined
+						}
 						tracks={history?.tracks[section.tracksKey]}
 						priority={index === 0}
 						isActive={activeCarousel === index}
@@ -149,6 +188,11 @@ export function ListeningHistoryCharts({
 				</h3>
 				<ArtistList
 					artists={history?.artists}
+					recovery={
+						history?.unavailable?.artists.includes("long")
+							? recovery
+							: undefined
+					}
 					isActive={activeCarousel === ARTISTS_SECTION_INDEX}
 					onActivate={() => setActiveCarousel(ARTISTS_SECTION_INDEX)}
 				/>

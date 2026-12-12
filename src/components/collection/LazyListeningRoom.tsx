@@ -4,14 +4,14 @@ import { ListeningRoom } from "./ListeningRoom";
 import type { RoomState } from "./collectionPosition";
 import { useState } from "react";
 import { useInView } from "react-intersection-observer";
-import type { PublishedRecord } from "../../lib/publishedRecord";
+import type { ShelfRecord } from "../../lib/shelfRecord";
 
 export function LazyListeningRoom({
 	records,
 	state,
 	onChange
 }: {
-	records: PublishedRecord[];
+	records: ShelfRecord[];
 	state?: RoomState;
 	onChange: (value: RoomState) => void;
 }) {

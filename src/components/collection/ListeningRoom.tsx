@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { RoomState } from "./collectionPosition";
-import type { PublishedRecord } from "../../lib/publishedRecord";
+import type { ShelfRecord } from "../../lib/shelfRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
 export function ListeningRoom({
@@ -10,7 +10,7 @@ export function ListeningRoom({
 	state,
 	onChange
 }: {
-	records: PublishedRecord[];
+	records: ShelfRecord[];
 	state?: RoomState;
 	onChange: (value: RoomState) => void;
 }) {

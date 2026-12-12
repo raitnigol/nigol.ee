@@ -1,13 +1,12 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
-
+import { ChartCarousel, type Recovery } from "./ChartCarousel";
 import type { RankedTrack } from "../lib/listeningHistory";
 import { RankBadge } from "./RankBadge";
 
 interface TrackListProps {
 	label?: string;
 	tracks?: RankedTrack[];
+	recovery?: Recovery;
 	priority?: boolean;
 	isActive?: boolean;
 	onActivate?: () => void;
@@ -16,145 +15,29 @@ interface TrackListProps {
 export function TrackList({
 	label = "Top tracks",
 	tracks,
+	recovery,
 	priority = false,
 	isActive = false,
 	onActivate
 }: TrackListProps) {
-	const scrollRef = useRef<HTMLDivElement>(null);
-	const [canScrollLeft, setCanScrollLeft] = useState(false);
-	const [canScrollRight, setCanScrollRight] = useState(false);
-
-	const updateScrollState = useCallback(() => {
-		const el = scrollRef.current;
-		if (!el) return;
-
-		const { scrollLeft, scrollWidth, clientWidth } = el;
-		setCanScrollLeft(scrollLeft > 4);
-		setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
-	}, []);
-
-	useEffect(() => {
-		updateScrollState();
-
-		const el = scrollRef.current;
-		if (!el) return;
-
-		const onScroll = () => {
-			onActivate?.();
-			updateScrollState();
-		};
-
-		el.addEventListener("scroll", onScroll, { passive: true });
-		const resizeObserver = new ResizeObserver(updateScrollState);
-		resizeObserver.observe(el);
-
-		return () => {
-			el.removeEventListener("scroll", onScroll);
-			resizeObserver.disconnect();
-		};
-	}, [tracks, updateScrollState, onActivate]);
-
-	const scrollBy = (direction: "left" | "right") => {
-		const el = scrollRef.current;
-		if (!el) return;
-
-		onActivate?.();
-		el.scrollBy({
-			left:
-				direction === "left"
-					? -el.clientWidth * 0.85
-					: el.clientWidth * 0.85,
-			behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-				.matches
-				? "instant"
-				: "smooth"
-		});
-	};
-
-	const handleActivate = () => onActivate?.();
-
 	return (
-		<section
-			className={`group/carousel relative mb-12 min-w-0 transition-opacity duration-300 ${
-				isActive ? "opacity-100" : "opacity-75 hover:opacity-90"
-			}`}
-			aria-label={label}
-			aria-roledescription="carousel"
-			onPointerDown={handleActivate}
+		<ChartCarousel
+			label={label}
+			kind="tracks"
+			count={tracks?.length}
+			recovery={recovery}
+			isActive={isActive}
+			onActivate={onActivate}
 		>
-			<div
-				ref={scrollRef}
-				className="overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-1"
-			>
-				<div className="grid w-max grid-flow-col grid-rows-2 items-start gap-3 md:gap-x-4 md:gap-y-6 auto-cols-[8.25rem] xs:auto-cols-[9rem] md:auto-cols-[10rem] lg:auto-cols-[10.5rem]">
-					{tracks
-						? tracks.map((track, index) => (
-								<Track
-									key={track.id}
-									track={track}
-									rank={index + 1}
-									priority={priority && index < 4}
-								/>
-						  ))
-						: [...new Array(16)].map((_, i) => (
-								<div
-									key={i}
-									className="snap-start snap-always animate-pulse rr-chart-tile"
-								/>
-						  ))}
-				</div>
-			</div>
-
-			<CarouselArrow
-				direction="left"
-				disabled={!canScrollLeft}
-				onClick={() => scrollBy("left")}
-				label="Scroll tracks left"
-			/>
-			<CarouselArrow
-				direction="right"
-				disabled={!canScrollRight}
-				onClick={() => scrollBy("right")}
-				label="Scroll tracks right"
-			/>
-		</section>
-	);
-}
-
-interface CarouselArrowProps {
-	direction: "left" | "right";
-	disabled: boolean;
-	onClick: () => void;
-	label: string;
-}
-
-function CarouselArrow({
-	direction,
-	disabled,
-	onClick,
-	label
-}: CarouselArrowProps) {
-	const Icon = direction === "left" ? ChevronLeftIcon : ChevronRightIcon;
-
-	return (
-		<button
-			type="button"
-			disabled={disabled}
-			onClick={event => {
-				event.stopPropagation();
-				onClick();
-			}}
-			aria-label={label}
-			className={`focus-ring absolute top-1/2 z-10 -translate-y-1/2 rounded-lg bg-black/60 p-2 text-white backdrop-blur-sm transition-opacity duration-200 hover:bg-black/75 ${
-				direction === "left" ? "left-1 md:left-2" : "right-1 md:right-2"
-			} ${
-				disabled
-					? "pointer-events-none opacity-0"
-					: "pointer-events-none opacity-0 group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100 group-focus-within/carousel:pointer-events-auto group-focus-within/carousel:opacity-100"
-			}`}
-		>
-			<Icon className="h-7 w-7 md:h-8 md:w-8" />
-		</button>
+			{tracks?.map((track, index) => (
+				<Track
+					key={track.id}
+					track={track}
+					rank={index + 1}
+					priority={priority && index < 4}
+				/>
+			))}
+		</ChartCarousel>
 	);
 }
 
