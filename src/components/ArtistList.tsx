@@ -97,11 +97,8 @@ export function ArtistList({
 						: [...new Array(16)].map((_, i) => (
 								<div
 									key={i}
-									className="snap-start snap-always flex flex-col items-center animate-pulse"
-								>
-									<div className="aspect-square w-full rounded-lg bg-slate-900" />
-									<div className="mt-2 h-10 w-full rounded bg-slate-800" />
-								</div>
+									className="snap-start snap-always animate-pulse rr-chart-tile rr-chart-artist"
+								/>
 						  ))}
 				</div>
 			</div>

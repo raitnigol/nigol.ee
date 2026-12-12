@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import {
 	restorePosition,
+	syncFormatLink,
 	takeReloadPosition,
 	trackShelf
 } from "../src/components/collection/collectionPosition";
@@ -145,4 +146,56 @@ test("interaction releases the preview and prevents late positioning", async t =
 	assert.ok(sheet.disabled);
 	assert.equal(window.scrollY, 3900);
 	stop();
+});
+
+test("filter buttons update only format fragments, without losing the URL query", t => {
+	const { location, stop } = collection(t);
+	location.hash = "#cds";
+	syncFormatLink("vinyl");
+	assert.equal(location.hash, "#vinyl");
+	syncFormatLink("all");
+	assert.equal(location.hash, "");
+	assert.equal(location.search, "?q=a");
+	for (const hash of [
+		"#collection",
+		"#record=my-copy",
+		"#spotify-listening",
+		"#other"
+	]) {
+		location.hash = hash;
+		syncFormatLink("cd");
+		assert.equal(location.hash, hash);
+	}
+	stop();
+});
+
+test("reload retains the listening room independently of the shelf", t => {
+	const { window, stop } = collection(t);
+	stop();
+	const listening = {
+		format: "vinyl",
+		query: "blue",
+		limit: 13,
+		chosen: "copy-4",
+		playerOpen: true
+	} as const;
+	const finish = trackShelf({ ...shelf, listening });
+	window.dispatchEvent(new Event("pagehide"));
+	const saved = takeReloadPosition();
+	assert.deepEqual(saved?.listening, listening);
+	assert.equal(saved?.query, "jazz");
+	assert.equal(saved?.limit, 48);
+	finish();
+});
+
+test("invalid saved listening room controls cannot break hydration", t => {
+	const { window, stop } = collection(t);
+	stop();
+	const finish = trackShelf({
+		...shelf,
+		listening: { format: "all", query: "", limit: -1 }
+	});
+	window.dispatchEvent(new Event("pagehide"));
+	assert.equal(takeReloadPosition(), undefined);
+	finish();
 });

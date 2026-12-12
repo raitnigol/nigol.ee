@@ -384,6 +384,8 @@
 	gap: clamp(1.4rem, 2.4vw, 2.5rem) clamp(0.65rem, 1.8vw, 1.8rem);
 }
 .rr-record {
+	color: inherit;
+	text-decoration: none;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
@@ -664,7 +666,7 @@ body:has(.rr-dialog[open]) {
 	gap: 1.5rem;
 	padding: clamp(1rem, 3vw, 2.4rem);
 }
-.rr-detail-content h2 {
+.rr-detail-content :is(h1, h2) {
 	font-family: var(--site-font-heading);
 	font-size: clamp(1.85rem, 3.4vw, 2.75rem);
 	letter-spacing: -0.035em;
@@ -814,4 +816,98 @@ body:has(.rr-dialog[open]) {
 	.physical-media-section__description {
 		min-height: 6.6em;
 	}
+}
+
+.rr-history {
+	position: relative;
+	display: flow-root;
+}
+.rr-history-error {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+.rr-history-error > div {
+	position: sticky;
+	top: calc(var(--site-header-bar-height, 4.25rem) + 1.5rem);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.8rem;
+	width: fit-content;
+	padding: 1.2rem;
+	margin-inline: auto;
+	background: #141416;
+	border: 1px solid #444;
+	border-radius: 0.5rem;
+}
+.rr-history-error a {
+	text-decoration: underline;
+}
+.rr-history-error + .physical-media-spotify {
+	opacity: 0.32;
+}
+.rr-history-error + .physical-media-spotify * {
+	animation: none;
+}
+.rr-record {
+	scroll-margin-block-start: calc(
+		var(--site-header-bar-height, 4.25rem) + 1rem
+	);
+}
+@media (max-width: 22rem) {
+	.physical-media-section__description {
+		min-height: 8.25em;
+	}
+}
+
+.rr-missing {
+	padding-block: 1rem;
+}
+.rr-manifesto .rr-button + .rr-button {
+	margin-inline-start: 0.75rem;
+}
+.rr-index-page {
+	padding-block: var(--site-page-space);
+}
+.rr-index-page ul {
+	padding: 0;
+	margin-top: 1.5rem;
+	list-style: none;
+}
+.rr-index-page li a {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	padding-block: 0.8rem;
+	border-top: 1px solid var(--rr-line);
+}
+.rr-index-page li a:hover {
+	color: var(--rr-accent);
+}
+.rr-index-page small {
+	color: var(--rr-muted);
+}
+
+/* Match loaded covers and captions without mounting four nested nodes per card. */
+.rr-chart-tile::before,
+.rr-chart-tile::after {
+	content: "";
+	display: block;
+	border-radius: 0.5rem;
+	background: #0f172a;
+}
+.rr-chart-tile::before {
+	aspect-ratio: 1;
+}
+.rr-chart-tile::after {
+	height: 4.75rem;
+	margin-top: 0.5rem;
+	background: linear-gradient(#1e293b 0 0) 0 0 / 100% 0.875rem no-repeat,
+		linear-gradient(#1e293b 0 0) 0 1.25rem / 80% 0.75rem no-repeat;
+}
+.rr-chart-artist::after {
+	height: 2.5rem;
 }

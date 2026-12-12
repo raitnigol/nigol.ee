@@ -5,7 +5,7 @@ import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
 
 export const metadata = pageMetadata(
-	"$.pohhu¥ media collection",
+	"Rait Nigol’s CD and Vinyl Collection · $.pohhu¥",
 	"Browse Rait’s CD and vinyl collection by artist, release or pressing and listen on Spotify.",
 	"/physical-media"
 );

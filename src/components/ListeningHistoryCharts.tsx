@@ -22,10 +22,10 @@ const trackSections = [
 	},
 	{
 		id: "long",
-		title: "Top tracks I've listened to of all time",
+		title: "Top tracks I've listened to over the past year",
 		tracksKey: "long" as const,
 		artistsKey: "long" as const,
-		genreLabel: "All time"
+		genreLabel: "Past year"
 	}
 ];
 
@@ -40,12 +40,6 @@ function formatGenreList(names: string[]): string {
 	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
-function genreIntro(label: string): string {
-	if (label === "Past month") return "This month leans toward";
-	if (label === "Past 6 months") return "Over the past six months it's been";
-	return "Across everything, it keeps coming back to";
-}
-
 function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
 	if (genres.length === 0)
 		return (
@@ -57,7 +51,7 @@ function TopGenresLine({ label, genres }: { label: string; genres: string[] }) {
 
 	return (
 		<p className="physical-media-section__description">
-			{genreIntro(label)}{" "}
+			{label} · Genres from my top artists{" · "}
 			<span className="text-white">{formatGenreList(genres)}</span>.
 		</p>
 	);
@@ -76,8 +70,8 @@ export function ListeningHistoryCharts({
 
 	const genreLabel =
 		activeCarousel >= ARTISTS_SECTION_INDEX
-			? "All time"
-			: trackSections[activeCarousel]?.genreLabel ?? "All time";
+			? "Past year"
+			: trackSections[activeCarousel]?.genreLabel ?? "Past year";
 
 	const genres = history?.genres[genreRangeKey] ?? [];
 
@@ -99,6 +93,7 @@ export function ListeningHistoryCharts({
 						{section.title}
 					</h3>
 					<TrackList
+						label={section.title}
 						tracks={history?.tracks[section.tracksKey]}
 						priority={index === 0}
 						isActive={activeCarousel === index}
@@ -115,7 +110,7 @@ export function ListeningHistoryCharts({
 							: "text-subtle"
 					}`}
 				>
-					{"Top artists I've listened to of all time"}
+					{"Top artists I've listened to over the past year"}
 				</h3>
 				<ArtistList
 					artists={history?.artists}
