@@ -17,7 +17,7 @@ import {
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
 	cancelOnInteraction,
-	finishPreviewWatch,
+	releasePreview,
 	locateCopy,
 	type Position,
 	formatAnchors,
@@ -26,7 +26,7 @@ import {
 	formats,
 	pageSize,
 	restorePosition,
-	takeReloadPosition,
+	takeShelfReload,
 	trackShelf,
 	type Format,
 	type Sort
@@ -138,7 +138,7 @@ export function CollectionShowcase({
 	const [query, setQuery] = useState("");
 	const [limit, setLimit] = useState(pageSize);
 	const [listening, setListening] = useState<RoomState>();
-	const [position, setPosition] = useState<Position>();
+	const [position, setPosition] = useState<Position | null>();
 	const [selected, setSelected] = useState<ShelfRecord>();
 
 	const [missingRecord, setMissingRecord] = useState(false);
@@ -240,8 +240,7 @@ export function CollectionShowcase({
 		// Read the browser's entry once after the streamed catalogue hydrates.
 		const controller = cancelOnInteraction();
 		const frame = window.requestAnimationFrame(async () => {
-			const saved = takeReloadPosition();
-			if (finishPreviewWatch() || controller.signal.aborted) return;
+			const { saved, interrupted } = takeShelfReload(controller.signal);
 			if (saved) {
 				setFormat(saved.format);
 				setSort(saved.sort);
@@ -261,7 +260,13 @@ export function CollectionShowcase({
 				const batch = card ? 1 + Math.floor(card.index / pageSize) : 1;
 				setLimit(Math.max(saved.limit, batch * pageSize));
 				setListening(saved.listening);
-				setPosition({ y: saved.y, card });
+				// Always restore filters and loaded batches. Only the automatic
+				// scroll and fragment navigation yield to the reader's gesture.
+				setPosition(interrupted ? null : { y: saved.y, card });
+			} else releasePreview();
+			if (interrupted) {
+				controller.abort();
+				return;
 			}
 			if (location.hash.startsWith("#record=")) readHash();
 			else if (!saved && location.hash) {
@@ -279,7 +284,8 @@ export function CollectionShowcase({
 		};
 	}, [records, browseFormat]);
 	useLayoutEffect(() => {
-		if (position) return restorePosition(position.y, position.card);
+		if (position === null) releasePreview();
+		else if (position) return restorePosition(position.y, position.card);
 	}, [position]);
 	useEffect(
 		() =>

@@ -251,6 +251,19 @@ export function takeReloadPosition():
 	}
 }
 
+// An interrupted restore still needs the saved shelf, just without a scroll.
+export function takeShelfReload(signal: AbortSignal) {
+	const saved = takeReloadPosition();
+	const interrupted = finishPreviewWatch() || signal.aborted;
+	return { saved, interrupted };
+}
+
+export function releasePreview() {
+	const sheet =
+		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
+	if (sheet) sheet.disabled = true;
+}
+
 // The inline preview can see a gesture before React attaches listeners.
 export function finishPreviewWatch() {
 	const preview = document.getElementById("shelf-preview") as
@@ -321,9 +334,7 @@ export function restorePosition(y: number, card?: Position["card"]) {
 	const sheet =
 		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
 	const stop = () => controller.abort();
-	controller.signal.addEventListener("abort", () => {
-		if (sheet) sheet.disabled = true;
-	});
+	controller.signal.addEventListener("abort", releasePreview);
 	// The initial chart grid now occupies its final size. Correct only when
 	// native restoration couldn't reach the saved position before hydration.
 	const align = () => {
