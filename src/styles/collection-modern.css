@@ -1,3 +1,7 @@
+/* The collection restores the viewport as its shelves and charts load. */
+:root:has(#physical-media) {
+	overflow-anchor: none;
+}
 .rr-room {
 	--rr-ink: #050505;
 	--rr-surface: #121214;
@@ -805,5 +809,6 @@ body:has(.rr-dialog[open]) {
 }
 
 .physical-media-spotify--deferred {
-	min-height: clamp(12rem, 25vw, 18rem);
+	/* Leave room to reach the heading even before the charts load. */
+	min-height: max(12rem, calc(100svh - 12rem));
 }

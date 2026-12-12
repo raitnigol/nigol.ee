@@ -4,6 +4,15 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PublishedRecord } from "../../lib/publishedRecord";
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
+import {
+	cancelOnInteraction,
+	formats,
+	restorePosition,
+	takeReloadPosition,
+	trackShelf,
+	type Format,
+	type Sort
+} from "./collectionPosition";
 import { LazyListeningRoom } from "./LazyListeningRoom";
 import { formatNames, RecordArt } from "./RecordArt";
 
@@ -18,9 +27,6 @@ const RecordDetail = dynamic(
 	}
 );
 
-type Format = "all" | PublishedRecord["format"];
-type Sort = "shelf" | "artist" | "title" | "new" | "old";
-const formats = ["all", "vinyl", "cd", "mixed"] as const;
 const filterLabels = {
 	all: "All",
 	cd: "CDs",
@@ -87,6 +93,7 @@ export function CollectionShowcase({
 	const [view, setView] = useState<"grid" | "list">("grid");
 	const [query, setQuery] = useState("");
 	const [limit, setLimit] = useState(pageSize);
+	const [reloadY, setReloadY] = useState<number>();
 	const [selected, setSelected] = useState<PublishedRecord>();
 	const searchRef = useRef<HTMLInputElement>(null);
 	const previousHash = useRef("");
@@ -201,10 +208,41 @@ export function CollectionShowcase({
 			)
 				document.getElementById(hash.slice(1))?.scrollIntoView();
 		}
-		readHash();
+		// Read the browser's entry once after the streamed catalogue hydrates.
+		const controller = cancelOnInteraction();
+		const frame = window.requestAnimationFrame(async () => {
+			const saved = takeReloadPosition();
+			if (controller.signal.aborted) return;
+			if (saved) {
+				setFormat(saved.format);
+				setSort(saved.sort);
+				setView(saved.view);
+				setQuery(saved.query);
+				setLimit(saved.limit);
+				setReloadY(saved.y);
+			}
+			if (location.hash.startsWith("#record=")) readHash();
+			else if (!saved && location.hash) {
+				// Fonts can change the height of every row above a shared link.
+				await document.fonts.ready;
+				if (!controller.signal.aborted) readHash();
+			}
+			controller.abort();
+		});
 		window.addEventListener("hashchange", readHash);
-		return () => window.removeEventListener("hashchange", readHash);
+		return () => {
+			window.cancelAnimationFrame(frame);
+			controller.abort();
+			window.removeEventListener("hashchange", readHash);
+		};
 	}, [records, browseFormat]);
+	useEffect(() => {
+		if (reloadY !== undefined) return restorePosition(reloadY);
+	}, [reloadY]);
+	useEffect(
+		() => trackShelf({ format, sort, view, query, limit }),
+		[format, sort, view, query, limit]
+	);
 	useEffect(() => {
 		function shortcut(event: KeyboardEvent) {
 			if (
@@ -299,9 +337,19 @@ export function CollectionShowcase({
 			</section>
 			<section
 				id="collection"
-				className="rr-section"
+				className="rr-section relative"
 				aria-labelledby="rr-catalogue-title"
 			>
+				{/* Native and scripted format links should land at the same heading. */}
+				{Object.values(formatAnchors).map(id => (
+					<span
+						key={id}
+						id={id}
+						aria-hidden="true"
+						className="absolute top-0"
+						style={{ scrollMarginTop: "inherit" }}
+					/>
+				))}
 				<h2 id="rr-catalogue-title" className="rr-heading">
 					The shelves
 				</h2>
@@ -317,11 +365,6 @@ export function CollectionShowcase({
 								<button
 									type="button"
 									key={key}
-									id={
-										key !== "all"
-											? formatAnchors[key]
-											: undefined
-									}
 									aria-pressed={format === key}
 									onClick={() => {
 										setFormat(key);
