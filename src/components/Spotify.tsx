@@ -3,11 +3,13 @@
 import { IntentLink } from "./IntentLink";
 import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
-import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { observe } from "react-intersection-observer";
 
 import type { PlaybackState } from "./SpotifyPlayback";
+import type { ShelfRecord } from "../lib/matchOwnedRecords";
+import { plinthHref } from "../lib/plinthLink";
 import { formatNames } from "./collection/RecordArt";
 
 const SpotifyPlayback = lazy(() => import("./SpotifyPlayback"));
@@ -24,6 +26,42 @@ const formatDuration = (ms: number) => {
 const EMPTY_ALBUM_ART = "/images/physical-media/covers/placeholder.jpg";
 function copyHref(copyId: string) {
 	return `/physical-media#record=${encodeURIComponent(copyId)}`;
+}
+
+export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
+	return copies.map(copy => {
+		const sameFormat = copies.filter(
+			record => record.format === copy.format
+		);
+		const format = formatNames[copy.format];
+		const label =
+			sameFormat.length > 1
+				? `${format} (copy ${sameFormat.indexOf(copy) + 1})`
+				: format;
+		const room = plinthHref(copy);
+		const action =
+			copies.length === 1 ? "Find it on my shelf" : "Show in 3D";
+		return (
+			<span className="spotify-terminal__copy" key={copy.copyId}>
+				<IntentLink
+					href={copyHref(copy.copyId)}
+					className="home__link home__link--pro focus-ring"
+					aria-label={`${label} of ${copy.title} in the collection`}
+				>
+					{label}
+				</IntentLink>
+				{room && (
+					<IntentLink
+						href={room}
+						className="spotify-terminal__find focus-ring"
+						aria-label={`${action} · ${label} of ${copy.title} in Plinth`}
+					>
+						{action} <span aria-hidden="true">→</span>
+					</IntentLink>
+				)}
+			</span>
+		);
+	});
 }
 
 type SpotifyProps = {
@@ -211,30 +249,7 @@ function SpotifyTerminal({
 					</TerminalRow>
 					<TerminalRow label="Shelf">
 						{copies?.length ? (
-							copies.map((copy, index) => {
-								const sameFormat = copies.filter(
-									record => record.format === copy.format
-								);
-								const format = formatNames[copy.format];
-								const label =
-									sameFormat.length > 1
-										? `${format} (copy ${
-												sameFormat.indexOf(copy) + 1
-										  })`
-										: format;
-								return (
-									<Fragment key={copy.copyId}>
-										{index > 0 ? ", " : ""}
-										<IntentLink
-											href={copyHref(copy.copyId)}
-											className="home__link home__link--pro focus-ring"
-											aria-label={`${label} of ${copy.title} in the collection`}
-										>
-											{label}
-										</IntentLink>
-									</Fragment>
-								);
-							})
+							<ShelfMatches copies={copies} />
 						) : isLoading ? (
 							<TerminalSkeleton width="3rem" />
 						) : track && !copies ? (

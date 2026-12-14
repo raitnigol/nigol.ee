@@ -32,7 +32,7 @@ export function TerminalCommand({
 	command,
 	children
 }: {
-	command: string;
+	command: ReactNode;
 	children?: ReactNode;
 }) {
 	return (

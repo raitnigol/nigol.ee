@@ -16,6 +16,11 @@ export function pageMetadata(
 				url: SITE_URL + "/collection.png",
 				alt: "Rait Nigol’s CD and vinyl collection with a record and a compact disc"
 		  }
+		: path === "/"
+		? {
+				url: SITE_URL + "/profile.png",
+				alt: "Rait Nigol, CISO & System Administrator at the Estonian Internet Foundation, with the blue Plinth record sleeve"
+		  }
 		: { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
 	const pageTitle = path === "/" ? title : `${title} · ${SITE_NAME}`;
 	return {

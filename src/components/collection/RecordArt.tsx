@@ -14,6 +14,7 @@ const coverSlots = {
 		sizes: "(max-width: 44rem) min(56vw, 13.3rem), min(25vw, 16.3rem)"
 	},
 	list: { width: 48, sizes: undefined },
+	preview: { width: 192, sizes: "(max-width: 42rem) 45vw, min(15vw, 13rem)" },
 	deck: {
 		width: 160,
 		sizes: "(max-width: 44rem) min(28vw, 12rem), min(14vw, 12rem)"
@@ -40,7 +41,7 @@ export function RecordArt({
 	slot,
 	priority = false
 }: {
-	record: ShelfRecord;
+	record: Pick<ShelfRecord, "image">;
 	slot: keyof typeof coverSlots;
 	priority?: boolean;
 }) {

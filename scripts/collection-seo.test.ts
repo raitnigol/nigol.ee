@@ -36,8 +36,8 @@ test("the collection, index and release use the collection preview on both netwo
 	}
 	assert.deepEqual(pageMetadata("Home", "Welcome", "/").openGraph?.images, [
 		{
-			url: "https://www.nigol.ee/og.png",
-			alt: "nigol.ee",
+			url: "https://www.nigol.ee/profile.png",
+			alt: "Rait Nigol, CISO & System Administrator at the Estonian Internet Foundation, with the blue Plinth record sleeve",
 			width: 1200,
 			height: 630
 		}
