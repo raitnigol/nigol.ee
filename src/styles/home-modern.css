@@ -385,24 +385,15 @@
 	margin-top: 0.125rem;
 }
 .home-shelf button,
-.home-cowsay-actions button {
+.home-cowsay-random {
 	color: var(--home-blue);
 	text-decoration: underline;
 	text-underline-offset: 0.25em;
 	min-height: 2.75rem;
 }
-.home-cowsay-actions {
-	display: inline-flex;
-	gap: 1.25rem;
-	flex-wrap: wrap;
-}
-.home-cowsay-actions button:first-child,
+.home-cowsay-random,
 .spotify-terminal__find {
 	color: var(--home-mint);
-}
-.home-cowsay-actions button:is(:disabled, [aria-disabled="true"]) {
-	opacity: 0.7;
-	cursor: progress;
 }
 .spotify-terminal__copy {
 	display: flex;
@@ -487,7 +478,7 @@
 
 @media (scripting: none) {
 	.home-shelf,
-	.home-cowsay-actions {
+	.home-cowsay-random {
 		display: none;
 	}
 }
@@ -569,7 +560,7 @@
 		display: block;
 		margin-bottom: 1rem;
 	}
-	.home-cowsay-actions {
+	.home-cowsay-random {
 		font-size: 0.875rem;
 	}
 	.home-section__links {

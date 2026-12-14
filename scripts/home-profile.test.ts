@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeDetails, HomeProfile } from "../src/components/HomeProfile";
 import { HomeTerminals } from "../src/components/HomeTerminals";
+import { copypastas } from "../src/data/copypastas";
+import { pickCopypasta } from "../src/lib/copypasta";
 import { socials } from "../src/data/socials";
 
 test("the initial profile includes the name, collection and all seven labelled profiles", () => {
@@ -33,7 +35,7 @@ test("profile and terminal shortcuts target sections in the initial document", (
 	}
 });
 
-test("the contact action is visible and cowsay starts short until requested", () => {
+test("the contact action and full cowsay entry are rendered without a click", () => {
 	const profile = renderToStaticMarkup(createElement(HomeProfile));
 	assert.match(profile, /Connect on /);
 	const html = renderToStaticMarkup(createElement(HomeTerminals));
@@ -41,10 +43,19 @@ test("the contact action is visible and cowsay starts short until requested", ()
 		html,
 		/<button[^>]+aria-controls="cow-output"[^>]*>cowsay --random/
 	);
-	const art = html.match(/<pre[^>]*>([\s\S]+?)<\/pre>/)?.[1];
-	assert.ok(
-		art &&
-			art.includes("Neko has root access.") &&
-			art.split("\n").length <= 9
+	const output = html.match(/<pre[^>]*>([\s\S]+?)<\/pre>/)?.[1];
+	assert.ok(output?.includes("GNU/Linux"));
+	assert.ok(output.includes("kernel"));
+	assert.doesNotMatch(html, />Reset<\/button>/);
+});
+
+test("the original copypastas rotate without consecutive repeats", () => {
+	assert.ok(copypastas.length >= 12);
+	assert.equal(
+		new Set(copypastas.map(entry => entry.id)).size,
+		copypastas.length
 	);
+	for (const entry of copypastas) {
+		assert.notEqual(pickCopypasta(copypastas, entry.id).id, entry.id);
+	}
 });

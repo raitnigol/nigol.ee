@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Copypasta } from "../data/copypastas";
 import { COPYPASTA_LAST_ID_KEY, pickCopypasta } from "../lib/copypasta";
 import { cowsay, getCowsayMaxWidth } from "../lib/cowsay";
 import { TerminalCommand } from "./TerminalWindow";
 
-export function CowsayTerminal() {
+export function CowsayTerminal({ initial }: { initial: string[] }) {
 	const artRef = useRef<HTMLPreElement>(null);
-	const commandRef = useRef<HTMLButtonElement>(null);
-	const [entry, setEntry] = useState<Copypasta | null>(null);
-	const [loading, setLoading] = useState(false);
+	const lastId = useRef<string | null>(null);
+	const [paragraphs, setParagraphs] = useState(initial);
+	const [roll, setRoll] = useState(0);
 	const [error, setError] = useState(false);
 	const [width, setWidth] = useState(32);
-	const message = entry?.paragraphs.join("\n\n") ?? "Neko has root access.";
+	const message = paragraphs.join("\n\n");
 
 	useEffect(() => {
 		const pre = artRef.current;
@@ -25,66 +24,53 @@ export function CowsayTerminal() {
 		return () => observer.disconnect();
 	}, []);
 
-	async function randomize() {
-		if (loading) return;
-		setLoading(true);
-		setError(false);
-		try {
+	// Keep the full server-rendered copypasta if the rotation cannot load.
+	useEffect(() => {
+		let active = true;
+		async function randomize() {
 			const { copypastas } = await import("../data/copypastas");
-			let lastId = entry?.id ?? null;
+			if (!active) return;
 			try {
-				lastId ??= window.sessionStorage.getItem(COPYPASTA_LAST_ID_KEY);
+				lastId.current ??= window.sessionStorage.getItem(
+					COPYPASTA_LAST_ID_KEY
+				);
 			} catch {
-				// The current entry still prevents repeats without storage.
+				// The in-memory ID still prevents repeats without storage.
 			}
-			const picked = pickCopypasta(copypastas, lastId);
-			setEntry(picked);
+			const picked = pickCopypasta(copypastas, lastId.current);
+			lastId.current = picked.id;
+			setParagraphs(picked.paragraphs);
+			setError(false);
 			try {
 				window.sessionStorage.setItem(COPYPASTA_LAST_ID_KEY, picked.id);
 			} catch {}
-		} catch {
-			setError(true);
-		} finally {
-			setLoading(false);
 		}
-	}
+		void randomize().catch(() => {
+			if (active && roll > 0) setError(true);
+		});
+		return () => {
+			active = false;
+		};
+	}, [roll]);
 
 	return (
 		<TerminalCommand
 			command={
-				<span className="home-cowsay-actions">
-					<button
-						type="button"
-						ref={commandRef}
-						className="focus-ring"
-						onClick={randomize}
-						aria-disabled={loading}
-						aria-controls="cow-output"
-					>
-						cowsay --random <span aria-hidden="true">↵</span>
-					</button>
-					{entry && (
-						<button
-							type="button"
-							className="focus-ring"
-							disabled={loading}
-							onClick={() => {
-								setEntry(null);
-								setError(false);
-								commandRef.current?.focus();
-							}}
-						>
-							Reset
-						</button>
-					)}
-				</span>
+				<button
+					type="button"
+					className="home-cowsay-random focus-ring"
+					onClick={() => setRoll(value => value + 1)}
+					aria-controls="cow-output"
+				>
+					cowsay --random <span aria-hidden="true">↵</span>
+				</button>
 			}
 		>
 			<blockquote className="home-terminal__cowsay" id="cow-output">
 				<pre ref={artRef} aria-hidden>
 					{cowsay(message, width)}
 				</pre>
-				<span className="sr-only" aria-live="polite">
+				<span className="sr-only" aria-live={roll ? "polite" : "off"}>
 					{message}
 				</span>
 			</blockquote>

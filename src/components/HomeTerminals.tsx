@@ -1,3 +1,4 @@
+import { copypastas } from "../data/copypastas";
 import { CowsayTerminal } from "./CowsayTerminal";
 import Spotify from "./Spotify";
 import { SshTranscript } from "./SshTranscript";
@@ -45,7 +46,7 @@ export function HomeTerminals() {
 				title="guest@nigol.ee — cowsay"
 				ariaLabel="Cowsay"
 			>
-				<CowsayTerminal />
+				<CowsayTerminal initial={copypastas[0].paragraphs} />
 				<IdlePrompt />
 			</TerminalWindow>
 		</div>
