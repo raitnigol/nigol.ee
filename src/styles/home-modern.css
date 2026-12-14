@@ -288,7 +288,7 @@
 	margin-right: -0.07em;
 }
 
-@media (min-width: 42.01rem) and (max-width: 51rem) {
+@media (max-width: 51rem) {
 	.home-connect {
 		display: none;
 	}
@@ -518,16 +518,10 @@
 	.home-profiles a {
 		justify-content: center;
 	}
-	.home-profiles a:first-child {
-		grid-column: span 2;
-	}
-	.home-profiles .home-connect {
-		margin-right: 0.1em;
-	}
-	.home-profiles a:is(:first-child, :nth-child(4)) {
+	.home-profiles a:nth-child(4n + 1) {
 		justify-content: flex-start;
 	}
-	.home-profiles a:is(:nth-child(3), :last-child) {
+	.home-profiles a:nth-child(4n) {
 		justify-content: flex-end;
 	}
 	.home-project__intro {

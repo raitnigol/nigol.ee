@@ -8,11 +8,15 @@ import { copypastas } from "../src/data/copypastas";
 import { pickCopypasta } from "../src/lib/copypasta";
 import { socials } from "../src/data/socials";
 
-test("the initial profile includes the name, collection and all seven labelled profiles", () => {
+test("the initial profile includes the name, collection and all eight labelled profiles", () => {
 	const html = renderToStaticMarkup(createElement(HomeProfile));
 	assert.match(html, /<h1>Rait Nigol<\/h1>/);
 	assert.match(html, /href="\/physical-media"/);
-	assert.equal(new Set(socials.map(p => p.url)).size, 7);
+	assert.equal(new Set(socials.map(p => p.url)).size, 8);
+	assert.equal(
+		socials.find(p => p.icon === "vinted")?.url,
+		"https://www.vinted.ee/member/3166747663"
+	);
 	for (const { name, url } of socials) {
 		const link = html.split('href="' + url + '"')[1]?.split("</a>")[0];
 		assert.ok(link?.includes(">" + name + "<"), name);
