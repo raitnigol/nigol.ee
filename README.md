@@ -26,6 +26,10 @@ Start with the trusted feature branch’s **Preview** environment, then redeploy
 
 The homepage player and listening charts use the existing `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REFRESH_TOKEN` server variables. Album links and click-to-load players work independently of the personal listening API.
 
+The homepage loads format totals and up to four covers from `/api/collection-preview` as the shelf approaches the viewport. The last entries in public shelf order appear first. Reordering the shelf changes this selection. The preview counts physical copies and shows one cover per release.
+
+Set `PLINTH_SHELVES_ENABLED=1` at build time and runtime to enable the room entrance and direct links from matched Spotify albums. The catalogue and record links also work with the room disabled. The module declaration in `public/plinth` lets the Node test suite load the pinned browser modules as ES modules.
+
 ## Review and deployment
 
 Feature branches receive a Vercel preview through the repository's Git integration. Review the preview before merging the pull request into the production branch.

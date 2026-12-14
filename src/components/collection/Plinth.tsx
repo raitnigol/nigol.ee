@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import build from "../../lib/plinthBuild.json";
+import { browse, isPlinthTarget, plinthEnabled, plinthHref } from "../../lib/plinthLink";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 
-const enabled = process.env.NEXT_PUBLIC_PLINTH_SHELVES === "1";
-const identifier = /^[a-zA-Z0-9_-]{1,256}$/;
-const browse = "~";
 const shell = `<!doctype html>
 <html lang="en" data-public-shelves>
 <head>
@@ -34,14 +32,14 @@ const shell = `<!doctype html>
 type Target = Pick<ShelfRecord, "copyId" | "title" | "artist" | "format">;
 
 export function ShelfLink({ record, compact }: { record?: Target; compact?: boolean }) {
-	if (!enabled || record?.format === "mixed") return null;
+	const href = plinthHref(record);
+	if (!href) return null;
 	const copy = record?.copyId ?? browse;
-	if (record && !identifier.test(copy)) return null;
 	const label = record ? "Show on shelf" : "Explore in 3D";
 	return (
 		<a
 			className={"rr-shelf-link" + (compact ? " rr-shelf-compact" : "")}
-			href={"/physical-media?shelf=" + copy}
+			href={href}
 			data-plinth={copy}
 			aria-haspopup="dialog"
 			title={label}
@@ -58,14 +56,14 @@ export function ShelfLink({ record, compact }: { record?: Target; compact?: bool
 
 function currentCopy() {
 	const id = new URL(location.href).searchParams.get("shelf");
-	return id && (id === browse || identifier.test(id)) ? id : null;
+	return id && isPlinthTarget(id) ? id : null;
 }
 
 // A single modal per route. Never mount a renderer for a row or on hover.
 export function PlinthHost() {
 	const [copy, setCopy] = useState<string | null>(null);
 	useEffect(() => {
-		if (!enabled) return;
+		if (!plinthEnabled) return;
 		function sync() {
 			setCopy(currentCopy());
 		}
@@ -75,7 +73,7 @@ export function PlinthHost() {
 			const link = event.target instanceof Element && event.target.closest("a[data-plinth]");
 			if (!(link instanceof HTMLAnchorElement)) return;
 			const id = link.dataset.plinth;
-			if (!id || (id !== browse && !identifier.test(id))) return;
+			if (!id || !isPlinthTarget(id)) return;
 			event.preventDefault();
 			const url = new URL(location.href);
 			url.searchParams.set("shelf", id);

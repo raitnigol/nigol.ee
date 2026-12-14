@@ -32,3 +32,19 @@ test("profile and terminal shortcuts target sections in the initial document", (
 		assert.equal(ids.filter(id => id === target).length, 1, target);
 	}
 });
+
+test("the contact action is visible and cowsay starts short until requested", () => {
+	const profile = renderToStaticMarkup(createElement(HomeProfile));
+	assert.match(profile, /Connect on /);
+	const html = renderToStaticMarkup(createElement(HomeTerminals));
+	assert.match(
+		html,
+		/<button[^>]+aria-controls="cow-output"[^>]*>cowsay --random/
+	);
+	const art = html.match(/<pre[^>]*>([\s\S]+?)<\/pre>/)?.[1];
+	assert.ok(
+		art &&
+			art.includes("Neko has root access.") &&
+			art.split("\n").length <= 9
+	);
+});

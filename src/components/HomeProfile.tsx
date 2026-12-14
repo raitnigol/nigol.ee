@@ -1,5 +1,6 @@
 import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import { socials } from "../data/socials";
+import { plinthHref } from "../lib/plinthLink";
 import {
 	EE_DOMAIN_REGISTER_URL,
 	EIF_URL,
@@ -10,6 +11,7 @@ import { SocialIconLink } from "./SocialIconLink";
 import { TerminalWindow } from "./TerminalWindow";
 
 function ProjectSpotlight() {
+	const room = plinthHref();
 	return (
 		<TerminalWindow
 			id="projects"
@@ -23,23 +25,36 @@ function ProjectSpotlight() {
 				cat projects.txt
 			</p>
 			<div className="home-project">
-				<div className="home-project__record" aria-hidden="true">
-					<div className="home-project__sleeve">Plinth</div>
+				<div className="home-project__intro">
+					<div className="home-project__record" aria-hidden="true">
+						<div className="home-project__sleeve">Plinth</div>
+					</div>
+					<div>
+						<h2>Plinth</h2>
+						<p>
+							{room
+								? "Step into my 3D listening room, pick a record off the shelf and put it on the turntable."
+								: "I’m building a 3D listening room for my collection of vinyl and CDs. You can browse the catalogue here."}
+						</p>
+					</div>
 				</div>
-				<div>
-					<h2>Plinth</h2>
-					<p>
-						I’m building a 3D listening room where you can browse my
-						shelves and pick out a record.
-					</p>
+				<div className="home-project__actions">
+					{room && (
+						<IntentLink
+							href={room}
+							className="home-project__link focus-ring"
+						>
+							Enter Plinth in 3D <span aria-hidden="true">→</span>
+						</IntentLink>
+					)}
+					<IntentLink
+						href="/physical-media"
+						className="home-project__link focus-ring"
+					>
+						Browse collection <span aria-hidden="true">→</span>
+					</IntentLink>
 				</div>
 			</div>
-			<IntentLink
-				href="/physical-media"
-				className="home-project__link focus-ring"
-			>
-				Browse my collection <span aria-hidden="true">→</span>
-			</IntentLink>
 		</TerminalWindow>
 	);
 }
@@ -116,9 +131,14 @@ export function HomeDetails() {
 				<SectionTitle title="Work & awards" file="work" />
 				<div className="home-section__copy">
 					<p>
-						I helped the Estonian Internet Foundation earn{" "}
-						<strong>ISO/IEC 27001:2022</strong> certification. I now
-						maintain its information security management system.
+						I lead information security at the{" "}
+						<strong>Estonian Internet Foundation</strong> and help
+						run the .ee domain registry and its DNS infrastructure.
+					</p>
+					<p>
+						I maintain the foundation’s information security
+						management system and helped it earn{" "}
+						<strong>ISO/IEC 27001:2022</strong> certification.
 					</p>
 					<p>
 						I placed first in the IT Systems Specialist category at{" "}

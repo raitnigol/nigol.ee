@@ -14,12 +14,23 @@ export function NekoCompanion() {
 			if (!preference.matches || disposed || cat) return;
 			const { Neko, NekoSizeVariations } = await import("neko-ts");
 			if (!preference.matches || disposed || cat) return;
+			const sleeve = document
+				.querySelector(".home-project__record")
+				?.getBoundingClientRect();
+			// Start at the edge of the LP when the visitor is still at the intro.
+			const perch =
+				sleeve && sleeve.top > 48 && sleeve.bottom < window.innerHeight
+					? {
+							x: sleeve.right + sleeve.width * 0.3,
+							y: sleeve.top + 2
+					  }
+					: { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 			cat = new Neko({
 				nekoSize: NekoSizeVariations.LARGE,
 				speed: 10,
 				animationSpeed: 116,
 				defaultState: "awake",
-				origin: { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+				origin: perch
 			});
 		};
 		const onChange = () => {

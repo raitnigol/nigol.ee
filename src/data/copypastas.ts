@@ -3,7 +3,7 @@ export interface Copypasta {
 	paragraphs: string[];
 }
 
-/** Add entries here — one is picked at random on each homepage load. */
+/** Loaded on demand by the homepage's cowsay --random command. */
 export const copypastas: Copypasta[] = [
 	{
 		id: "gnu-linux",

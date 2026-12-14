@@ -2,12 +2,13 @@ import "../styles/home-terminal.scss";
 import "../styles/home-modern.css";
 import { Clock } from "../components/Clock";
 import { HomeDetails, HomeProfile } from "../components/HomeProfile";
+import { HomeShelf } from "../components/HomeShelf";
 import { HomeTerminals } from "../components/HomeTerminals";
 import { profileSchema } from "../lib/profileSchema";
 import { pageMetadata } from "../lib/metadata";
 
 export const metadata = pageMetadata(
-	"nigol.ee",
+	"Rait Nigol — CISO & System Administrator",
 	"Rait Nigol — Chief Information Security Officer & System Administrator at Estonian Internet Foundation.",
 	"/"
 );
@@ -28,6 +29,7 @@ export default function Home() {
 			<div className="home">
 				<HomeProfile />
 				<HomeDetails />
+				<HomeShelf />
 				<HomeTerminals />
 				<div className="home__personal">
 					<blockquote className="home__greeting">
