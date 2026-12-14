@@ -66,8 +66,6 @@ function bindCases() {
 		current = item && id;
 		if (!item || !id) return;
 		const body = item.querySelector(".pc-body");
-		const lid = body.querySelector(".pc-front:not(.pc-coat)");
-		const front = lid.querySelector(".pc-art");
 		const approved = body.querySelector(".pc-compact canvas");
 		const title = $(".bs-title").textContent;
 		const artist = $(".bs-artist").textContent;
@@ -79,7 +77,7 @@ function bindCases() {
 		controls.hidden = false;
 		active = new AbortController();
 		const signal = active.signal;
-		let inside;
+		let inside, returning;
 		function reveal() {
 			if (inside) return;
 			inside = document.createElement("div");
@@ -103,14 +101,16 @@ function bindCases() {
 			if (approved) {
 				g.drawImage(approved, 0, 0, 1200, 1200);
 			} else {
-				// Echo the cover palette as a stationery motif. Keep a clear
-				// distinction from a disc scan even when a cover is approved.
+				// Only the sleeve stock colour crosses over to the generic
+				// label. A cover crop would leave stray letters around the rim.
 				g.save();
-				g.beginPath();
-				g.arc(600, 600, 570, 0, Math.PI * 2);
-				g.arc(600, 600, 526, 0, Math.PI * 2, true);
-				g.clip();
-				g.drawImage(front, 0, 0, 1200, 1200);
+				g.strokeStyle = getComputedStyle(item).getPropertyValue("--pc-stock").trim();
+				for (const [radius, weight] of [[548, 28], [569, 4], [526, 3]]) {
+					g.beginPath();
+					g.arc(600, 600, radius, 0, Math.PI * 2);
+					g.lineWidth = weight;
+					g.stroke();
+				}
 				g.restore();
 				g.textAlign = "center";
 				g.fillStyle = "#19191c";
@@ -131,6 +131,7 @@ function bindCases() {
 			cd.append(canvas);
 			body.append(inside, paper, cd);
 			item.classList.add("j-equipped");
+			signal.addEventListener("abort", () => clearTimeout(returning), { once: true });
 			// Establish the closed position before the first hinge transition.
 			void paper.offsetWidth;
 		}
@@ -140,9 +141,15 @@ function bindCases() {
 			lift.setAttribute("aria-pressed", String(value));
 		}
 		function open(value) {
+			clearTimeout(returning);
 			if (value) {
+				item.classList.remove("j-returning");
 				$('[data-angle="0"]').click();
 				reveal();
+			} else if (item.classList.contains("j-open")) {
+				// End the transition before handing rotation back to pointer events.
+				item.classList.add("j-returning");
+				returning = setTimeout(() => item.classList.remove("j-returning"), 360);
 			}
 			raised(false);
 			lift.hidden = credit.hidden = !value;
@@ -159,6 +166,7 @@ function bindCases() {
 		}, { capture: true, signal });
 		$(".bs-stage").addEventListener("pointerdown", () => {
 			if (opened()) open(false);
+			item.classList.remove("j-returning");
 		}, { capture: true, signal });
 		window.addEventListener("keydown", event => {
 			if (!opened()) return;

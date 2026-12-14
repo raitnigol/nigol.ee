@@ -24,7 +24,7 @@
 
 /* The inspection model is 100 container units wide. The lid, inside paper
    and optical coating share the same hinge axis. Leave the base stationary. */
-.j-equipped .pc-body { transition: transform .48s cubic-bezier(.22,.74,.3,1); }
+.j-open .pc-body, .j-returning .pc-body { transition: transform .48s cubic-bezier(.22,.74,.3,1); }
 .j-equipped .pc-shadow { transition: scale .4s; }
 .j-equipped .pc-front, .j-equipped .j-liner {
   transform-origin: 0 50%;
@@ -142,5 +142,5 @@
   transform: translate3d(-52cqw,0,44cqw) rotateY(5deg) rotateX(5deg) scale(1.48);
 }
 .j-lifted .j-disc::after { rotate: 116deg; }
-.j-equipped:not(.j-open) .pc-body { transition-duration: .35s; }
+.j-returning .pc-body { transition-duration: .35s; }
 .j-equipped:not(.j-open) .j-disc { transition-duration: .27s; }

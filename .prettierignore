@@ -1,1 +1,4 @@
 .next
+# Byte-pinned assets from the Plinth display build
+/public/plinth/*/
+/src/lib/plinthBuild.json
