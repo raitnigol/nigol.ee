@@ -1,0 +1,334 @@
+import {gpuProbe,probeShader,stock,setSurface} from './optics.js';
+import {inTransit,transferPose,raisedJacket} from './lp-motion.js';
+import {handRig,objectRig} from './carry.js';
+import {BAY} from './bay-anchors.js';
+import {shelfRig,deskRig,cabinetIntersect} from './bay-layout.js';
+import {createPlayerMesh,createCDMesh} from './cd-mesh.js';
+import {cdFrame,cdPose,cdDigits} from './cd-motion.js';
+import {createBayMesh} from './bay-mesh.js';
+
+// This camera temporarily supersedes the renderer rig. Never mutate the
+// user's original camera, orbit flag, playback state or stored bookmarks.
+export function bayRig(state,width,height) {
+  if(state?.focus==='walk')return null;
+  return state?.focus==='desk' ? deskRig(width,height,state.deskId,state.collection?.lookup)
+    :state?.focus ? shelfRig(width,height,state.zoom,state.bay,state.collection?.placed) :null;
+}
+
+export function bayVisible(state,rig,decor) {
+  return !!state?.enabled && rig.perspective && (
+    (state.focus!==true && state.deskId) ||
+    (state.focus!=='desk' && !decor.hidden.includes('wall unit'))
+  );
+}
+
+// The unobstructed ray has to reach the front of the cabinet. Test slightly
+// in front of the veneer to avoid counting the brass shelf lip as a blocker.
+export function cabinetHit(state,rig,decor,canvas,event,blocked) {
+  if(!state?.enabled||state.focus||!rig?.perspective||decor.hidden.includes('wall unit'))return null;
+  const rect=canvas.getBoundingClientRect();
+  const u=(event.clientX-rect.left)/rect.width,v=(event.clientY-rect.top)/rect.height;
+  const hit=cabinetIntersect(rig,u*rig.width,v*rig.height);
+  if(!hit||(!state.collection&&hit.bay>0))return null;
+  if(!blocked)return hit;
+  const ray=rig.front.map((n,k)=>-n+((u*2-1)*rig.w*rig.right[k]+(1-v*2)*rig.h*rig.up[k])/rig.distance);
+  const reach=(BAY.frontX+.15-rig.eye[0])/ray[0];
+  if(!Number.isFinite(reach)||reach<=rig.near)return false;
+  const from=rig.eye.map((n,k)=>n+ray[k]*rig.near), to=rig.eye.map((n,k)=>n+ray[k]*reach);
+  return blocked(from,to,u,v,reach)?null:hit;
+}
+
+// Each package has an immutable interval in the mesh. Collect adjacent visible
+// intervals into a single draw. Removing a copy leaves its exact slot empty.
+export function baySpans(ranges,state,hidden,emit) {
+  let start=0,end=0;
+  const desk=state.deskId?'desk:'+state.deskId:null;
+  for(const r of ranges){
+    if(r.id.startsWith('desk:') ? (state.focus===true||r.id!==desk)
+      : (hidden||state.focus==='desk'||(r.id&&(r.id===state.selectedId||r.id===state.heldId||r.id===state.deskId))))continue;
+    if(r.start!==end){
+      if(end>start)emit(start,end-start);
+      start=r.start;
+    }
+    end=r.start+r.count;
+  }
+  if(end>start)emit(start,end-start);
+}
+// The three bays and their prints form one immutable batch per revision.
+// A placed copy uses a separate, short-lived desk texture. Ordinary selection,
+// camera changes and returning a copy never regenerate the cabinet.
+export function createBayCache(build){
+  let player=null,carrier=null,printed=null,travelPrint=null;
+  let shelf=null,display=null,edition=null,displayId=null;
+  function update(state){
+    const collection=state?.enabled?state.collection:undefined;
+    const next=collection?.revision??collection;
+    const changed=next!==edition;
+    if(changed||!state?.enabled){
+      shelf?.destroy?.();shelf=null;edition=next;
+    }
+    const deskId=collection?state.heldId||state.deskId:null;
+    if(changed||deskId!==displayId){
+      carrier?.destroy?.();carrier=printed=null;
+      display?.destroy?.();display=null;travelPrint=null;displayId=deskId;
+    }
+    return changed;
+  }
+  return {
+    update,
+    draw(rig,state,hidden,...args){
+      if(!state.collection||(!hidden&&state.focus!=='desk')){
+        shelf??=build(state.collection);
+        shelf.draw(rig,state,hidden,...args);
+      }
+      const parked=state.collection?.lookup.get(state.deskId)?.item;
+      if(displayId&&state.deskId&&!(parked?.public&&parked.format==='cd')&&!state.raised&&state.focus!==true&&state.focus!=='walk'){
+        display??=build(state.collection,displayId);
+        display.draw(rig,state,hidden,...args);
+      }
+    },
+    drawPlayer(rig,state,cd,pass,...args){
+      if(!rig.perspective||state?.focus===true||!state?.collection)return;
+      // Software caches the static chassis in the room depth buffer. The
+      // drawer, print and illuminated digits use the dynamic pass.
+      player??=build(null,null,createPlayerMesh);
+      const draw=(name,frame=cdFrame(),mesh=player)=>mesh.draw(objectRig(rig,frame,name),state,false,...args);
+      if(pass!=='moving'){draw('deck');draw('deckShade')}
+      const current=cd&&state.deskId===cd.item.id&&displayId===cd.item.id;
+      if(pass==='static'&&current||pass==='moving'&&!current)return;
+      if(!current||cd.awaitingPrint){draw('drawer',cdFrame(-54,74,60));draw('empty');draw('window');return}
+      if(cd.item!==printed){
+        carrier?.destroy?.();carrier=build(cd.item,null,createCDMesh);printed=cd.item;
+      }
+      const pose=cdPose(cd.item,cd.position);
+      draw('drawer',pose.drawer);
+      draw('base',pose.base,carrier);draw('lid',pose.lid,carrier);
+      if(pose.other)draw('other',pose.other,carrier);
+      if(cd.position<3)draw('disc',pose.disc,carrier);
+      draw('shade',pose.base,carrier);
+      if(pose.open>.66)draw('lidShade',{...pose.base,opacity:.67*((pose.open-.66)/.34)**3},carrier);
+      draw('glaze',pose.lid,carrier);
+      const digits=cdDigits(cd);
+      if(!digits){draw('empty');draw('window');return}
+      draw('colon');draw(cd.playing?'play':'pause');
+      [65,78,107,120,140,153].forEach((x,i)=>draw('digit'+digits[i],cdFrame(x,0,63)));
+      draw('window');
+    },
+    drawTransfer(rig,state,lp,...args){
+      if(!inTransit(lp)||state?.deskId!==lp.item.id||lp.item.id!==displayId||state.focus===true)return;
+      // Rebuild only the movable carrier when a different LP is selected.
+      if(lp.item!==travelPrint){
+        const part=state.collection.lookup.get(displayId);
+        if(part&&(part.item!==lp.item||travelPrint)){
+          display?.destroy?.();
+          display=build({...state.collection,lookup:new Map([[displayId,{...part,item:lp.item}]])},displayId);
+        }
+        travelPrint=lp.item;
+      }
+      display??=build(state.collection,displayId);
+      const {jacket,disc}=transferPose(lp.item,lp.position);
+      if(raisedJacket(lp))display.draw(objectRig(rig,jacket,'hand'),state,false,...args);
+      display.draw(objectRig(rig,disc,'disc'),state,false,...args);
+    },
+    drawHand(rig,state,...args){
+      if(!state?.heldId||state.focus||displayId!==state.heldId)return;
+      const part=state.collection.lookup.get(displayId);
+      if(!part||part.overflow)return;
+      display??=build(state.collection,displayId);
+      display.draw(handRig(rig,part),state,false,...args);
+    },
+    destroy(){update(null);player?.destroy?.();player=null}
+  };
+}
+
+function tint(night,sun) {
+  return night?[.85,.68,.52]:sun?[1,.99,.96]:[1,1,1];
+}
+
+const vertex=`#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec3 color;
+layout(location=3) in float surface;
+uniform mat3 basis;
+uniform vec3 origin;
+out vec3 pos;
+out vec2 localXY;
+flat out highp int finish;
+out vec2 texcoord;
+out vec3 lit;
+uniform mat4 camera;
+uniform vec3 tint;
+void main(){
+  texcoord=uv;
+  finish=int(surface);
+  pos=basis*position+origin;
+  localXY=position.xy;
+  lit=color*tint;
+  gl_Position=camera*vec4(position,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+uniform sampler2D atlas;
+${probeShader}
+uniform vec3 eye;
+uniform float opacity;
+in vec3 pos;
+in vec2 localXY;
+flat in highp int finish;
+in vec2 texcoord;
+in vec3 lit;
+out vec4 outColor;
+void main(){
+  vec3 ink=texture(atlas,texcoord).rgb*lit;
+  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+  if(finish==${stock.shadow}){outColor=vec4(.04,.023,.013,lit.r*opacity);return;}
+  if(finish==0){outColor=vec4(ink,1.);return;}
+  vec3 v=normalize(eye-pos);
+  float q=1.-min(1.,abs(dot(n,v))),rim=q*q*q*q*q;
+  float rough=finish==1?.44:finish==2?.59:finish==3?.17:finish==4?.31:finish==8?.19:.075;
+  vec3 light=uHasProbe?probe(pos,reflect(-v,n),rough):vec3(.39,.43,.47);
+  if(finish==${stock.glass}){
+    float peak=max(light.r,max(light.g,light.b));
+    outColor=vec4(light*vec3(.94,.985,1.)+.04,.045+.36*rim+.18*peak*peak);
+    return;
+  }
+  float k=finish==1?.065:finish==2?.038:finish==3?.14:finish==4?.24:.19;
+  ink+=(1.-ink)*light*light*(k+(.44-.48*rough)*rim);
+  if(finish==${stock.disc}){
+    float angle=atan(localXY.y,localXY.x)-atan(v.y,v.x);
+    vec3 spectrum=.5+.5*cos(vec3(0.,2.094,4.189)+angle*10.+v.z*18.);
+    ink+=spectrum*pow(abs(cos(angle+.32)),12.)*.24*(1.-ink);
+  }
+  outColor=vec4(ink,1.);
+}`;
+
+// Preserve normalized UVs on devices with a smaller texture limit. Resize
+// only at upload time so the inspector and software renderer keep full detail.
+export function fitBayAtlas(source,limit){
+  if(source.width<=limit && source.height<=limit)return source;
+  const canvas=source.ownerDocument.createElement('canvas');
+  canvas.width=Math.min(source.width,limit);
+  canvas.height=Math.min(source.height,limit);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  return canvas;
+}
+
+export function gpuBay(gl,linkedProgram,probes,collection,deskId,factory=createBayMesh){
+  const {program,uniforms}=linkedProgram(gl,vertex,fragment);
+  const mesh=factory(collection,deskId),{ranges}=mesh;
+  const vao=gl.createVertexArray(),vb=gl.createBuffer(),tex=gl.createTexture();
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+  for(const [index,n,byteOffset] of [[0,3,0],[1,2,12],[2,3,20]]){
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index,n,gl.FLOAT,false,32,byteOffset);
+  }
+  const fb=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,fb);
+  gl.bufferData(gl.ARRAY_BUFFER,mesh.finishes,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,1,gl.UNSIGNED_BYTE,false,1,0);
+  gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);
+  const flipped=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  const image=fitBayAtlas(mesh.atlas,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  if(image!==mesh.atlas)image.width=image.height=1;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flipped);
+  mesh.destroy?.();
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return {
+    draw(rig,state,hidden,night,sun){
+      gl.useProgram(program);gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.uniform1i(uniforms.atlas,4);
+      const p=rig.objectPose,cabinet=factory!==createBayMesh;
+      gpuProbe(gl,uniforms,(cabinet?probes.cabinet:probes.room)[sun?2:+night],cabinet,tex);
+      gl.uniform3fv(uniforms.eye,rig.worldEye||rig.eye);
+      gl.uniform3fv(uniforms.origin,p?.center||[0,0,0]);
+      gl.uniformMatrix3fv(uniforms.basis,false,p?[...p.right,...p.up,...p.normal]:[1,0,0,0,1,0,0,0,1]);
+      gl.uniform1f(uniforms.opacity,p?.opacity??1);
+      gl.uniformMatrix4fv(uniforms.camera,false,rig.matrix);
+      gl.uniform3fv(uniforms.tint,tint(night,sun));
+      if(rig.inHand){
+        if(rig.foreground)gl.clear(gl.DEPTH_BUFFER_BIT);
+        const part=mesh[rig.meshPart];
+        const layer=mesh.finishes[part.start];
+        const clear=layer===stock.glass||layer===stock.shadow;
+        if(clear){
+          gl.enable(gl.BLEND);gl.depthMask(false);
+          gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+        }
+        gl.drawArrays(gl.TRIANGLES,part.start,part.count);
+        if(clear){gl.depthMask(true);gl.disable(gl.BLEND)}
+      }else baySpans(ranges,state,hidden,(start,count)=>gl.drawArrays(gl.TRIANGLES,start,count));
+      gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
+    },
+    destroy(){
+      gl.deleteTexture(tex);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(fb);gl.deleteProgram(program);
+    }
+  };
+}
+
+// Read the atlas once. Build a short mip chain, retaining the gutters around
+// narrow spines in distant views. All UVs in the source use a top-left origin.
+function mipLevels(atlas){
+  const w=atlas.width,h=atlas.height;
+  const pixels=atlas.getContext('2d').getImageData(0,0,w,h);
+  const levels=[{data:new Uint32Array(pixels.data.buffer),w,h}];
+  const tmp=document.createElement('canvas');
+  tmp.width=Math.max(1,w>>1);tmp.height=Math.max(1,h>>1);
+  const g=tmp.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';
+  for(let i=1;i<=5 && (w>>i)>0 && (h>>i)>0;i++){
+    const width=w>>i,height=h>>i;
+    g.drawImage(atlas,0,0,width,height);
+    levels.push({data:new Uint32Array(g.getImageData(0,0,width,height).data.buffer),w:width,h:height});
+  }
+  tmp.width=tmp.height=1;
+  return levels;
+}
+
+export function cpuBay(probes,collection,deskId,factory=createBayMesh){
+  const mesh=factory(collection,deskId),{vertices:v,ranges}=mesh;
+  const material={levels:mipLevels(mesh.atlas)};
+  mesh.destroy?.();
+  // Use three scratch slots above the existing near-plane clip vertices.
+  // Reuse the room's perspective-correct, depth-tested texture rasterizer.
+  function draw(rig,state,hidden,night,sun,offset,place,uv,colors,raster,clipNear,handDepth){
+    if(rig.foreground)handDepth.fill(-Infinity);
+    const {front:f,right:r,up:u,eye,near}=rig;
+    const light=tint(night,sun);
+    material.cabinet=factory!==createBayMesh;
+    material.probe=(material.cabinet?probes.cabinet:probes.room)[sun?2:+night];
+    material.pose=rig.objectPose;
+    const drawRange=(start,count)=>{
+      for(let j=start*8,end=(start+count)*8;j<end;j+=24){
+        let inside=0;
+        for(let i=offset,k=j;i<offset+3;i++,k+=8){
+          const x=v[k]-eye[0],y=v[k+1]-eye[1],z=v[k+2]-eye[2];
+          const d=-f[0]*x-f[1]*y-f[2]*z;
+          if(d>=near)inside++;
+          place(i,r[0]*x+r[1]*y+r[2]*z,u[0]*x+u[1]*y+u[2]*z,d);
+          uv[i*2]=v[k+3];uv[i*2+1]=1-v[k+4];
+          for(let c=0;c<3;c++)colors[i*3+c]=Math.min(255,Math.round(v[k+5+c]*light[c]*255));
+        }
+        if(inside)setSurface(material,mesh.finishes[j/8],v,j);
+        if(inside===3)raster(offset,offset+1,offset+2,material,6);
+        else if(inside)clipNear(offset,offset+1,offset+2,material,6);
+      }
+    };
+    if(rig.inHand){const part=mesh[rig.meshPart];drawRange(part.start,part.count)}
+    else baySpans(ranges,state,hidden,drawRange);
+  }
+  return {draw};
+}

@@ -1,0 +1,186 @@
+import {interior,printSurface} from './pressings.js';
+import {compactDisc} from './casework.js';
+import {lacquer} from './cd-mesh.js';
+import {mediaCount,selectMedium} from './packaging.js';
+
+function part(parent,name,tag='div'){
+  const node=document.createElement(tag);
+  node.className=name;parent.append(node);return node;
+}
+
+function tray(node,copy){
+  part(node,'pf-bed');
+  const hub=part(node,'pf-hub');
+  for(let i=0;i<12;i++)part(hub,'pf-tooth').style.rotate=i*30+'deg';
+  compactDisc(node,copy.art?.disc||lacquer(copy),copy.art?.disc?1280:1024);
+}
+
+// Front print, varnish and left interior move as one rigid leaf. Both
+// hinges share the centre of the spine, regardless of measured thickness.
+export function bindFold(host,controls,copy,{medium=1,select,front,sound,announce}){
+  const digi=copy.kind==='digipak',twin=copy.kind==='double';
+  const jewel=copy.format==='cd'&&['jewel','slim'].includes(copy.kind);
+  if(!copy.gatefold&&!digi&&!twin&&!jewel)return;
+  const shell=host.querySelector('.pc-case'),body=shell.querySelector('.pc-body');
+  const single=digi||jewel,cd=twin||single,count=mediaCount(copy);
+  shell.classList.add('pf-shell');
+  if(jewel)shell.classList.add('pf-jewel');
+  const leaf=part(body,'pf-leaf');
+  for(const node of body.querySelectorAll('.pc-front'))leaf.append(node);
+  let open=false,zoom=0,raised=0,built=false,closing,pocket,book;
+  const selected=()=>medium;
+  // A masked CD can be clipped by the other leaf's compositing layer.
+  // Move the actual print out of the hinged tree for the duration of a lift.
+  let floating;
+  function seat(){
+    if(!floating)return;
+    const {disc,panel}=floating;
+    floating=null;
+    disc.getAnimations().forEach(a=>a.cancel());
+    disc.classList.remove('pf-held');
+    panel.append(disc);
+  }
+  function lift(which){
+    if(floating?.which===which)return;
+    seat();
+    if(!which)return;
+    const panel=shell.querySelector(which===1?'.pf-left':'.pf-right');
+    const disc=panel.querySelector('.pc-compact'),from=disc.getBoundingClientRect();
+    floating={which,disc,panel};
+    shell.append(disc);disc.classList.add('pf-held');
+    shell.style.setProperty('--pf-direction',which===1?'1':'-1');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const to=shell.getBoundingClientRect(),width=disc.offsetWidth||1;
+    const x=from.left+from.width/2-to.left-to.width/2;
+    const y=from.top+from.height/2-to.top-to.height/2;
+    disc.animate([{transform:'translate('+x+'px,'+y+'px) scale('+from.width/width+')'},
+      {transform:getComputedStyle(disc).transform}],{duration:420,easing:'cubic-bezier(.25,.68,.26,1)'});
+  }
+  const name=n=>single?'disc':(cd?'CD ':'LP ')+n;
+  const key=(label,fn)=>{
+    const b=part(controls,'pf-key','button');
+    b.type='button';b.textContent=label;b.onclick=fn;return b;
+  };
+  const toggle=key('',()=>unfold(!open));
+  const buttons=Array.from({length:count},(_,i)=>key(name(i+1),()=>choose(i+1)));
+  const note=part(controls,'pf-note','span');
+  controls.hidden=false;
+  function fit(){
+    const available=host.parentElement.clientWidth;
+    const scale=Math.min(.91,available*.94/(host.clientWidth*2||1));
+    shell.style.setProperty('--pf-fit',String(scale));
+    const offset=Math.min(.31,Math.max(0,available*.47/(host.clientWidth||1)-.445));
+    shell.style.setProperty('--pf-offset',100*offset+'cqw');
+  }
+  const resize=new ResizeObserver(fit);resize.observe(host);resize.observe(host.parentElement);fit();
+  function build(){
+    if(built)return;
+    built=true;
+    for(const i of [0,1]){
+      const panel=part(i?body:leaf,'pf-inside pf-'+(i?'right':'left'));
+      if(twin)tray(panel,selectMedium(copy,i+1));
+      else if(jewel){
+        if(i)tray(panel,copy);
+        else{
+          const paper=part(panel,'pf-paper');
+          paper.append(printSurface(copy,'front',1024));
+          for(const corner of ['tl','tr','bl','br'])part(panel,'pf-clip pf-'+corner);
+        }
+      }else {
+        const image=interior(copy,i);
+        const canvas=part(panel,'pf-print','canvas');
+        canvas.width=image.width;canvas.height=image.height;
+        canvas.getContext('2d').drawImage(image,0,0);
+        part(panel,'pc-cardgrain');
+        if(digi&&i)tray(panel,copy);
+      }
+      if(single&&!i){
+        pocket=part(panel,'pr-pocket');
+        book?.insert(pocket);
+      }
+    }
+    void leaf.offsetWidth;
+  }
+  function paint(){
+    toggle.textContent=(open?'Close ':'Open ')+(digi?'digipak':cd?'case':'gatefold');
+    toggle.setAttribute('aria-expanded',String(open));
+    shell.classList.toggle('pf-open',open);
+    lift(raised&&single?2:raised);
+    for(const n of [1,2]){
+      shell.classList.toggle('pf-up-'+n,single?raised===1&&n===2:raised===n);
+      shell.classList.toggle('pf-zoom-'+n,zoom===n);
+    }
+    for(const [i,b] of buttons.entries()){
+      const n=i+1;
+      b.hidden=cd&&!open||!cd&&count===1;
+      b.textContent=cd?(raised===n?'Reseat ':'Lift ')+name(n):name(n);
+      b.setAttribute('aria-pressed',String(cd?raised===n:medium===n));
+    }
+    note.hidden=!open;
+    const scans=Number(!!copy.art?.insideLeft)+Number(!!copy.art?.insideRight);
+    const role=medium===2?'disc2':'disc';
+    const source=scans===2?'Inside scans':scans?'One scan · one Plinth panel':'Plinth artwork';
+    const label=copy.trial?.includes(role)?'Private print':copy.art?.[role]?'Approved print':'Plinth label';
+    note.textContent=jewel?label+(book?.available()?' · Tap the booklet':''):digi?source+' · '+(zoom?'Tap to fit':raised?'Tap to reseat':book?.available()?'Tap the booklet':'Tap left to zoom') :cd?name(medium)+' selected · '+label:
+      source+' · '+(zoom?'Tap to fit':'Tap a panel to zoom');
+  }
+  function unfold(value){
+    if(value===open)return;
+    clearTimeout(closing);
+    raised=zoom=0;
+    if(value){
+      front();build();shell.classList.remove('pf-closing');
+    }else{
+      shell.classList.add('pf-closing');
+      closing=setTimeout(()=>shell.classList.remove('pf-closing'),500);
+    }
+    open=value;
+    sound?.play(cd?(open?'latch':'close'):'sleeve');
+    paint();
+    announce(open?(digi?'Digipak open. '+note.textContent:jewel?'Case open. '+note.textContent:cd?'Case open. Choose a disc.':'Gatefold open. '+note.textContent):'Closed');
+  }
+  function choose(n){
+    if(cd){
+      zoom=0;raised=raised===n?0:n;
+      sound?.play(raised?'hub':'seat');
+    }else if(open)unfold(false);
+    medium=n;if(!single)select(n);paint();
+    announce(name(n)+(raised?' lifted':' selected'));
+  }
+  paint();
+  return {
+    selected,get open(){return open},
+    bindBook(controller){
+      if(!single||!controller)return;
+      book=controller;
+      book.dock(()=>{
+        const wasOpen=open;
+        if(!open)unfold(true);
+        else if(raised||zoom){raised=zoom=0;paint()}
+        return {
+          target:pocket,
+          settle:()=>Promise.all([leaf,body].flatMap(el=>el.getAnimations().map(a=>a.finished.catch(()=>{})))),
+          restore:()=>{if(!wasOpen)unfold(false)}
+        };
+      },paint);
+    },
+    close(){unfold(false)},
+    escape(){
+      if(raised){raised=0;sound?.play('seat');paint()}
+      else if(zoom){zoom=0;paint()}
+      else{unfold(false);toggle.focus({preventScroll:true})}
+    },
+    panel(n){
+      if(single){
+        if(raised||zoom)return this.escape();
+        if(n===1&&jewel&&book?.available())book.read();
+        else if(n===1){zoom=1;paint()}else choose(1);
+      }else if(cd)choose(n);
+      else{zoom=zoom?0:n;paint()}
+    },
+    destroy(){
+      seat();clearTimeout(closing);resize.disconnect();
+      controls.replaceChildren();controls.hidden=true;
+    }
+  };
+}
