@@ -12,7 +12,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 	}));
 	const row = { copyId:"copy", id:"album", title:"Album", artist:"Artist", format:"cd" };
 	const art = { assetId:crypto.randomUUID(), revision:crypto.randomUUID(), width:702, height:710 };
-	const surfaces = { front:art, spine:art, back:art, disc:art };
+	const surfaces = { front:art, spine:art, back:art, disc:art, disc2:art, insideLeft:art, insideRight:art };
 	let visible = true;
 	const f = t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
 		assert.equal(init.cache,"no-store");
@@ -24,7 +24,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 		if(input.endsWith("/api/packaging/v1")) return Response.json({
 			schemaVersion:1, items:[
 				{ copyId:"hidden", surfaces },
-				{ copyId:"copy", notes:"private", surfaces:{
+				{ copyId:"copy", details:{kind:"gatefold",discCount:2,secret:"private"}, notes:"private", surfaces:{
 					...surfaces, disc:{...art, credit:"private"}, inside:art, booklet:art
 				} }
 			]
@@ -46,7 +46,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 	assert.equal(f.mock.callCount(),0);
 	const manifest = await request();
 	assert.equal(manifest.headers.get("Access-Control-Allow-Origin"),origin);
-	assert.deepEqual(await manifest.json(),{schemaVersion:1,items:[{copyId:"copy",details:null,surfaces}]});
+	assert.deepEqual(await manifest.json(),{schemaVersion:1,items:[{copyId:"copy",details:{kind:"gatefold",discCount:2,heightMm:null,depthMm:null,thicknessMm:null,spineColor:null},surfaces}]});
 	const img = await request(url(),origin+".invalid");
 	assert.equal(img.status,200);
 	assert.equal(img.headers.has("Access-Control-Allow-Origin"),false);

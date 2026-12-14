@@ -65,7 +65,7 @@ function bindCases(getBook) {
 		controls.hidden = true;
 	};
 	function update() {
-		const item = host.querySelector(".pc-jewel");
+		const item = host.querySelector(".pc-jewel:not(.pc-double)");
 		const id = $(".bs-permalink").getAttribute("href");
 		const wasOpen = id === current && controls.querySelector('[aria-expanded="true"]');
 		const wasLifted = wasOpen && controls.querySelector('[aria-pressed="true"]');

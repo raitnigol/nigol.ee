@@ -32,6 +32,14 @@ function optionalText(value: unknown) {
 function dimensions(format: Format, packaging: string | null) {
 	const label = packaging?.toLowerCase();
 	const basis = "estimated";
+	if (format === "cd" && label && /^(?:double jewel(?: case)?|double cd(?: jewel case)?|2cd jewel case|double)$/.test(label))
+		return {
+			kind: "double",
+			heightMm: 125,
+			depthMm: 142,
+			thicknessMm: 24,
+			basis
+		};
 	if (format === "cd" && (!label || /^jewel(?: case)?$/.test(label)))
 		return {
 			kind: "jewel",

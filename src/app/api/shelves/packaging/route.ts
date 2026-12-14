@@ -4,7 +4,7 @@ import {projectShelves} from "../../../../lib/projectShelves";
 export const dynamic = "force-dynamic";
 const id = /^[a-zA-Z0-9_-]{1,256}$/;
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const roles = ["front","spine","back","disc"];
+const roles = ["front","spine","back","disc","insideLeft","insideRight","disc2"];
 const kinds = ["auto","slim","jewel","double","digipak","box","single","gatefold"];
 function check(value: unknown): asserts value {
   if (!value) throw new Error("Packaging unavailable");
@@ -32,7 +32,9 @@ function project(raw:unknown,visible:Set<string>){
     check(!seen.has(copyId));seen.add(copyId);
     const d=row.details?object(row.details):null;
     const details=d&&typeof d.kind==="string"&&kinds.includes(d.kind)?{
-      kind:d.kind,heightMm:number(d.heightMm,500,40),depthMm:number(d.depthMm,500,40),
+      kind:d.kind,
+      ...(d.kind==="gatefold"&&(d.discCount===1||d.discCount===2)||d.kind==="double"&&d.discCount===2?{discCount:d.discCount}:{}),
+      heightMm:number(d.heightMm,500,40),depthMm:number(d.depthMm,500,40),
       thicknessMm:number(d.thicknessMm,160,.5),spineColor:match(d.spineColor,/^#[a-f0-9]{6}$/i)?d.spineColor:null
     }:null;
     const surfaces:Fields={},source=object(row.surfaces);
