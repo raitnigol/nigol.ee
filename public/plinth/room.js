@@ -12,10 +12,13 @@ async function start() {
 	]);
 	const target = /^[\w-]{1,256}$/.test(copy) ? copy : null;
 	const source = publishedSource("embedded");
-	let pending = target;
+	let pending = target, activeBook;
 	const dispose = mountDisplay({
 		records: "/records",
-		booklet: source.booklet,
+		booklet(item, anchor) {
+			const book = activeBook = source.booklet(item, anchor);
+			return () => { book(); if (book === activeBook) activeBook = null; };
+		},
 		copy: target,
 		connect(render) {
 			return source.connect(state => {
@@ -35,10 +38,10 @@ async function start() {
 					: "This copy is no longer on the public shelves.";
 				$(".bs-source").after(notice);
 				setTimeout(() => notice.remove(), 6500);
-			});
+			}, target);
 		}
 	});
-	const stopCase = bindCases();
+	const stopCase = bindCases(() => activeBook);
 	send("ready");
 	window.addEventListener("pagehide", event => {
 		// The feed handles suspension and a fresh membership check on bfcache restore.
@@ -46,9 +49,9 @@ async function start() {
 	});
 }
 
-// Use the current inspector's approved print buffers. No second catalogue,
-// image request, persistent bitmap cache or access to the owner's editor.
-function bindCases() {
+// Open the public reader's last approved page inside the lid. Albums
+// without a booklet keep the inspector's already-approved front print.
+function bindCases(getBook) {
 	const host = $(".bs-object");
 	const controls = $(".bs-book");
 	let active, current;
@@ -88,11 +91,22 @@ function bindCases() {
 			paper.className = "j-liner";
 			const label = document.createElement("div");
 			label.className = "j-paper";
-			const text = document.createElement("strong");
-			text.textContent = title;
-			const name = document.createElement("em");
-			name.textContent = artist;
-			label.append(name, text);
+			const cover = host.dataset.printed === "yes" && body.querySelector(".pc-front canvas.pc-art");
+			if (cover) {
+				const page = document.createElement("canvas");
+				page.width = cover.width;
+				page.height = cover.height;
+				page.getContext("2d").drawImage(cover, 0, 0);
+				label.append(page);
+				label.classList.add("j-printed");
+			} else {
+				const text = document.createElement("strong");
+				text.textContent = title;
+				const name = document.createElement("em");
+				name.textContent = artist;
+				label.append(name, text);
+			}
+			getBook()?.insert(label, signal);
 			paper.append(label);
 			const cd = document.createElement("div");
 			cd.className = "j-disc";
@@ -165,7 +179,8 @@ function bindCases() {
 		document.addEventListener("click", event => {
 			if (opened() && event.target.closest("[data-angle],[data-go]")) open(false);
 		}, { capture: true, signal });
-		$(".bs-stage").addEventListener("pointerdown", () => {
+		$(".bs-stage").addEventListener("pointerdown", event => {
+			if (event.target.closest(".j-paper.pr-present")) return;
 			if (opened()) open(false);
 			item.classList.remove("j-returning");
 		}, { capture: true, signal });

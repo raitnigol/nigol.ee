@@ -17,7 +17,7 @@ const shell = `<!doctype html>
 <link rel="stylesheet" href="${build.basePath}/style.css">
 <link rel="stylesheet" href="${build.basePath}/shelves.css">
 <link rel="stylesheet" href="${build.basePath}/casework.css">
-<link rel="stylesheet" href="/plinth/room.css">
+<link rel="stylesheet" href="/plinth/room.css?v=${build.commit.slice(0,16)}">
 </head>
 <body>
 <main id="stage" class="stage bay-open">
@@ -28,7 +28,7 @@ const shell = `<!doctype html>
     <button id="orbit" aria-pressed="false">Orbit</button>
   </div>
 </main>
-<script type="module" src="/plinth/room.js"></script>
+<script type="module" src="/plinth/room.js?v=${build.commit.slice(0,16)}"></script>
 </body></html>`;
 
 type Target = Pick<ShelfRecord, "copyId" | "title" | "artist" | "format">;

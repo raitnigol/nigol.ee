@@ -150,3 +150,23 @@
 @media (max-width:680px) and (orientation:portrait) {
   .pr-reader .pr-tools { margin-left:-46px }
 }
+
+.j-liner .j-paper:is(.j-printed,.pr-pending,.pr-present) {
+  border: 0;
+  background: #22211f;
+  box-shadow: -.45cqw .4cqw 1cqw #0009;
+}
+.j-liner .j-paper:is(.j-printed,.pr-pending,.pr-present)::before { display:none }
+.j-liner .j-paper:is(.j-printed,.pr-pending,.pr-present)::after {
+  inset:0;
+  border:0;
+  pointer-events:none;
+  background:linear-gradient(93deg,#fff1,transparent 30%,transparent 93%,#0004);
+}
+.j-paper canvas, .j-paper img { inset:0; width:100%; height:100%; object-fit:fill }
+.j-paper.pr-pending > *, .j-paper.pr-present > :not(img) { display:none }
+.j-liner .j-paper.pr-pending::after {
+  content:"Loading insert…"; display:grid; place-items:center;
+  font:500 4cqw/1.2 Arial,sans-serif; color:#ffe1b7;
+}
+.pc-case.j-open .j-paper.pr-present { pointer-events:auto; cursor:zoom-in; }
