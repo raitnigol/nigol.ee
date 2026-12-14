@@ -29,3 +29,6 @@ yarn-error.log*
 .env*.local
 .vercel/
 *.tsbuildinfo
+
+# Rebuilt by plinth:verify from the pinned meshes
+/public/plinth/*/*-model.bin

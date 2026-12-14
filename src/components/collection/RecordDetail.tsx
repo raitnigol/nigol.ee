@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PlinthHost, ShelfLink } from "./Plinth";
 import { recordPath } from "../../lib/recordPath";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
@@ -107,6 +108,7 @@ export function RecordContent({
 
 	return (
 		<div className="rr-detail-content">
+			{standalone && <PlinthHost />}
 			<div className="rr-detail-art">
 				<RecordArt record={record} slot="detail" />
 				{credit && <p className="rr-credit">Artwork via {credit}</p>}
@@ -154,6 +156,7 @@ export function RecordContent({
 					</div>
 				)}
 				<div className="rr-detail-actions">
+					<ShelfLink record={record} />
 					{record.spotifyUrl && !play && (
 						<button
 							type="button"

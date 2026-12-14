@@ -15,6 +15,7 @@ const securityHeaders = [
 /** @type {import("next").NextConfig} */
 const config = {
 	env: {
+		NEXT_PUBLIC_PLINTH_SHELVES: process.env.PLINTH_SHELVES_ENABLED === "1" ? "1" : "0",
 		NEXT_PUBLIC_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? ""
 	},
 	poweredByHeader: false,

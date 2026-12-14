@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { PlinthHost, ShelfLink } from "../../components/collection/Plinth";
 import { getPublishedCollection } from "../../lib/publishedCollection";
 import { pageMetadata } from "../../lib/metadata";
 import { formatNames, recordPath } from "../../lib/recordPath";
@@ -25,14 +26,18 @@ export default async function RecordIndex() {
 	);
 	return (
 		<section className="rr-room site-shell rr-index-page">
+			<PlinthHost />
 			<h1 className="rr-heading">Record index</h1>
-			<Link
-				prefetch={false}
-				href="/physical-media"
-				className="rr-link-button"
-			>
-				Browse the shelves
-			</Link>
+			<nav className="rr-index" aria-label="Collection">
+				<ShelfLink />
+				<Link
+					prefetch={false}
+					href="/physical-media"
+					className="rr-link-button"
+				>
+					Browse the shelves
+				</Link>
+			</nav>
 			<ul>
 				{releases.map(record => (
 					<li key={record.id}>
@@ -51,6 +56,7 @@ export default async function RecordIndex() {
 									.join(" · ")}
 							</small>
 						</a>
+						<ShelfLink record={record} />
 					</li>
 				))}
 			</ul>

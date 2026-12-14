@@ -32,6 +32,7 @@ import {
 	type Sort
 } from "./collectionPosition";
 import { LazyListeningRoom } from "./LazyListeningRoom";
+import { PlinthHost, ShelfLink } from "./Plinth";
 import { RecordDetail } from "./RecordDetail";
 import { formatNames, RecordArt } from "./RecordArt";
 
@@ -309,6 +310,7 @@ export function CollectionShowcase({
 	const hasSpotify = records.some(record => record.spotifyUrl);
 	return (
 		<div className="rr-room" id="physical-media">
+			<PlinthHost />
 			{missingRecord && (
 				<p className="site-shell rr-missing" role="status">
 					This record is unavailable.{" "}
@@ -368,6 +370,7 @@ export function CollectionShowcase({
 							aria-label="Collection sections"
 							className="rr-index"
 						>
+							<ShelfLink />
 							<a href="#collection">Browse records</a>
 							{hasSpotify && (
 								<a href="#listening">Listening room</a>
@@ -553,6 +556,7 @@ export function CollectionShowcase({
 										{record.artist}
 									</span>
 								</a>
+								<ShelfLink record={record} compact />
 							</li>
 						))}
 					</ul>

@@ -1,0 +1,103 @@
+// Pin Plinth's public display only. Never import the login, owner UI or a catalogue snapshot.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
+
+const projectId = "appgprj_6b05663709c481919c6e05051d3a85bd";
+const root = fileURLToPath(new URL("../", import.meta.url));
+const pin = path.join(root, "src/lib/plinthBuild.json");
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const json = value => JSON.stringify(value, null, "\t") + "\n";
+const load = file => JSON.parse(readFileSync(file, "utf8"));
+const source = process.argv[2];
+const verify = source === "--verify";
+assert(source && process.argv.length === 3, "Use --verify or supply the Plinth checkout");
+let commit;
+if (verify) {
+	const pinned = load(pin);
+	assert.equal(pinned.projectId, projectId);
+	commit = pinned.commit;
+} else {
+	const git = (...args) => execFileSync("git", ["-C", source, ...args], {encoding:"utf8"}).trim();
+	const hosting = load(path.join(source,".openai/hosting.json"));
+	assert.equal(hosting.project_id, projectId);
+	assert.equal(hosting.static?.directory, "dist");
+	assert.equal(git("status", "--porcelain", "--", "dist"), "", "Sync a clean Plinth release");
+	commit = git("rev-parse","HEAD");
+}
+assert.match(commit,/^[0-9a-f]{40}$/);
+const basePath = "/plinth/" + commit.slice(0,16);
+const output = path.join(root, "public", basePath);
+const input = verify ? output : path.join(source,"dist");
+const read = name => readFileSync(path.join(input,name));
+const modules = new Set(("bay-anchors bay-draw bay-layout bay-mesh bay-plates bay-session bay-stock casework deck desk desk-back display-room facade-ground facade-raster facade-roofs facades listening-angle mechanics mesh-data needle-drop packaging pressings public-collection public-feed published-source room-materials scene-finish shelves sleeve-display victor-camera victor-cpu victor-lighting victor-render window-view").split(" ").map(x=>x+".js"));
+const files = new Set(["display-room.js","published-source.js"]);
+for (const name of files) {
+	assert(modules.has(name), "Review new display dependency " + name);
+	const js = read(name).toString();
+	assert(!/access_token|refresh_token|Authorization|\/api\/manage|\/api\/collection\b|spotify\.js|postMessage\(/i.test(js), name);
+	for (const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g)) {
+		assert.match(match[1],/^\.\/[a-z0-9-]+\.js$/);
+		files.add(match[1].slice(2));
+	}
+}
+assert.deepEqual(files,modules);
+for (const css of ["style.css","shelves.css","casework.css"]) {
+	assert(!/@import|url\(/i.test(read(css).toString()),"Check CSS imports");
+	files.add(css);
+}
+for (const model of ["victor","cafe"]) {
+	files.add(model+"-model.json");
+	files.add(model+"-model.mesh");
+	for (const {texture} of JSON.parse(read(model+"-model.json")).materials) {
+		if (!texture) continue;
+		assert.match(texture,/^cafe-textures\/[a-z0-9-]+\.webp$/);
+		files.add(texture);
+	}
+}
+files.add("cafe-textures/veneer.webp");
+for (const mode of ["sun","dusk","night"]) {
+	for (const layer of ["light","record"]) files.add("cafe-textures/"+layer+"-"+mode+".webp");
+	files.add("view/sky-"+mode+".webp");
+}
+for (const file of ["birches","surfaces-day","surfaces-night"]) files.add("view/"+file+".webp");
+const hashes = {};
+for (const name of [...files].sort()) {
+	const bytes = read(name);
+	assert(bytes.length, name);
+	if (name.endsWith(".webp")) assert.equal(bytes.toString("ascii",8,12), "WEBP");
+	hashes[name] = hash(bytes);
+	if (!verify) {
+		const destination = path.join(output,name);
+		mkdirSync(path.dirname(destination),{recursive:true});
+		writeFileSync(destination,bytes);
+	}
+}
+const manifest = json(hashes);
+const build = {projectId,commit,basePath,digest:hash(manifest)};
+const manifestPath = path.join(output, "manifest.json");
+if (verify) {
+	assert.deepEqual(load(pin),build,"Unexpected renderer version or assets");
+	assert.equal(readFileSync(manifestPath,"utf8"),manifest);
+	for (const file of readdirSync(output,{recursive:true,withFileTypes:true})) {
+		if (file.isDirectory()) continue;
+		const name=path.relative(output,path.join(file.parentPath,file.name)).split(path.sep).join("/");
+		assert(files.has(name)||["manifest.json","cafe-model.bin","victor-model.bin"].includes(name),"Unexpected file "+name);
+	}
+} else {
+	writeFileSync(manifestPath,manifest);
+	writeFileSync(pin,json(build));
+}
+// Build the browser fallback locally instead of storing a second 15 MB copy in Git.
+const {unpackMesh} = await import("data:text/javascript;base64,"+read("mesh-data.js").toString("base64"));
+for (const model of ["victor","cafe"]) {
+	const bytes = gunzipSync(read(model+"-model.mesh"));
+	const raw = Buffer.from(unpackMesh(Uint8Array.from(bytes).buffer));
+	if (!verify) assert(raw.equals(read(model+"-model.bin")));
+	writeFileSync(path.join(output,model+"-model.bin"),raw);
+}
+console.log("Plinth",commit.slice(0,9),files.size,"verified viewer assets");
