@@ -67,9 +67,9 @@ for (const model of ["victor","cafe"]) {
 files.add("cafe-textures/veneer.webp");
 files.add("cafe-textures/light-cloud.webp");
 files.add("cafe-textures/switch-cloud.webp");
-for (const mode of ["sun","dusk","night"]) {
+for (const mode of ["sun","dusk","night","golden"]) {
 	for (const layer of ["light","switch","record","room-probe","cabinet-probe"]) files.add("cafe-textures/"+layer+"-"+mode+".webp");
-	files.add("view/sky-"+mode+".webp");
+	if (mode !== "golden") files.add("view/sky-"+mode+".webp");
 }
 for (const file of ["birches","surfaces-day","surfaces-night"]) files.add("view/"+file+".webp");
 const hashes = {};
