@@ -5,7 +5,8 @@ export type SocialIcon =
 	| "reddit"
 	| "steam"
 	| "linkedin"
-	| "youtube";
+	| "youtube"
+	| "vinted";
 
 export interface SocialInfo {
 	name: string;
@@ -53,5 +54,10 @@ export const socials: SocialInfo[] = [
 		name: "Facebook",
 		icon: "facebook",
 		url: "https://facebook.com/rait.nigol"
+	},
+	{
+		name: "Vinted",
+		icon: "vinted",
+		url: "https://www.vinted.ee/member/3166747663"
 	}
 ];

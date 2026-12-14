@@ -172,8 +172,18 @@
 	}
 }
 
-// The seven masks share one immutable asset. The order matches the source sprite.
+// Only the masks in the original sprite use these offsets.
 $social-icons: github, facebook, spotify, reddit, steam, linkedin, youtube;
+
+@mixin social-mark {
+	color: transparent;
+	background-color: var(--social-tint);
+	mask: var(
+		--social-mask,
+		url("../assets/social-masks.webp") var(--icon-position) center / 700%
+			100% no-repeat
+	);
+}
 
 .social-icon-link {
 	display: inline-flex;
@@ -204,6 +214,11 @@ $social-icons: github, facebook, spotify, reddit, steam, linkedin, youtube;
 	&--facebook {
 		--social-tint: #6eaaff;
 	}
+	&--vinted {
+		--social-tint: #d4d4d4;
+		// Vinted mark from https://github.com/simple-icons/simple-icons/blob/develop/icons/vinted.svg
+		--social-mask: url("../assets/vinted.svg") center / contain no-repeat;
+	}
 
 	@each $icon in $social-icons {
 		&--#{$icon} {
@@ -224,10 +239,13 @@ $social-icons: github, facebook, spotify, reddit, steam, linkedin, youtube;
 		color: var(--social-tint);
 
 		.social-icon-link__image {
-			color: transparent;
-			background-color: var(--social-tint);
-			mask: url("../assets/social-masks.webp") var(--icon-position) center /
-				700% 100% no-repeat;
+			@include social-mark;
+		}
+	}
+
+	@media (hover: none) {
+		&--vinted .social-icon-link__image {
+			@include social-mark;
 		}
 	}
 
