@@ -34,7 +34,7 @@ const basePath = "/plinth/" + commit.slice(0,16);
 const output = path.join(root, "public", basePath);
 const input = verify ? output : path.join(source,"dist");
 const read = name => readFileSync(path.join(input,name));
-const modules = new Set(("bay-anchors bay-draw bay-layout bay-mesh bay-plates bay-session bay-stock booklet carry casework cd-motion cd-mesh deck desk desk-back dimensions display-room facade-ground facade-raster facade-roofs facades listening-angle lp-motion lp-player lp-source mechanics mesh-data needle-drop packaging pressings public-collection public-feed published-source room-materials scene-finish shelves sleeve-display victor-camera victor-cpu victor-lighting victor-render walk window-view").split(" ").map(x=>x+".js"));
+const modules = new Set(("bay-anchors bay-draw bay-layout bay-mesh bay-plates bay-session bay-stock booklet carry casework cd-motion cd-mesh deck desk desk-back dimensions display-room facade-ground facade-raster facade-roofs facades listening-angle lp-motion lp-player lp-source mechanics mesh-data needle-drop packaging pressings public-collection public-feed published-source room-foley room-materials room-sound scene-finish sound-controls shelves sleeve-display victor-camera victor-cpu victor-lighting victor-render walk window-view").split(" ").map(x=>x+".js"));
 const files = new Set(["display-room.js","published-source.js"]);
 for (const name of files) {
 	assert(modules.has(name), "Review new display dependency " + name);
