@@ -1,6 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { CopyLink } from "../CopyLink";
+import {
+	editions,
+	filterRecords,
+	setFilters,
+	shelfPath,
+	type ShelfFilters
+} from "../../lib/catalogue";
 import {
 	useCallback,
 	useEffect,
@@ -42,44 +50,6 @@ const filterLabels = {
 	vinyl: "Vinyl",
 	mixed: "Mixed sets"
 };
-
-const collator = new Intl.Collator("en", {
-	sensitivity: "base",
-	numeric: true
-});
-
-function filterRecords(
-	records: ShelfRecord[],
-	format: Format,
-	query: string,
-	sort: Sort
-) {
-	const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-	const matches = records.filter(record => {
-		if (format !== "all" && record.format !== format) return false;
-		const haystack = `${record.artist} ${record.title} ${
-			record.year || ""
-		} ${record.label || ""} ${
-			record.catalogNumber || ""
-		}`.toLocaleLowerCase();
-		return words.every(word => haystack.includes(word));
-	});
-	if (sort === "artist" || sort === "title")
-		matches.sort(
-			(a, b) =>
-				collator.compare(a[sort], b[sort]) ||
-				collator.compare(a.title, b.title)
-		);
-	if (sort === "new" || sort === "old")
-		matches.sort((a, b) => {
-			const aYear = Number(a.year);
-			const bYear = Number(b.year);
-			if (!aYear || !bYear)
-				return Number(Boolean(bYear)) - Number(Boolean(aYear));
-			return sort === "new" ? bYear - aYear : aYear - bYear;
-		});
-	return matches;
-}
 
 function Sleeve({
 	record,
@@ -125,18 +95,20 @@ function Sleeve({
 }
 
 export function CollectionShowcase({
-	catalogue
+	catalogue,
+	initial
 }: {
 	catalogue: ShelfPayload[];
+	initial: ShelfFilters;
 }) {
 	const records = useMemo(
 		() => catalogue.map(unpackShelfRecord),
 		[catalogue]
 	);
-	const [format, setFormat] = useState<Format>("all");
-	const [sort, setSort] = useState<Sort>("shelf");
-	const [view, setView] = useState<"grid" | "list">("grid");
-	const [query, setQuery] = useState("");
+	const [format, setFormat] = useState<Format>(initial.format);
+	const [sort, setSort] = useState<Sort>(initial.sort);
+	const [view, setView] = useState<"grid" | "list">(initial.view);
+	const [query, setQuery] = useState(initial.query);
 	const [limit, setLimit] = useState(pageSize);
 	const [listening, setListening] = useState<RoomState>();
 	const [position, setPosition] = useState<Position | null>();
@@ -226,7 +198,11 @@ export function CollectionShowcase({
 					: hash === "#mixed"
 					? "mixed"
 					: null;
-			if (legacy) browseFormat(legacy);
+			if (legacy) {
+				if (event || !new URLSearchParams(location.search).has("q"))
+					browseFormat(legacy);
+				else document.getElementById("collection")?.scrollIntoView();
+			}
 			if (hash === "#holy-grail")
 				document.getElementById("grail")?.scrollIntoView();
 			// The section may arrive after the browser's initial fragment jump
@@ -288,6 +264,15 @@ export function CollectionShowcase({
 		if (position === null) releasePreview();
 		else if (position) return restorePosition(position.y, position.card);
 	}, [position]);
+	// Only replace the current shelf entry. Opening a record or Plinth still
+	// creates a separate history entry, and Back returns to the filtered results.
+	useEffect(() => {
+		const url = new URL(location.href);
+		setFilters(url.searchParams, { query, format, sort, view });
+		if (url.href !== location.href)
+			history.replaceState(history.state, "", url);
+	}, [query, format, sort, view]);
+
 	useEffect(
 		() =>
 			trackShelf(
@@ -301,6 +286,7 @@ export function CollectionShowcase({
 		setQuery("");
 		setFormat("all");
 		setSort("shelf");
+		setView("grid");
 		setLimit(pageSize);
 	}
 	function pick(pool: ShelfRecord[]) {
@@ -372,6 +358,9 @@ export function CollectionShowcase({
 						>
 							<ShelfLink />
 							<a href="#collection">Browse records</a>
+							<Link href="/records/artists" prefetch={false}>
+								Artists
+							</Link>
 							{hasSpotify && (
 								<a href="#listening">Listening room</a>
 							)}
@@ -429,7 +418,8 @@ export function CollectionShowcase({
 						<span className="rr-sr">Find an artist or record</span>
 						<input
 							type="search"
-							placeholder="Find an artist or record…"
+							placeholder="Artist, title, pressing, country…"
+							maxLength={160}
 							value={query}
 							onChange={event => {
 								setQuery(event.target.value);
@@ -498,7 +488,10 @@ export function CollectionShowcase({
 							. Showing {Math.min(limit, filtered.length)}.
 						</span>
 					</p>
-					{(query || format !== "all" || sort !== "shelf") && (
+					{(query ||
+						format !== "all" ||
+						sort !== "shelf" ||
+						view !== "grid") && (
 						<button
 							type="button"
 							className="rr-link-button"
@@ -507,6 +500,12 @@ export function CollectionShowcase({
 							Reset filters
 						</button>
 					)}
+					<CopyLink
+						key={JSON.stringify([format, sort, view, query])}
+						label="Copy shelf link"
+						className="rr-link-button"
+						href={shelfPath({ format, sort, view, query })}
+					/>
 					{filtered.length > 0 && (
 						<button
 							type="button"
@@ -646,6 +645,7 @@ export function CollectionShowcase({
 				<RecordDetail
 					key={selected.copyId}
 					record={selected}
+					versions={editions(records, selected)}
 					onClose={closeRecord}
 				/>
 			)}

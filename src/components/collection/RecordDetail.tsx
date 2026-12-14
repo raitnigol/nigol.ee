@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PlinthHost, ShelfLink } from "./Plinth";
+import { physicalReleases, releasePath } from "../../data/pohhu";
+import { EditionComparison } from "./EditionComparison";
+import { CopyLink } from "../CopyLink";
+import { artistPath } from "../../lib/catalogue";
 import { recordPath } from "../../lib/recordPath";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
@@ -15,9 +19,11 @@ const artworkCredits = new Map([
 
 export function RecordDetail({
 	record,
+	versions,
 	onClose
 }: {
 	record: ShelfRecord;
+	versions: ShelfRecord[];
 	onClose: () => void;
 }) {
 	const ref = useRef<HTMLDialogElement>(null);
@@ -63,23 +69,25 @@ export function RecordDetail({
 					Close <span aria-hidden="true">×</span>
 				</button>
 			</header>
-			<RecordContent record={record} />
+			<RecordContent record={record} versions={versions} />
 		</dialog>
 	);
 }
 
 export function RecordContent({
 	record,
+	versions,
 	standalone = false
 }: {
 	record: ShelfRecord;
+	versions: ShelfRecord[];
 	standalone?: boolean;
 }) {
 	const Heading = standalone ? "h1" : "h2";
 	const [play, setPlay] = useState(false);
-	const [copyStatus, setCopyStatus] = useState("");
 	const digital = record.metadataKind === "digital";
 	const credit = artworkCredits.get(record.imageSource || "");
+	const release = physicalReleases.find(item => item.recordId === record.id);
 	const facts = [
 		[
 			"Format",
@@ -118,7 +126,12 @@ export function RecordContent({
 					{formatNames[record.format]}
 				</span>
 				<Heading id="rr-detail-title">{record.title}</Heading>
-				<p className="rr-artist">{record.artist}</p>
+				<a
+					className="rr-artist rr-artist-link"
+					href={artistPath(record.artist)}
+				>
+					{record.artist} <span aria-hidden="true">→</span>
+				</a>
 				{record.description && (
 					<p className="rr-description">{record.description}</p>
 				)}
@@ -157,6 +170,14 @@ export function RecordContent({
 				)}
 				<div className="rr-detail-actions">
 					<ShelfLink record={record} />
+					{release && (
+						<a
+							href={releasePath(release)}
+							className="rr-link-button"
+						>
+							Release credits →
+						</a>
+					)}
 					{record.spotifyUrl && !play && (
 						<button
 							type="button"
@@ -167,35 +188,29 @@ export function RecordContent({
 						</button>
 					)}
 					{record.spotifyUrl && <SpotifyLink record={record} />}
-					<button
-						type="button"
+					<CopyLink
 						className="rr-link-button"
-						onClick={async () => {
-							try {
-								await navigator.clipboard.writeText(
-									new URL(
-										recordPath(record.id),
-										location.origin
-									).href
-								);
-								setCopyStatus("Link copied.");
-							} catch {
-								setCopyStatus(
-									"Copy the link from your address bar."
-								);
+						href={recordPath(record.id)}
+						label="Copy link"
+					/>
+					{versions.length > 1 && (
+						<button
+							type="button"
+							className="rr-link-button"
+							onClick={event =>
+								event.currentTarget
+									.closest(".rr-detail-content")
+									?.querySelector(".rr-editions")
+									?.scrollIntoView({ block: "start" })
 							}
-						}}
-					>
-						Copy link
-					</button>
+						>
+							Compare {versions.length} editions ↓
+						</button>
+					)}
 				</div>
-				{copyStatus && (
-					<p role="status" className="rr-credit">
-						{copyStatus}
-					</p>
-				)}
 				{play && <SpotifyEmbed record={record} />}
 			</div>
+			<EditionComparison versions={versions} current={record.id} />
 		</div>
 	);
 }

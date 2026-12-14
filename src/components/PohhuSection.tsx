@@ -5,6 +5,8 @@ import {
 	aleksandriPub,
 	certifiedArtists,
 	fundedReleases,
+	physicalReleases,
+	releasePath,
 	kiviArtShow,
 	kevilniusMerch,
 	pohhuExhibitionsEventsDivider,
@@ -149,7 +151,7 @@ function PhysicalReleases() {
 							) : (
 								<li key={release.title}>
 									<a
-										href={release.spotifyUrl}
+										href={releasePath(release)}
 										className="collective-release"
 									>
 										{release.coverImage && (
@@ -172,7 +174,18 @@ function PhysicalReleases() {
 													.filter(Boolean)
 													.join(" · ")}
 											</p>
+											<span className="music-details-link">
+												Release details →
+											</span>
 										</div>
+									</a>
+									<a
+										className="collective-link"
+										href={release.spotifyUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Spotify ↗
 									</a>
 								</li>
 							)
@@ -263,6 +276,12 @@ function Exhibition() {
 						<Paragraphs lines={kiviArtShow.paragraphs} />
 					</div>
 					<div className="collective-event-links">
+						<a
+							href="/music/kivi-baar"
+							className="collective-link music-details-link"
+						>
+							Photo archive →
+						</a>
 						{kiviArtShow.links.map(link => (
 							<a
 								className="collective-link"
@@ -322,7 +341,10 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 							{profile.playlist && (
 								<PohhuSpotifyPlayer
 									title={profile.playlist.title}
-									playlistId={profile.playlist.id}
+									url={
+										"https://open.spotify.com/playlist/" +
+										profile.playlist.id
+									}
 								/>
 							)}
 						</div>
@@ -338,6 +360,7 @@ export default function PohhuSection({
 }: {
 	artistMeta: SpotifyArtistsMetaFile;
 }) {
+	const featured = physicalReleases[0];
 	return (
 		<article className="collective" aria-labelledby="pohhu-heading">
 			<header className="collective-intro">
@@ -349,13 +372,43 @@ export default function PohhuSection({
 					<p className="collective-lede">
 						<FormattedText text={pohhuManifestoBeforeCore[0]} />
 					</p>
+					<div className="music-feature">
+						<a
+							href={releasePath(featured)}
+							className="music-feature__release"
+						>
+							<Image
+								src={featured.coverImage}
+								width={110}
+								height={110}
+								alt=""
+								sizes="6rem"
+							/>
+							<div>
+								<span>$.pohhu¥ × 963 Records</span>
+								<strong>{featured.title}</strong>
+								<p>{featured.artists}</p>
+							</div>
+						</a>
+						<PohhuSpotifyPlayer
+							title={featured.title}
+							url={featured.spotifyUrl}
+							compact
+						/>
+						<a
+							className="music-details-link"
+							href={releasePath(featured)}
+						>
+							Release details →
+						</a>
+					</div>
 				</div>
 				<figure className="collective-opening-photo">
 					<div>
 						<MusicOpeningPhoto />
 					</div>
 					<figcaption>
-						<a href="#pohhu-kivi-art-show">Kivi Baar, Tartu</a>
+						<a href="/music/kivi-baar">Kivi Baar, Tartu</a>
 						<time dateTime="2026-01-07">7 January 2026</time>
 					</figcaption>
 				</figure>

@@ -1,3 +1,4 @@
+import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
 import { CollectionShowcase } from "../../components/collection/CollectionShowcase";
 import { getPublishedCollection } from "../../lib/publishedCollection";
@@ -11,8 +12,21 @@ export const metadata = pageMetadata(
 	"/physical-media"
 );
 
-export default async function PhysicalMediaPage() {
+export default async function PhysicalMediaPage({
+	searchParams
+}: {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
 	await connection();
 	const records = await getPublishedCollection();
-	return <CollectionShowcase catalogue={records.map(shelfPayload)} />;
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(await searchParams)) {
+		if (typeof value === "string") params.set(key, value);
+	}
+	return (
+		<CollectionShowcase
+			initial={readFilters(params)}
+			catalogue={records.map(shelfPayload)}
+		/>
+	);
 }

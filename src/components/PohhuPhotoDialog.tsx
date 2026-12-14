@@ -14,7 +14,7 @@ interface PhotoDialogProps {
 	items: Photo[];
 	initialIndex: number;
 	label: string;
-	onClose: () => void;
+	onClose: (index: number) => void;
 }
 
 export function PohhuPhotoDialog({
@@ -39,7 +39,7 @@ export function PohhuPhotoDialog({
 			ref={dialog}
 			className="pohhu-photo-dialog"
 			aria-label={label}
-			onClose={onClose}
+			onClose={() => onClose(index)}
 			onClick={event => {
 				if (event.target === dialog.current) dialog.current?.close();
 			}}

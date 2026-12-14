@@ -1,0 +1,154 @@
+import type { ShelfRecord } from "./shelfRecord";
+import { formatNames } from "./recordPath";
+
+export const formats = ["all", "vinyl", "cd", "mixed"] as const;
+export type Format = (typeof formats)[number];
+export const sorts = ["shelf", "artist", "title", "new", "old"] as const;
+export type Sort = (typeof sorts)[number];
+export type ShelfFilters = {
+	format: Format;
+	query: string;
+	sort: Sort;
+	view: "grid" | "list";
+};
+
+export function readFilters(params: URLSearchParams): ShelfFilters {
+	return {
+		format: formats.find(f => f === params.get("format")) ?? "all",
+		query: (params.get("q") ?? "").slice(0, 160),
+		sort: sorts.find(s => s === params.get("sort")) ?? "shelf",
+		view: params.get("view") === "list" ? "list" : "grid"
+	};
+}
+
+export function setFilters(params: URLSearchParams, filters: ShelfFilters) {
+	const { format, query, sort, view } = filters;
+	const fields = {
+		q: query,
+		format: format === "all" ? "" : format,
+		sort: sort === "shelf" ? "" : sort,
+		view: view === "grid" ? "" : view
+	};
+	for (const [key, value] of Object.entries(fields)) {
+		if (value) params.set(key, value);
+		else params.delete(key);
+	}
+}
+
+export function shelfPath(filters: ShelfFilters) {
+	const params = new URLSearchParams();
+	setFilters(params, filters);
+	return (
+		"/physical-media" +
+		(params.size ? "?" + params.toString() : "") +
+		"#collection"
+	);
+}
+
+export function normalizeSearch(text: string) {
+	return text
+		.toLowerCase()
+		.normalize("NFKD")
+		.replace(/\p{M}/gu, "")
+		.replaceAll("$", "s")
+		.replaceAll("ø", "o")
+		.replaceAll("¥", "y")
+		.replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+// Keep field boundaries so searching "Nas" doesn't match across unrelated fields.
+export function matcher(query: string) {
+	const words = query.split(/\s+/).map(normalizeSearch).filter(Boolean);
+	return (...fields: (string | null | undefined)[]) => {
+		if (!words.length) return true;
+		const text = fields
+			.map(field => normalizeSearch(field ?? ""))
+			.join(" ");
+		return words.every(word => text.includes(word));
+	};
+}
+
+const collator = new Intl.Collator("en", {
+	sensitivity: "base",
+	numeric: true
+});
+
+export function filterRecords(
+	records: ShelfRecord[],
+	format: Format,
+	query: string,
+	sort: Sort
+) {
+	const match = matcher(query);
+	const matches = records.filter(
+		r =>
+			(format === "all" || r.format === format) &&
+			match(
+				r.artist,
+				r.title,
+				r.year,
+				r.label,
+				r.catalogNumber,
+				r.country,
+				r.packaging,
+				r.color,
+				r.editionDate,
+				formatNames[r.format],
+				r.description
+			)
+	);
+	if (sort === "artist" || sort === "title")
+		matches.sort(
+			(a, b) =>
+				collator.compare(a[sort], b[sort]) ||
+				collator.compare(a.title, b.title)
+		);
+	if (sort === "new" || sort === "old")
+		matches.sort((a, b) => {
+			const aYear = Number(a.year),
+				bYear = Number(b.year);
+			if (!aYear || !bYear)
+				return Number(Boolean(bYear)) - Number(Boolean(aYear));
+			return sort === "new" ? bYear - aYear : aYear - bYear;
+		});
+	return matches;
+}
+
+export function artistPath(artist: string) {
+	return "/records/artists/" + encodeURIComponent(artist);
+}
+
+export function artistCounts(records: Pick<ShelfRecord, "artist">[]) {
+	const counts = new Map<string, number>();
+	for (const { artist } of records)
+		counts.set(artist, (counts.get(artist) ?? 0) + 1);
+	return Array.from(counts, ([artist, count]) => ({ artist, count })).sort(
+		(a, b) => collator.compare(a.artist, b.artist)
+	);
+}
+
+// Use deliberately stricter matching than free text. Alternate case and curly
+// apostrophes describe the same title, but a deluxe edition keeps its subtitle.
+export function editions<
+	T extends Pick<ShelfRecord, "artist" | "title" | "id">
+>(records: T[], work: T) {
+	const title = (name: string) =>
+		name
+			.normalize("NFC")
+			.trim()
+			.replace(/\s+/g, " ")
+			.replaceAll("’", "'")
+			.toLowerCase();
+	const key = title(work.title);
+	// The selected copy belongs in the first visible column, even on a phone.
+	const versions = new Map([[work.id, work]]);
+	for (const item of records) {
+		if (
+			item.artist === work.artist &&
+			!versions.has(item.id) &&
+			title(item.title) === key
+		)
+			versions.set(item.id, item);
+	}
+	return Array.from(versions.values());
+}

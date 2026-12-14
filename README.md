@@ -12,6 +12,16 @@ Open the [private Record Room](https://pohhuy-record-room.nixol.chatgpt.site/man
 
 The public site reads the published collection at `/physical-media`. The management interface, drafts, acquisition details, private notes and write operations stay in the Record Room. The public reader uses fixed upstream paths for the published feed and its uploaded cover art. It never forwards browser credentials. The public feed is refreshed after at most 60 seconds on the next server request. New requests for uploaded artwork check current publication before serving the image.
 
+Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. Opening a record or Plinth leaves those filters intact.
+
+## Site search and music
+
+Open **Search** or press Ctrl+K or Cmd+K. The dialog loads pages, social links, artwork details and releases on demand. It requests artists and records from `/api/search` when opened. Queries run in the browser.
+
+Edit `fundedReleases` in `src/data/pohhu.ts` to update `/music/releases/[slug]`. Keep published slugs stable. The first release is featured on `/music`. The optional `recordId` connects a CD to its published record and its current Plinth copy. The Kivi Baar archive uses the exhibition photos and poster from the same file. Keep their file stems stable for shared photo links.
+
+The homepage sleeve previews `public/images/plinth/room-dusk.jpg`, a still from the room. Refresh it after major layout changes.
+
 ## Digital art
 
 The viewer at `/digital-art` uses the fingerprinted original for the main image, close-ups, pixel sampling and downloads. It loads the zoom and fullscreen lightbox on demand. When there are multiple works, React Photo Album adds a thumbnail index.

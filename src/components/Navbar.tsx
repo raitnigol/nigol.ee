@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteSearch } from "./SiteSearch";
 import { IntentLink } from "./IntentLink";
 import { usePathname } from "next/navigation";
 
@@ -38,6 +39,9 @@ export default function SiteHeader() {
 					{pages.map(({ href, title, color }) => {
 						const active =
 							pathname === href ||
+							(href === "/physical-media" &&
+								(pathname === "/records" ||
+									pathname?.startsWith("/records/"))) ||
 							(href !== "/" && pathname?.startsWith(href + "/"));
 						return (
 							<IntentLink
@@ -51,6 +55,7 @@ export default function SiteHeader() {
 						);
 					})}
 				</nav>
+				<SiteSearch />
 			</div>
 		</header>
 	);

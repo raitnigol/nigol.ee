@@ -30,6 +30,9 @@ export default async function RecordIndex() {
 			<h1 className="rr-heading">Record index</h1>
 			<nav className="rr-index" aria-label="Collection">
 				<ShelfLink />
+				<Link prefetch={false} href="/records/artists">
+					Artists A–Z
+				</Link>
 				<Link
 					prefetch={false}
 					href="/physical-media"
