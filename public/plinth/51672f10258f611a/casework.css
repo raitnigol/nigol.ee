@@ -1,0 +1,416 @@
+/* A self-contained, physical-scale jewel case or jacket. All lengths are
+   relative to the width of the inspection stage, including edge thickness. */
+.pc-case {
+  display:block;
+  position:relative;
+  flex:none;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+  container-type:inline-size;
+}
+.pc-case * {
+  box-sizing:border-box;
+  position:absolute;
+  pointer-events:none;
+}
+.pc-case .pc-shadow {
+  inset:auto -7% calc(48% - var(--pc-height)/2 - 6cqw);
+  height:10cqw;
+  background:radial-gradient(closest-side, #090503ab, #0c060345 61%, transparent);
+}
+.pc-case .pc-rig {
+  inset:0;
+  perspective:440cqw;
+  perspective-origin:center;
+}
+.pc-case .pc-body {
+  top:calc((100% - var(--pc-height))/2);
+  width:100%;
+  height:var(--pc-height);
+  left:0;
+  transform-style:preserve-3d;
+  transform-origin:center;
+}
+.pc-case .pc-face {
+  overflow:hidden;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+  transform-origin:center;
+  background-color:var(--pc-stock);
+}
+.pc-case .pc-front,.pc-case .pc-back { inset:0 }
+.pc-case .pc-front {transform:translateZ(calc(var(--pc-depth)/2))}
+.pc-case .pc-back {transform:rotateY(180deg) translateZ(calc(var(--pc-depth)/2))}
+.pc-case .pc-left,.pc-case .pc-right {
+  top:0;
+  left:calc((100% - var(--pc-depth))/2);
+  width:var(--pc-depth);
+  height:100%;
+}
+.pc-case .pc-left {transform:rotateY(-90deg) translateZ(50cqw)}
+.pc-case .pc-right {transform:rotateY(90deg) translateZ(50cqw)}
+.pc-case .pc-face.pc-top,.pc-case .pc-face.pc-bottom {
+  top:calc((100% - var(--pc-depth))/2);
+  left:0;
+  height:var(--pc-depth);
+  width:100%;
+}
+.pc-case .pc-face.pc-top {transform:rotateX(90deg) translateZ(calc(var(--pc-height)/2))}
+.pc-case .pc-face.pc-bottom {transform:rotateX(-90deg) translateZ(calc(var(--pc-height)/2))}
+.pc-case canvas.pc-art {
+  display:block;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  border:none;
+}
+.pc-case .pc-shade {
+  inset:0;
+  background:#180d06;
+}
+.pc-case .pc-sheen {
+  left:-25%;
+  top:0;
+  width:150%;
+  height:100%;
+  background:linear-gradient(112deg,transparent 11%,#fdfbda0a 19%,#fffbdd35 29%,
+    #fcf8de22 29.25%,#fffde518 34%,transparent 34.15%,transparent 35%,
+    #fffde51a 35.2%,#fffbe915 43%,#fffdf500 43.1%,transparent 53%,
+    #e8f4ff0d 67.5%,transparent 68%,#cfecff0a 69%,transparent 76%);
+}
+
+/* Polystyrene shell, booklet and tray. Use a dark tray instead of extending
+   the booklet across the hinge, finger notch or transparent edge. */
+.pc-jewel .pc-face {
+  background:#161713;
+  border-radius:.64cqw;
+}
+.pc-jewel .pc-front {
+  background:
+    linear-gradient(90deg,#64605a,#1b1b19 1.1%,#14140f 8%,#373732 9%,
+      #282926 9.55%,#090a0a 10%,#11120f 93.45%,#494944 93.65%,#212221 94.2%,
+      #161614 96.85%,#282823 97.4%,#0e0e0c 98.35%,#68695f 99.22%,#161512);
+}
+.pc-jewel .pc-back {
+  background:linear-gradient(#727267,#141313 2%,#48483e 32%,#272724 74%,#0c0c0b 98.5%,#615e50);
+}
+.pc-jewel .pc-front .pc-liner {
+  left:9.859155%;
+  top:2%;
+  width:84.507042%;
+  height:96%;
+  box-shadow:-.22cqw .13cqw .24cqw #0009,.08cqw 0 .11cqw #eee8;
+}
+.pc-jewel .pc-back .pc-liner {
+  inset:2.8% 1.40845%;
+  box-shadow:0 0 .25cqw #000e;
+}
+.pc-jewel .pc-liner::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  box-shadow:inset .13cqw .17cqw .08cqw #fff4,inset -.08cqw -.15cqw .08cqw #0004;
+}
+.pc-jewel .pc-hinge {
+  left:.45%;
+  top:.32%;
+  width:8.7%;
+  height:99.36%;
+  background:
+    linear-gradient(96deg,#ffffff15,transparent 40%,#0004),
+    linear-gradient(90deg,#121210 3%,transparent 9%,transparent 86%,#090909 94%,#a7a59d 96%,#111 98%),
+    repeating-linear-gradient(90deg,#0d0e0e 0,#111212 .17cqw,#474748 .24cqw,#21221f .4cqw);
+  border-radius:.36cqw;
+  box-shadow:inset 0 .3cqw .3cqw #10100ec9,inset 0 -.28cqw .25cqw #10100ee6,
+    .08cqw 0 .15cqw #bdbca78c,.32cqw 0 .22cqw #000c;
+}
+.pc-jewel .pc-hinge::before,.pc-jewel .pc-hinge::after {
+  content:"";
+  position:absolute;
+  width:52%;
+  left:16%;
+  height:1.75%;
+  border-radius:.22cqw;
+  box-shadow:inset 0 .12cqw .1cqw #ccc7, inset .1cqw -.15cqw .12cqw #000;
+  background:linear-gradient(#666965,#262925 35%,#050606 40%,#484944);
+}
+.pc-jewel .pc-hinge::before {top:.12%}
+.pc-jewel .pc-hinge::after {bottom:.12%;transform:rotate(180deg)}
+.pc-jewel .pc-thumb {
+  right:.35%;
+  width:5.25%;
+  top:37%;
+  height:26%;
+  border-radius:100% 0 0 100% / 50%;
+  background:linear-gradient(90deg,#080906,#2d2e2a 36%,#2d2e2a 75%,#191a18 97%,#ecf5e666);
+  box-shadow:inset .24cqw .18cqw .23cqw #080908de, -.15cqw .14cqw .12cqw #c8d6cf6b;
+}
+.pc-jewel .pc-stop {
+  width:7.6%;
+  height:4.85%;
+  background:linear-gradient(#393b36b3 14%,#f9ffff96 29%,#27282142 37%,#ffffff23 85%,#08090252);
+  border-radius:.4cqw .4cqw 1.65cqw 1.65cqw;
+  box-shadow:inset 0 -.18cqw .12cqw #faffffa8,inset .17cqw 0 .12cqw #f4ffff80,
+    inset -.15cqw 0 .09cqw #0008,0 .17cqw .17cqw #080c0659;
+}
+.pc-jewel .pc-stop.pc-top {top:.29%}
+.pc-jewel .pc-stop.pc-bottom {bottom:.29%;transform:rotate(180deg)}
+.pc-jewel .pc-slot {
+  width:27%;
+  height:2%;
+  left:36.5%;
+  background:linear-gradient(90deg,#0b0c0ad4,#0006 38%,#e0e7e22e);
+  border-radius:.28cqw;
+  box-shadow:inset 0 .13cqw .1cqw #ebeae8ad, .1cqw .1cqw .1cqw #000d;
+}
+.pc-jewel .pc-slot.pc-top {top:.32%}
+.pc-jewel .pc-slot.pc-bottom {bottom:.32%;transform:rotate(180deg)}
+.pc-jewel .pc-glass {
+  inset:0;
+  border-radius:inherit;
+  background:
+    linear-gradient(165deg,#ecfffd13,transparent 39%,#fff8df03 75%,#e3f6ff08),
+    linear-gradient(45deg,transparent 78%,#a8c8dd0d 96%);
+  box-shadow:
+    inset .1cqw .1cqw .08cqw #fff9,
+    inset -.13cqw -.13cqw .07cqw #0d0e0bde,
+    inset .27cqw .33cqw .12cqw #dadcdc94,
+    inset -.42cqw -.33cqw .15cqw #e4f0e2c9,
+    inset .62cqw .51cqw .18cqw #171912cc,
+    inset -.58cqw -.48cqw .08cqw #292926cc,
+    inset .78cqw .69cqw .11cqw #fcfff29c,
+    inset -.76cqw -.61cqw .16cqw #edf5f687,
+    inset 0 0 1.4cqw #000b;
+}
+.pc-jewel .pc-left,.pc-jewel .pc-right {
+  background:linear-gradient(90deg,#110f0d 0%,#181914 63%,#b1b9a9 67%,#0f0f0f 69%,#393b36 87%,#191918 89%);
+}
+.pc-jewel .pc-right {background:linear-gradient(90deg,#232522,#070706 30%,#cbcbc5 32%,#262620 35%)}
+.pc-jewel .pc-edge-paper {left:8%;top:2%;width:62.5%;height:96%}
+.pc-jewel .pc-right .pc-edge-paper {left:auto;right:8%;transform:rotate(180deg)}
+.pc-jewel .pc-face.pc-top,.pc-jewel .pc-face.pc-bottom {
+  background:
+    linear-gradient(90deg,#08090744,#f1f0df2f 6%,transparent 10%,transparent 78%,#fcffed26 90%,transparent),
+    linear-gradient(#1b1b17,#9d9f99 5%,#151512 9%,#333431 12%,#151513 50%,#efeee59c 58%,
+      #181913 60%,#c2cac6 64%,#6a6b60 66%,#16170f 73%,#434440 89%,#b9bdbb 94%,#0c0c0a);
+}
+.pc-jewel .pc-face.pc-bottom {background-color:#0d0e0c;box-shadow:inset 0 0 5cqw #0009}
+
+/* A scored board, its lamination, the inner paper and open right edge.
+   Two pockets are visible on the edge of a gatefold. */
+.pc-jacket .pc-front,.pc-jacket .pc-back {border-radius:.23cqw}
+.pc-jacket .pc-cardgrain {
+  inset:0;
+  background-image:var(--pc-paper);
+  background-repeat:repeat;
+  opacity:.065;
+  mix-blend-mode:overlay;
+}
+.pc-jacket .pc-crease {
+  inset:0;
+  background:
+    linear-gradient(90deg,#11080466,transparent .28%,#fff5ce2b .58%,transparent 1.18%,#11090522 1.32%,transparent 1.57%,transparent 98.9%,#21120624 99.9%),
+    radial-gradient(closest-side at 50% 50%,transparent 89%,#fff6dd0e 92%,#2114000c 94%,transparent 97%);
+  box-shadow:inset .11cqw .14cqw .12cqw #fff4,inset -.1cqw -.16cqw .07cqw #24140980;
+}
+.pc-jacket .pc-back .pc-crease { transform:scaleX(-1) }
+.pc-jacket .pc-sheen {
+  background:linear-gradient(121deg,transparent 8%,#feeec41c 29%,#fff3da09 48%,transparent 67%);
+}
+.pc-jacket .pc-edge-paper {inset:0}
+.pc-jacket .pc-left::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,#1109007a,#fff8e21c 16%,transparent 45%,#fff6db22 84%,#0006);
+}
+.pc-jacket .pc-right {
+  background:linear-gradient(90deg,#261708 0%,#ddceac 10%,#b8a78d 21%,#40382a 26%,#ede9de 33%,#171715 44%,
+    #0b0b09 64%,#bfc1b6 72%,#151310 79%,#a0845e 89%,#e2dac9 94%,#16120c);
+}
+.pc-jacket.pc-gatefold .pc-right {background-size:50% 100%}
+.pc-jacket .pc-face.pc-top,.pc-jacket .pc-face.pc-bottom {
+  background-image:linear-gradient(#fff5e037,#12070633 74%,#0005);
+}
+.pc-jacket.pc-gatefold .pc-face.pc-top,.pc-jacket.pc-gatefold .pc-face.pc-bottom {
+  background-image:linear-gradient(#fff4d84a,#0002 33%,#130905a6 45%,#120802 51%,#230c048e 55%,#fff5df2e 72%,#130b066b);
+}
+
+/* The print and its protective surface have different levels. Keep the
+   optical reflection on the outer plane for slight parallax at an angle. */
+.pc-case .pc-face.pc-coat {
+  background:none;
+  box-shadow:none;
+  overflow:hidden;
+}
+.pc-case .pc-coat.pc-front {transform:translateZ(calc(var(--pc-depth)/2 + .05cqw))}
+.pc-case .pc-coat.pc-back {transform:rotateY(180deg) translateZ(calc(var(--pc-depth)/2 + .05cqw))}
+.pc-jewel .pc-coat.pc-front {transform:translateZ(calc(var(--pc-depth)/2 + .28cqw))}
+.pc-jewel .pc-coat.pc-back {transform:rotateY(180deg) translateZ(calc(var(--pc-depth)/2 + .25cqw))}
+.pc-case .pc-window {
+  width:82%;
+  height:143%;
+  left:-55%;
+  top:-32%;
+  transform-origin:30% 50%;
+  background:
+    linear-gradient(90deg,transparent 1%,#f0fcff0e 6%,transparent 7%,#fcffff48 50%,transparent 52%,transparent 58%,#ebfaff2e 59%,#f8fffb24 95%,transparent 96%),
+    linear-gradient(180deg,#f3fafb17 4%,transparent 48%,#ffcca708 63%,transparent 95%);
+  mask-image:linear-gradient(180deg,transparent,#0007 8%,#000 29%,#000 42%,transparent 43%,transparent 46%,#000b 47%,#0002 70%,transparent 85%);
+  filter:blur(.28cqw);
+}
+.pc-jacket .pc-window {filter:blur(1.35cqw);mask-image:linear-gradient(to bottom,#0008,#0004 61%,transparent 90%)}
+.pc-case .pc-patina {inset:0;width:100%;height:100%;display:block}
+.pc-case .pc-prism {display:block;opacity:.72}
+.pc-case .pc-prism:is(.pc-r-top,.pc-r-bottom){width:100%;height:1.55%;left:0;filter:brightness(.76) contrast(1.08)}
+.pc-case .pc-prism:is(.pc-r-left,.pc-r-right){width:1.3%;height:100%;top:0;filter:brightness(1.15)}
+.pc-case .pc-prism.pc-r-top {top:-1.55%}
+.pc-case .pc-prism.pc-r-bottom {bottom:-1.55%}
+.pc-case .pc-prism.pc-r-left {left:-1.3%}
+.pc-case .pc-prism.pc-r-right {right:-1.3%}
+.pc-jewel .pc-arm {
+  left:.46%;
+  width:11%;
+  height:3.26%;
+  border-radius:.8cqw .22cqw .21cqw .9cqw;
+  background:linear-gradient(180deg,#fffedfcc 1%,#83857d91 16%,#30342c7a 25%,#8d948e5e 51%,#e0efe8a1 70%,#2d302754 94%);
+  box-shadow:inset 0 .11cqw .06cqw #fff9,inset -.08cqw -.15cqw .1cqw #0f1414d9,.1cqw .11cqw .1cqw #0009;
+}
+.pc-jewel .pc-arm.pc-top{top:.45%}
+.pc-jewel .pc-arm.pc-bottom{bottom:.45%;transform:scaleY(-1)}
+.pc-jewel .pc-pin {
+  top:4%;left:10%;width:2.55cqw;height:2.55cqw;border-radius:50%;
+  background:radial-gradient(circle at 42% 42%,#c2cac1,#111618 32%,#0a0a0b 44%,#bcbbb0 54%,#444 59%,#131714 68%,#ded6cf 77%);
+  box-shadow:inset .06cqw .1cqw .11cqw #fafffcda,.15cqw .13cqw .08cqw #080806;
+}
+.pc-jewel .pc-clasp {
+  width:2.45%;height:6.25%;right:.25%;border-radius:.32cqw;
+  background:
+    repeating-linear-gradient(0deg,#fff3 0%,transparent .2cqw,#100d0b77 .4cqw),
+    linear-gradient(90deg,#d9e8e474,#2a302c,#898a7988,#cdcec0ba,#1c1c19);
+  box-shadow:inset .15cqw .1cqw .1cqw #b6beba, -.11cqw -.1cqw .09cqw #060807bf;
+}
+.pc-jewel .pc-clasp.pc-top {top:12%}
+.pc-jewel .pc-clasp.pc-bottom {bottom:12%}
+.pc-jewel .pc-hinge {
+  background:
+    linear-gradient(146deg,#fff7de21,transparent 42%,#0004 68%,transparent),
+    linear-gradient(90deg,#131411 3%,transparent 8%,transparent 87%,#060805 92%,#a7a59d 96%,#111 98%),
+    repeating-linear-gradient(90deg,#0b0c0a,#131312 .17cqw,#70716b .22cqw,#383831 .27cqw,#0d0e0b .46cqw,#030404 .51cqw);
+}
+.pc-jewel .pc-stop {
+  height:4.45%;
+  width:7.25%;
+  border-radius:.18cqw .18cqw 2.5cqw 2.5cqw / .2cqw .2cqw 1.5cqw 1.5cqw;
+  background:linear-gradient(180deg,#25272392,#b1b8abc4 18%,#f3ffffc2 24%,#1315104d 35%,transparent 48%,#e8ffff23 78%,#392d1e54),
+    linear-gradient(116deg,#f5fff8b8,transparent 25%,#fff5 36%,transparent 41%,#0b070654 85%,#fff6);
+}
+.pc-jewel .pc-stop::after {
+  content:"";
+  position:absolute;inset:35% 12% 9%;border-radius:0 0 1.35cqw 1.35cqw;
+  border:.12cqw solid #eef8f59e;
+  border-top:0;
+  box-shadow:inset .04cqw -.2cqw .12cqw #201d16a1;
+}
+.pc-jewel .pc-glass::before {
+  content:"";position:absolute;inset:.37cqw;
+  border-radius:.33cqw;
+  background:
+    linear-gradient(128deg,#fdffff61,transparent 3.5%,transparent 96%,#d1d5be47),
+    linear-gradient(90deg,#1012106c,transparent 1.6%,transparent 96%,#cbe5e70d 99%,#fcffff75);
+  box-shadow:inset -.14cqw .14cqw .04cqw #f4ffff5e;
+}
+.pc-jewel .pc-front .pc-glass::after {
+  content:"";position:absolute;top:.61%;bottom:.61%;left:9.35%;width:.78%;
+  background:linear-gradient(90deg,#d7e9edcf,#191915ca 29%,#ffffff46 72%,#0f120cb6 95%);
+  box-shadow:.12cqw 0 .1cqw #e3ebe55e;
+}
+.pc-jacket .pc-crease::before {
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(89deg,transparent 92%,#221a150e 96%,transparent 99.3%,#fff6d141 99.72%,#100c0966),
+    linear-gradient(180deg,#130e0b84,transparent .3%,#fffbe834 .57%,transparent .84%,transparent 98.7%,#2118081e 99.55%,#fffbe548 99.8%,#160c08a3),
+    radial-gradient(ellipse 52% 47% at 50% 50%,transparent 94%,#f9ece015 96%,#13090517 97%,transparent 99%);
+}
+.pc-gatefold .pc-crease::after {
+  content:"";position:absolute;left:1.72%;width:1.24%;height:100%;
+  background:linear-gradient(90deg,#27100312,#180a0451 32%,#faf6d53d 57%,transparent);
+}
+
+/* The pressing sits between the two jacket panels at local Z=0. The groove
+   flare rotates with the incident light, independently of the printed label. */
+.pc-jacket .pc-disc {
+  inset:1.75%;
+  border-radius:50%;
+  background:none;
+  overflow:hidden;
+  box-shadow:.15cqw .33cqw .08cqw #070605,.17cqw .41cqw .07cqw #b1aa9c85,.8cqw 1.15cqw 1.2cqw #0b08065e;
+}
+.pc-jacket .pc-disc canvas {
+  display:block;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+}
+.pc-jacket .pc-disc-light {
+  inset:0;
+  border-radius:50%;
+  background:
+    conic-gradient(from 6deg,
+      transparent 2deg,#ffdab608 20deg,#ffe6bc26 26deg,#fff2d853 33deg,#fff5de22 40deg,
+      #d3b79819 46deg,transparent 58deg,transparent 79deg,
+      #cd434935 88deg,#ecb5592a 90deg,#add26b2b 92deg,#63cacf2b 94deg,#897dca33 96deg,
+      transparent 99deg,transparent 109deg,#dde3fc15 117deg,#dbe4ff69 131deg,
+      #c3d6fd38 138deg,#d1dbff14 150deg,transparent 170deg,
+      #ffd5ae16 204deg,#fff7e447 214deg,#d1b69519 221deg,transparent 239deg,transparent 262deg,
+      #c159511a 268deg,#f5d2762b 271deg,#74e2c22a 274deg,#9c8cff29 277deg,
+      transparent 280deg,transparent 294deg,#eff4ff18 301deg,#dae9ff6b 312deg,
+      #96b5ef13 327deg,transparent 346deg),
+    repeating-radial-gradient(circle closest-side,transparent 0%,#bdc9db1c .19%,transparent .38%,transparent .62%);
+  mask-image:radial-gradient(circle closest-side,transparent 32.8%,#000 33.25%,#000c 41%,#000 42%,#000c 90%,#000 97%,#0003 100%);
+}
+.pc-jacket .pc-disc-contact {
+  left:calc(50% + 50cqw);top:0;width:13%;height:100%;
+  background:linear-gradient(90deg,#030200b8,transparent 87%);
+}
+.pc-has-record::after {
+  content:"";
+  position:absolute;
+  inset:0 -26%;
+  pointer-events:auto;
+}
+
+.pc-case .pc-compact {
+  width: min(85cqw, calc(var(--pc-height) * .96));
+  aspect-ratio: 1;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  overflow: hidden;
+  border: .22cqw solid #bbb8ae;
+  background: #d7d4ca;
+  mask-image: radial-gradient(circle closest-side,transparent 12%,#000 12.7%);
+}
+.pc-compact canvas,.pc-compact .pc-compact-light {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.pc-compact .pc-compact-light {
+  background: conic-gradient(from 25deg,transparent 11deg,#ffc4a124 43deg,#edfffb56 54deg,#80c4ff24 65deg,transparent 82deg 199deg,#ffce9c29 226deg,#cdffff45 237deg,transparent 260deg);
+  box-shadow: inset 0 0 .4cqw .15cqw #fff9,inset 0 0 1cqw .45cqw #302a2855;
+  mix-blend-mode: screen;
+}
+.pc-compact .pc-hub {
+  inset: 37%;
+  border: .18cqw solid #635e5980;
+  border-radius: 50%;
+  box-shadow: inset 0 0 .55cqw #fff8,0 0 .35cqw #27262168;
+}

@@ -1,0 +1,92 @@
+import {byId,slots} from './bay-layout.js';
+import {BAYS} from './bay-anchors.js';
+
+// Every update handed to either renderer describes one coherent snapshot.
+// A live collection with zero rows never falls back to the studio fixture.
+export function createBaySession(setBay,collection=null){
+  let mode='room',selectedId=null,deskId=null,zoom=null,bay=0,heldId=null,walkInspect=false;
+  const physical=id=>id&&collection?.lookup.has(id)&&!collection.lookup.get(id).overflow;
+  const snapshot=()=>({mode,selectedId,deskId,zoom,...(heldId?{heldId}:{}),...(walkInspect?{walkInspect}:{}),...(collection?{bay}:{})});
+  function send(){
+    setBay({enabled:true,selectedId,deskId,zoom,...(heldId?{heldId}:{}),focus:walkInspect?'walk':mode==='room'?false:mode==='desk'?'desk':true,
+      ...(collection?{collection,bay}:{})});
+    return snapshot();
+  }
+  function focusOn(part){
+    if(zoom&&(part.front||zoom!==part.item.format||bay!==(part.bay??0)))zoom=null;
+    bay=part.bay??0;
+  }
+  send();
+  return {
+    snapshot,
+    enter(index){
+      walkInspect=false;selectedId=deskId;
+      mode=deskId?'desk':'browse';
+      if(collection&&!deskId&&Number.isInteger(index)&&BAYS[index]){bay=index;zoom=null}
+      return send();
+    },
+    replace(next){
+      if(!collection||!next)throw Error('Missing public collection');
+      collection=next;
+      if(!physical(heldId))heldId=null;
+      if(!physical(deskId))deskId=null;
+      if(!physical(selectedId))selectedId=null;
+      const previous=selectedId||deskId;
+      if(previous)focusOn(collection.lookup.get(previous));
+      else {
+        walkInspect=false;
+        if(mode!=='room')mode='browse';
+        if(!collection.placed.some(s=>s.bay===bay)){bay=0;zoom=null}
+      }
+      return send();
+    },
+    switchBay(index){
+      if(collection&&mode==='browse'&&Number.isInteger(index)&&BAYS[index]){
+        bay=index;zoom=null;
+      }
+      return send();
+    },
+    room(){walkInspect=false;if(mode!=='desk')selectedId=null;mode='room';zoom=null;return send()},
+    zoom(value){
+      if(mode==='browse'&&['cd','vinyl',null].includes(value))zoom=value;
+      return send();
+    },
+    // One visitor can move one physical copy. The collection itself never changes.
+    handle(action,id){
+      if(mode!=='room'||!physical(id))return snapshot();
+      if(action==='take'&&!heldId&&(!deskId||deskId===id)){
+        heldId=id;deskId=null;focusOn(collection.lookup.get(id));
+      }else if(action==='drop'&&heldId===id){
+        deskId=id;heldId=null;
+      }else if(action==='return'&&(heldId===id||deskId===id)){
+        heldId=deskId=null;
+      }else return snapshot();
+      selectedId=null;
+      return send();
+    },
+    inspect(id,walking=false){
+      const part=(collection?.lookup??byId).get(id);
+      if(!part)throw Error('Unknown shelf copy');
+      if(walking&&id!==heldId&&id!==deskId)return snapshot();
+      walkInspect=walking;
+      if(!walking)deskId=null;
+      selectedId=id;mode='inspect';focusOn(part);
+      return send();
+    },
+    place(){
+      if(mode!=='inspect'||heldId||walkInspect)return snapshot();
+      deskId=selectedId;mode='desk';return send();
+    },
+    putBack(){walkInspect=false;selectedId=deskId=null;mode='browse';return send()}
+  };
+}
+const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+export function searchBay(text='',format='all',source=slots){
+  const terms=normal(text).trim().split(/\s+/);
+  return source.filter(({item:i,bay,overflow})=>{
+    if(format!=='all'&&i.format!==format)return false;
+    const field=normal([i.artist,i.title,i.catalog,i.year,i.id,i.publicId,i.obi?'obi':'',i.gatefold?'gatefold':'',
+      overflow?'index only overflow':bay===undefined?'':'bay '+(bay+1)].join(' '));
+    return terms.every(t=>field.includes(t));
+  });
+}
