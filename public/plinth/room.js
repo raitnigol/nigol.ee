@@ -17,6 +17,9 @@ async function start() {
 		records: "/records",
 		booklet(item, anchor) {
 			const book = activeBook = source.booklet(item, anchor);
+			// A late booklet response must never move Open case under the pointer.
+			const launch = anchor.previousElementSibling;
+			if (launch?.classList.contains("pr-launch")) anchor.after(launch);
 			return () => { book(); if (book === activeBook) activeBook = null; };
 		},
 		copy: target,

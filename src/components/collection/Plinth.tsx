@@ -28,7 +28,7 @@ const shell = `<!doctype html>
     <button id="orbit" aria-pressed="false">Orbit</button>
   </div>
 </main>
-<script type="module" src="/plinth/room.js?v=${build.commit.slice(0,16)}"></script>
+<script type="module" src="/plinth/room.js?v=${build.commit.slice(0,16)}-2"></script>
 </body></html>`;
 
 type Target = Pick<ShelfRecord, "copyId" | "title" | "artist" | "format">;
