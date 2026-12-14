@@ -4,6 +4,7 @@ import Lightbox, {
 	type LightboxExternalProps
 } from "yet-another-react-lightbox";
 import Download from "yet-another-react-lightbox/plugins/download";
+import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 
@@ -15,7 +16,7 @@ export default function DigitalArtLightbox(
 	return (
 		<Lightbox
 			{...props}
-			plugins={[Zoom, Download]}
+			plugins={[Zoom, Fullscreen, Download]}
 			controller={{ aria: true, closeOnBackdropClick: true }}
 			carousel={{ finite: true, preload: 1, imageFit: "contain" }}
 			zoom={{ maxZoomPixelRatio: 1 }}

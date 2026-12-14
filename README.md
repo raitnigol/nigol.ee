@@ -14,9 +14,9 @@ The public site reads the published collection at `/physical-media`. The managem
 
 ## Digital art
 
-The gallery at `/digital-art` uses React Photo Album's server component and a dynamically loaded Yet Another React Lightbox with Zoom and Download. Next.js Image serves responsive previews at quality 90. The lightbox and original download use the unchanged source file, preserving all uploaded pixels.
+The viewer at `/digital-art` uses the fingerprinted original for the main image, close-ups, pixel sampling and downloads. It loads the zoom and fullscreen lightbox on demand. When there are multiple works, React Photo Album adds a thumbnail index.
 
-Add original image files to `src/assets/art/`, import them in `src/data/digitalArt.ts`, and add entries in display order with descriptive alt text. Static imports provide dimensions and blur placeholders automatically; titles and years are optional. Next.js fingerprints the files for immutable caching, so replacing an image generates a new URL. Preview compression does not modify the source file.
+Add files to `src/assets/art/` and list them in display order in `src/data/digitalArt.ts`. Supply the static image import, original file name and descriptive alt text. The build reads the file size and image dimensions. Titles, years, detail views and hex palettes are optional. For close-ups, specify a top-left position and size as fractions of the original dimensions. Keep file stems and detail IDs stable for shared links like `/digital-art#pink-blossoms-butterflies/recovery`.
 
 ## Vercel environments
 
