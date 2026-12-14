@@ -15,6 +15,7 @@ async function start() {
 	let pending = target;
 	const dispose = mountDisplay({
 		records: "/records",
+		booklet: source.booklet,
 		copy: target,
 		connect(render) {
 			return source.connect(state => {
@@ -169,7 +170,7 @@ function bindCases() {
 			item.classList.remove("j-returning");
 		}, { capture: true, signal });
 		window.addEventListener("keydown", event => {
-			if (!opened()) return;
+			if (!opened() || $(".pr-reader[open]")) return;
 			if (event.key === "Escape") {
 				event.preventDefault();
 				event.stopImmediatePropagation();

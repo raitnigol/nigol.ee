@@ -1,0 +1,210 @@
+import {BAY} from './bay-anchors.js';
+import {shelfRig,deskRig,cabinetIntersect} from './bay-layout.js';
+import {createBayMesh} from './bay-mesh.js';
+
+// This camera temporarily supersedes the renderer rig. Never mutate the
+// user's original camera, orbit flag, playback state or stored bookmarks.
+export function bayRig(state,width,height) {
+  return state?.focus==='desk' ? deskRig(width,height,state.deskId,state.collection?.lookup)
+    :state?.focus ? shelfRig(width,height,state.zoom,state.bay,state.collection?.placed) :null;
+}
+
+export function bayVisible(state,rig,decor) {
+  return !!state?.enabled && rig.perspective && (
+    (state.focus!==true && state.deskId) ||
+    (state.focus!=='desk' && !decor.hidden.includes('wall unit'))
+  );
+}
+
+// The unobstructed ray has to reach the front of the cabinet. Test slightly
+// in front of the veneer to avoid counting the brass shelf lip as a blocker.
+export function cabinetHit(state,rig,decor,canvas,event,blocked) {
+  if(!state?.enabled||state.focus||!rig?.perspective||decor.hidden.includes('wall unit'))return null;
+  const rect=canvas.getBoundingClientRect();
+  const u=(event.clientX-rect.left)/rect.width,v=(event.clientY-rect.top)/rect.height;
+  const hit=cabinetIntersect(rig,u*rig.width,v*rig.height);
+  if(!hit||(!state.collection&&hit.bay>0))return null;
+  if(!blocked)return hit;
+  const ray=rig.front.map((n,k)=>-n+((u*2-1)*rig.w*rig.right[k]+(1-v*2)*rig.h*rig.up[k])/rig.distance);
+  const reach=(BAY.frontX+.15-rig.eye[0])/ray[0];
+  if(!Number.isFinite(reach)||reach<=rig.near)return false;
+  const from=rig.eye.map((n,k)=>n+ray[k]*rig.near), to=rig.eye.map((n,k)=>n+ray[k]*reach);
+  return blocked(from,to,u,v,reach)?null:hit;
+}
+
+// Each package has an immutable interval in the mesh. Collect adjacent visible
+// intervals into a single draw. Removing a copy leaves its exact slot empty.
+export function baySpans(ranges,state,hidden,emit) {
+  let start=0,end=0;
+  const desk=state.deskId?'desk:'+state.deskId:null;
+  for(const r of ranges){
+    if(r.id.startsWith('desk:') ? (state.focus===true||r.id!==desk)
+      : (hidden||state.focus==='desk'||(r.id&&(r.id===state.selectedId||r.id===state.deskId))))continue;
+    if(r.start!==end){
+      if(end>start)emit(start,end-start);
+      start=r.start;
+    }
+    end=r.start+r.count;
+  }
+  if(end>start)emit(start,end-start);
+}
+// The three bays and their prints form one immutable batch per revision.
+// A placed copy uses a separate, short-lived desk texture. Ordinary selection,
+// camera changes and returning a copy never regenerate the cabinet.
+export function createBayCache(build){
+  let shelf=null,display=null,edition=null,displayId=null;
+  function update(state){
+    const collection=state?.enabled?state.collection:undefined;
+    const next=collection?.revision??collection;
+    const changed=next!==edition;
+    if(changed||!state?.enabled){
+      shelf?.destroy?.();shelf=null;edition=next;
+    }
+    const deskId=collection?state.deskId:null;
+    if(changed||deskId!==displayId){
+      display?.destroy?.();display=null;displayId=deskId;
+    }
+    return changed;
+  }
+  return {
+    update,
+    draw(rig,state,hidden,...args){
+      if(!state.collection||(!hidden&&state.focus!=='desk')){
+        shelf??=build(state.collection);
+        shelf.draw(rig,state,hidden,...args);
+      }
+      if(displayId&&state.focus!==true){
+        display??=build(state.collection,displayId);
+        display.draw(rig,state,hidden,...args);
+      }
+    },
+    destroy(){update(null)}
+  };
+}
+
+function tint(night,sun) {
+  return night?[.85,.68,.52]:sun?[1,.99,.96]:[1,1,1];
+}
+
+const vertex=`#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec3 color;
+out vec2 texcoord;
+out vec3 lit;
+uniform mat4 camera;
+uniform vec3 tint;
+void main(){
+  texcoord=uv;
+  lit=color*tint;
+  gl_Position=camera*vec4(position,1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+uniform sampler2D atlas;
+in vec2 texcoord;
+in vec3 lit;
+out vec4 outColor;
+void main(){outColor=vec4(texture(atlas,texcoord).rgb*lit,1.);}`;
+
+// Preserve normalized UVs on devices with a smaller texture limit. Resize
+// only at upload time so the inspector and software renderer keep full detail.
+export function fitBayAtlas(source,limit){
+  if(source.width<=limit && source.height<=limit)return source;
+  const canvas=source.ownerDocument.createElement('canvas');
+  canvas.width=Math.min(source.width,limit);
+  canvas.height=Math.min(source.height,limit);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  return canvas;
+}
+
+export function gpuBay(gl,linkedProgram,collection,deskId){
+  const {program,uniforms}=linkedProgram(gl,vertex,fragment);
+  const mesh=createBayMesh(collection,deskId),{ranges}=mesh;
+  const vao=gl.createVertexArray(),vb=gl.createBuffer(),tex=gl.createTexture();
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+  for(const [index,n,byteOffset] of [[0,3,0],[1,2,12],[2,3,20]]){
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index,n,gl.FLOAT,false,32,byteOffset);
+  }
+  gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);
+  const flipped=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  const image=fitBayAtlas(mesh.atlas,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  if(image!==mesh.atlas)image.width=image.height=1;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flipped);
+  mesh.destroy?.();
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return {
+    draw(rig,state,hidden,night,sun){
+      gl.useProgram(program);gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.uniform1i(uniforms.atlas,4);
+      gl.uniformMatrix4fv(uniforms.camera,false,rig.matrix);
+      gl.uniform3fv(uniforms.tint,tint(night,sun));
+      baySpans(ranges,state,hidden,(start,count)=>gl.drawArrays(gl.TRIANGLES,start,count));
+      gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
+    },
+    destroy(){
+      gl.deleteTexture(tex);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteProgram(program);
+    }
+  };
+}
+
+// Read the atlas once. Build a short mip chain, retaining the gutters around
+// narrow spines in distant views. All UVs in the source use a top-left origin.
+function mipLevels(atlas){
+  const w=atlas.width,h=atlas.height;
+  const pixels=atlas.getContext('2d').getImageData(0,0,w,h);
+  const levels=[{data:new Uint32Array(pixels.data.buffer),w,h}];
+  const tmp=document.createElement('canvas');
+  tmp.width=Math.max(1,w>>1);tmp.height=Math.max(1,h>>1);
+  const g=tmp.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';
+  for(let i=1;i<=5 && (w>>i)>0 && (h>>i)>0;i++){
+    const width=w>>i,height=h>>i;
+    g.drawImage(atlas,0,0,width,height);
+    levels.push({data:new Uint32Array(g.getImageData(0,0,width,height).data.buffer),w:width,h:height});
+  }
+  tmp.width=tmp.height=1;
+  return levels;
+}
+
+export function cpuBay(collection,deskId){
+  const mesh=createBayMesh(collection,deskId),{vertices:v,ranges}=mesh;
+  const material={levels:mipLevels(mesh.atlas)};
+  mesh.destroy?.();
+  // Use three scratch slots above the existing near-plane clip vertices.
+  // Reuse the room's perspective-correct, depth-tested texture rasterizer.
+  function draw(rig,state,hidden,night,sun,offset,place,uv,colors,raster,clipNear){
+    const {front:f,right:r,up:u,eye,near}=rig;
+    const light=tint(night,sun);
+    baySpans(ranges,state,hidden,(start,count)=>{
+      for(let j=start*8,end=(start+count)*8;j<end;j+=24){
+        let inside=0;
+        for(let i=offset,k=j;i<offset+3;i++,k+=8){
+          const x=v[k]-eye[0],y=v[k+1]-eye[1],z=v[k+2]-eye[2];
+          const d=-f[0]*x-f[1]*y-f[2]*z;
+          if(d>=near)inside++;
+          place(i,r[0]*x+r[1]*y,u[0]*x+u[1]*y+u[2]*z,d);
+          uv[i*2]=v[k+3];uv[i*2+1]=1-v[k+4];
+          for(let c=0;c<3;c++)colors[i*3+c]=Math.min(255,Math.round(v[k+5+c]*light[c]*255));
+        }
+        if(inside===3)raster(offset,offset+1,offset+2,material,6);
+        else if(inside)clipNear(offset,offset+1,offset+2,material,6);
+      }
+    });
+  }
+  return {draw};
+}

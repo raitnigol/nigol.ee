@@ -144,3 +144,9 @@
 .j-lifted .j-disc::after { rotate: 116deg; }
 .j-returning .pc-body { transition-duration: .35s; }
 .j-equipped:not(.j-open) .j-disc { transition-duration: .27s; }
+/* The host's permanent exit remains accessible above the iframe. */
+.pr-reader .pr-top {padding-left:198px}
+@media (max-width:800px) { .pr-reader .pr-top {padding-left:58px} }
+@media (max-width:680px) and (orientation:portrait) {
+  .pr-reader .pr-tools { margin-left:-46px }
+}
