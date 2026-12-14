@@ -1,0 +1,521 @@
+import {centres,fixtureHit,initialFixtures} from './fixtures.js';
+import {BAY,FURNITURE,PARQUET} from './bay-anchors.js';
+import {mm,eyeHeight} from './dimensions.js';
+import {makeRig} from './victor-camera.js';
+import {cdPoint,cdStand} from './cd-motion.js';
+import {deskReach,followGrip} from './carry.js';
+import {cabinetIntersect,hitSlot,projectPoint} from './bay-layout.js';
+
+// The bedroom starts behind the last active bay. Figures are measured from
+// the outer faces, including the duvet drop, handles, and the chair's casters.
+const solids=[
+  [-16,-3.06,-38,-19.76], // bed
+  [-3.08,1.14,-38,-32.92], // bedside drawers
+  [16.98,23,-38,-27.42], // wardrobe
+  [16.12,23,-24.57,-9.32], // workstation
+  [9.13,16.12,-19.97,-13.93] // swivel chair
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const clearance=220*mm,velocity=1850*mm;
+const deskX=8.3*FURNITURE+clearance,deskY=4.36*FURNITURE+clearance;
+const [standLeft,standFront]=cdPoint([cdStand.left,cdStand.front,0]);
+const [standRight,standBack]=cdPoint([cdStand.right,cdStand.back,0]);
+export const entrance=Object.freeze({x:-4.4,y:-11.85,yaw:1.30,tilt:.47});
+
+// The camera stays at eye level. Sweep each axis independently to slide
+// along the sideboard without tunnelling through it on a slow frame.
+export function stepWalk(p,forward,strafe,seconds,hidden=[],doors=[]){
+  if(p.seated)return p;
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+  const distance=velocity*clamp(seconds,0,.1)/Math.max(1,Math.hypot(forward,strafe));
+  const n=Math.max(1,Math.ceil(distance/(40*mm)));
+  const dx=(strafe*c-forward*s)*distance/n,dy=(forward*c+strafe*s)*distance/n;
+  let {x,y}=p;
+  const sofa=!hidden.includes('sofa'),left=(hidden.includes('wall unit')?-15.7:-12.25)+clearance;
+  // Restoring hidden seating while standing in its footprint must leave a way out.
+  if(sofa&&x>15.3-clearance&&y>3.1-clearance){
+    if(x-15.3<y-3.1)x=15.3-clearance;
+    else y=3.1-clearance;
+  }
+  // The door edges extend into the aisle. Keep the way back out open
+  // if someone swings a door towards their current position.
+  const gate=v=>hidden.includes('wall unit')?left:Math.min(Math.abs(v)<deskY?-deskX:Infinity,
+    left+doors.reduce((n,angle,i)=>Math.abs(v-centres[i])<2.8+clearance?
+    Math.max(n,Math.sin(angle*1.48)*(i<3?2.77:2.51)):n,0));
+  const blocked=(u,v)=>u<gate(v)||
+    solids.some(([west,east,south,north])=>u>west-clearance&&u<east+clearance&&v>south-clearance&&v<north+clearance)||
+    sofa&&u>15.3-clearance&&v>3.1-clearance||
+    Math.abs(u)<deskX&&Math.abs(v)<deskY||
+    u>standLeft-clearance&&u<standRight+clearance&&v>standFront-clearance&&v<standBack+clearance;
+  for(let i=0;i<n;i++){
+    const u=clamp(x+dx,gate(y),22.6-clearance);
+    if(!blocked(u,y))x=u;
+    const v=clamp(y+dy,-37.25+clearance,15.07-clearance);
+    if(!blocked(x,v))y=v;
+  }
+  return {...p,x,y};
+}
+
+// Same footprints as the body sweep, with heights so a sleeve can pass
+// above low furniture. The CD deck, horn and hanging lamps stand proud.
+const obstacles=[
+  ...solids.map((box,i)=>[...box,PARQUET,[-3.4,-1.7,9.5,2.85,2.1][i]]),
+  [20.6,23,-23.5,-9.6,6.8,11.8], // office shelves
+  [22.03,23,-4.75,-.45,3.55,7.9], // wall clock
+  [clearance-deskX,deskX-clearance,clearance-deskY,deskY-clearance,PARQUET,-1.85],
+  [standLeft,standRight,standFront,standBack,PARQUET,-.98],
+  [-2,2.62,-1.6,1.86,-1.92,.32],
+  [-1.4,1.55,-.1,2.6,.05,2.83], // Victrola bell
+  [-6.1,-2.7,-1.43,.88,-1.92,1.1], // jacket rack
+  [-6.05,-4.55,-3.12,-1.9,-1.92,-.31], // alarm clock
+  [3.27,5.95,.28,2.98,-1.92,2.5], // reading lamp
+  [-5.62,-2.38,-5.62,-2.38,8.8,14],
+  [-6.8,-3.2,3.2,6.8,10.87,14]
+];
+const shell=[-15.7,22.6,-37.25,15.07,PARQUET,13.8];
+const sofa=[15.3,23,3.1,14.55,PARQUET,-2.02];
+const cabinet=[-16,-12.25,-18.55,-.66,PARQUET,9.55];
+const radio=[-16,-12,-.66,15.8,PARQUET,2.1];
+function gripLimit(eye,ray,radius,{hidden=[],doors=[]}){
+  // Separate the moving box from the closest face, edge or corner of each
+  // obstacle. The separating plane turns continuously around each corner,
+  // avoiding a sudden full extension when grazing a cabinet.
+  const pad=8*mm;
+  const r=[radius([1,0,0])+pad,radius([0,1,0])+pad,radius([0,0,1])+pad];
+  let limit=1;
+  function constrain(distance,travel){
+    // Round the tangent where the arm first comes alongside a surface.
+    const band=145*mm;
+    if(travel<=-band)return;
+    const advance=travel<band?(travel+band)**2/(4*band):travel;
+    limit=Math.min(limit,distance/advance);
+  }
+  for(let i=0;i<3;i++){
+    constrain(eye[i]-shell[2*i]-r[i],-ray[i]);
+    constrain(shell[2*i+1]-r[i]-eye[i],ray[i]);
+  }
+  function avoid(box){
+    let sq=0,toward=0;
+    for(let i=0;i<3;i++){
+      const delta=clamp(eye[i],box[2*i]-r[i],box[2*i+1]+r[i])-eye[i];
+      sq+=delta*delta;toward+=ray[i]*delta;
+    }
+    const distance=Math.sqrt(sq);
+    if(distance>0)constrain(distance,toward/distance);
+  }
+  obstacles.forEach(avoid);
+  if(!hidden.includes('sofa'))avoid(sofa);
+  if(!hidden.includes('wall unit')){
+    avoid(cabinet);avoid(radio);
+    doors.forEach((angle,i)=>{
+      if(!angle)return;
+      const length=i<3?2.77:2.51;
+      avoid([-16,-12+Math.sin(angle*1.48)*length,centres[i]-2.88,centres[i]+2.88,PARQUET,-2.5]);
+    });
+  }
+  return clamp(limit,0,1);
+}
+
+export function walkRig(p,w,h){
+  if(!p)return null;
+  const eye=[p.x,p.y,PARQUET+(p.seated?1180*mm:eyeHeight)];
+  const rig=makeRig({eye,target:eye,distance:1,perspective:true,span:1.12,minWidth:.86,minTilt:-1.38},p.yaw,p.tilt,eye,w,h);
+  rig.motion=p.motion;rig.gripLimit=gripLimit;return rig;
+}
+
+// Only the nearby, visible shelf is in reach. Use the same slot ray and
+// published placement list as the full browser, including an empty collection.
+export function walkPick(rig,bay,hidden,x=rig.ox,y=rig.oy){
+  if(!bay?.enabled||bay.focus||hidden.includes('wall unit'))return null;
+  const hit=cabinetIntersect(rig,x,y);
+  if(!hit||(!bay.collection&&hit.bay!==0)||
+    Math.hypot(BAY.frontX-rig.eye[0],hit.y-rig.eye[1])>1250*mm)return null;
+  const reserved=bay.heldId||bay.deskId;
+  const at=x=>hitSlot(rig,x,y,reserved,bay.collection?.placed);
+  let part=at(x);
+  // A one millimetre spacer can sit under the entire centre sample. Snap
+  // only between two adjacent spines. Never bridge a missing copy or bookend.
+  if(!part&&!reserved&&bay.collection){
+    const dx=2.4*mm*rig.focal/hit.depth;
+    const left=at(x-dx),right=at(x+dx);
+    if(left&&right&&!left.front&&!right.front&&left.bay===right.bay&&left.item.format===right.item.format&&
+       right.rowIndex===left.rowIndex+1&&right.minX-left.maxX<=1.1){
+      part=at(x-dx*.5)||at(x+dx*.5)||left;
+    }
+  }
+  return {bay:hit.bay,id:part&&(part.bay??0)===hit.bay?part.item.id:null};
+}
+
+function rotate(p,yaw,tilt){
+  return {...p,yaw:(p.yaw+yaw)%(2*Math.PI),tilt:clamp(p.tilt+tilt,-1.34,1.42)};
+}
+// Camera yaw grows to the left, while screen Y and downward pitch grow together.
+export function lookBy(p,dx,dy,height){
+  const rate=2/Math.max(350,height);
+  return rotate(p,-dx*rate,dy*rate);
+}
+
+// Request capture only from a deliberate click or shortcut. Some embedded
+// browsers only allow ordinary movement inside the scene. Keep that usable.
+export function mouseLook(scene,signal,change){
+  const doc=scene.ownerDocument;
+  let mode='off';
+  const locked=()=>doc.pointerLockElement===scene;
+  function set(next){
+    if(mode===next)return;
+    mode=next;change(mode);
+  }
+  function release(){
+    set('off');
+    if(locked())doc.exitPointerLock();
+  }
+  function toggle(){
+    if(mode!=='off'){release();return}
+    set('free');
+    if(!scene.requestPointerLock)return;
+    const finish=()=>{
+      if(mode==='off'&&locked())doc.exitPointerLock();
+    };
+    try{
+      // Firefox also supports the older event-only API.
+      scene.requestPointerLock()?.then(finish,()=>{});
+    }catch{/* Movement remains available within the canvas. */}
+  }
+  doc.addEventListener('pointerlockchange',()=>{
+    if(locked()){
+      if(mode==='off')doc.exitPointerLock();
+      else set('locked');
+    }else if(mode==='locked')release();
+  },{signal});
+  signal.addEventListener('abort',release,{once:true});
+  return {toggle,release,get active(){return mode!=='off'}};
+}
+
+export const visits={
+  bedroom:{x:6.16,y:-8.12,yaw:Math.PI-.28,tilt:.235},
+  workspace:{x:5.72,y:-9.40,yaw:-2.06,tilt:.235},
+  sofa:{x:18.35,y:8.85,yaw:2.02,tilt:.09,seated:true},
+  cabinet:{x:-4.7,y:-9.6,yaw:Math.PI/2,tilt:.95},
+  radio:{x:-5.85,y:5.95,yaw:1.99,tilt:.62},
+  window:{x:-2.3,y:7.55,yaw:0,tilt:.14}
+};
+export function mountWalk(scene,{lp,sound,camera,open,handle,bay,hidden,begin,end,fixtures=()=>initialFixtures,use}){
+  const stage=scene.parentElement,anchor=stage.querySelector('#overhead');
+  if(!anchor)return;
+  const abort=new AbortController();
+  const on=(node,type,fn,capture=false)=>node.addEventListener(type,fn,{capture,signal:abort.signal});
+  const toggle=document.createElement('button'),hud=document.createElement('div');
+  toggle.type='button';toggle.textContent='Walk';toggle.setAttribute('aria-pressed','false');
+  toggle.title='Walk around the room';anchor.after(toggle);
+  hud.hidden=true;hud.className='walk-hud';
+  hud.innerHTML='<svg class="walk-mark" aria-hidden="true"><polygon/></svg>'+
+    '<div class="walk-copy glass" hidden><div aria-live="polite" aria-atomic="true"><small></small><strong></strong><span></span></div>'+
+    '<div class="walk-actions"><button type="button" aria-keyshortcuts="F">Pick up</button>'+
+    '<button type="button">Inspect</button><button type="button" aria-keyshortcuts="R">Return</button></div></div>'+
+    '<span class="walk-guide glass"><span>WASD to move · Drag to look</span>'+
+    '<button type="button" class="walk-look" aria-label="Mouse look" aria-keyshortcuts="M" title="Look around without dragging">Mouse look</button>'+
+    '<button type="button" class="walk-reach" aria-label="Browse shelf" aria-keyshortcuts="E" hidden>Browse shelf</button><button type="button" class="walk-use" aria-keyshortcuts="E" hidden></button></span>'+
+    '<span class="walk-pad">'+['W','A','S','D'].map((k,i)=>'<button type="button" class="glass" data-key="Key'+k+'" aria-label="Move '+['forward','left','back','right'][i]+'">'+['↑','←','↓','→'][i]+'</button>').join('')+'</span>';
+  stage.append(hud);
+  const reach=hud.querySelector('.walk-reach'),held=new Set();
+  const focus=hud.querySelector('.walk-look'),hint=hud.querySelector('.walk-guide span');
+  const action=hud.querySelector('.walk-use');
+  let prior=null,actionId=null;
+  const labels={lamp:'Desk lamp',ceiling:'Ceiling lights',window:'Window',radio:'Tune radio',sofa:'Sit down',stand:'Stand up'};
+  const targetAt=(rig,event)=>{
+    const rect=scene.getBoundingClientRect();
+    return fixtureHit(rig,event?event.clientX-rect.left:rig.ox,event?event.clientY-rect.top:rig.oy,hidden(),fixtures());
+  };
+  function visit(key){
+    if(key==='stand'){
+      if(!pose?.seated)return;
+      if(!prior){stop();return}
+      pause();pose=prior;prior=null;render();return;
+    }
+    const next=visits[key];
+    if(!next||bay()?.focus)return;
+    const origin=pose;
+    if(!pose)toggle.click();
+    if(next.seated)sound?.play('sofa','hands',.72);
+    pause();
+    prior=next.seated?origin:null;
+    pose={...next};render();
+  }
+  on(action,'click',()=>browse());
+  let pose=null,drag=null,frame=0,last=0,lookFrame=0;
+  const enabled=()=>!!pose&&!bay()?.focus;
+  const look=mouseLook(scene,abort.signal,mode=>{
+    drag=null;
+    const active=mode!=='off';
+    stage.classList.toggle('mouse-look',active);
+    focus.textContent=active?'Release mouse':'Mouse look';
+    focus.setAttribute('aria-label',focus.textContent);
+    focus.setAttribute('aria-keyshortcuts',active?'Escape M':'M');
+    focus.title=active?'Return to drag controls':'Look around without dragging';
+    hint.textContent=active?'WASD to move · Click to inspect':'WASD to move · Drag to look';
+  });
+  function toggleLook(){
+    if(!enabled())return;
+    scene.querySelector('canvas')?.focus({preventScroll:true});
+    look.toggle();
+  }
+  on(focus,'click',toggleLook);
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const card=hud.querySelector('.walk-copy'),mark=hud.querySelector('.walk-mark polygon');
+  const [medium,title,artist]=card.querySelectorAll('small,strong,span');
+  const [take,examine,put]=card.querySelectorAll('button');
+  const coarse=window.matchMedia('(pointer:coarse)');
+  let motion=null,transferFrame=0,queued=null,grip=null,settleFrame=0;
+  const view=()=>walkRig(pose,scene.clientWidth,scene.clientHeight);
+  function pick(event,rig=view()){
+    const rect=scene.getBoundingClientRect();
+    return walkPick(rig,bay(),hidden(),event?event.clientX-rect.left:undefined,event?event.clientY-rect.top:undefined);
+  }
+  function approach(rig){
+    const state=bay();
+    return deskReach(rig,state?.collection?.lookup.get(state.heldId||state.deskId)?.item.format);
+  }
+  function showCopy(rig,target){
+    const state=bay(),reserved=state?.heldId||state?.deskId;
+    const slot=rig&&state?.collection?.lookup.get(reserved||target?.id);
+    reach.hidden=!target;
+    card.hidden=!slot;
+    if(!slot){
+      lp.location(!!pose,false);
+      mark.removeAttribute('points');title.textContent=artist.textContent=medium.textContent='';
+      return;
+    }
+    const i=slot.item,near=reserved&&approach(rig),atDesk=near==='place';
+    lp.location(true,atDesk);
+    const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
+    const format=i.format==='cd'?'CD':'LP';
+    const location=reserved?(state.heldId?'In hand':format==='CD'?'On player':'On desk'):'Bay '+(slot.bay+1);
+    set(medium,format+' · '+location+(i.copyNo?' · Copy '+i.copyNo:'')+(reserved&&!atDesk?'  /  '+(format==='CD'?'CD player · ':state.heldId?'Desk · ':'')+near:''));
+    set(title,i.title);set(artist,i.artist);
+    take.hidden=!!reserved&&!atDesk;
+    set(take,state.heldId?(format==='CD'?'Place on CD player':'Place on desk'):'Pick up');
+    put.hidden=!reserved;
+    examine.hidden=!!state.deskId&&!atDesk;
+    if(!reserved){
+      const ps=slot.corners.map(p=>projectPoint(rig,p));
+      if(ps.every(Boolean)){mark.setAttribute('points',ps.map(p=>p.join(',')).join(' '));return}
+    }
+    mark.removeAttribute('points');
+  }
+  function pause(){
+    held.clear();drag=null;cancelAnimationFrame(frame);frame=0;
+    cancelAnimationFrame(lookFrame);lookFrame=0;look.release();
+    cancelAnimationFrame(transferFrame);transferFrame=0;motion=null;queued=null;
+    cancelAnimationFrame(settleFrame);settleFrame=0;grip=null;
+  }
+  function render(){
+    cancelAnimationFrame(settleFrame);settleFrame=0;
+    const carrying=!!bay()?.heldId;
+    grip=carrying&&!reduced.matches?followGrip(grip,pose,performance.now()):null;
+    // Keep settling after the last key or pointer event. Never spin an idle
+    // animation loop, and retire it on a release, withdrawal or inspection.
+    if(grip?.active&&!motion&&!held.size)settleFrame=requestAnimationFrame(()=>{
+      settleFrame=0;if(enabled()&&!document.hidden)render();
+    });
+    camera({...pose,motion:{kind:motion?.kind,progress:motion?.progress,
+      stride:grip?.stride,turn:grip?.turn,nod:grip?.nod,side:grip?.side,pace:grip?.pace,
+      screenHeight:scene.clientHeight,screenWidth:scene.clientWidth,touch:coarse.matches,
+      hidden:hidden(),doors:fixtures().doors}});
+    const rig=view();
+    const target=pick(undefined,rig);
+    showCopy(rig,target);
+    actionId=pose.seated?'stand':target||motion?null:targetAt(rig);
+    action.hidden=!actionId;
+    if(actionId){
+      const label=labels[actionId]||(fixtures().doors[+actionId.slice(7)]>.5?'Close cabinet':'Open cabinet');
+      if(label!==action.textContent){action.textContent=label;action.setAttribute('aria-label',label)}
+    }
+  }
+  function sync(){
+    if(!pose)return;
+    if(!enabled()||document.hidden){pause();showCopy(null,null);return}
+    if(motion&&motion.id!==bay()?.heldId){
+      cancelAnimationFrame(transferFrame);transferFrame=0;motion=null;queued=null;
+    }
+    if(pose.seated&&hidden().includes('sofa')){visit('stand');return}
+    pose=stepWalk(pose,0,0,0,hidden(),fixtures().doors);render();
+  }
+  // Start the strip withdrawal before the next paint. Keep the reservation
+  // until the very last frame of a return or placement, even on a slow GPU.
+  function move(kind,id){
+    const duration=reduced.matches?0:kind==='lower'?260:kind==='lift'||kind==='place'?390:510;
+    const current=motion={id,kind,progress:0};
+    if(kind==='take'||kind==='lift'||kind==='stow')handle('take',id);
+    if(bay()?.heldId!==id){motion=null;return}
+    const format=bay()?.collection?.lookup.get(id)?.item.format;
+    if(kind==='take'||kind==='lift'||kind==='stow')sound?.play(format==='cd'?'case':'sleeve');
+    let start;
+    function tick(now){
+      transferFrame=0;
+      if(current!==motion||!enabled()||bay()?.heldId!==id)return;
+      start??=now;
+      current.progress=duration?Math.min(1,(now-start)/duration):1;
+      if(current.progress<1){
+        render();transferFrame=requestAnimationFrame(tick);return;
+      }
+      motion=null;
+      if(kind==='place'){handle('drop',id);sound?.play('land',format)}
+      else if(kind==='lower'||kind==='return'||kind==='stow'){handle('return',id);sound?.play('land','hands',.7)}
+      else render();
+      const action=queued;queued=null;
+      if(action)action();
+    }
+    if(duration)transferFrame=requestAnimationFrame(tick);
+    else tick(performance.now());
+  }
+  function interact(){
+    if(!enabled()||motion||lp.active())return;
+    const state=bay();
+    if(!state?.collection)return;
+    if(state.heldId||state.deskId){
+      if(approach(view())==='place')move(state.heldId?'place':'lift',state.heldId||state.deskId);
+    }else{
+      const id=pick()?.id;
+      if(id)move('take',id);
+    }
+  }
+  function restore(){
+    if(!enabled())return;
+    if(motion){queued=restore;return}
+    const state=bay();
+    if(state?.deskId){
+      if(lp.active())return lp.release(restore);
+      if(approach(view())==='place')move('stow',state.deskId);
+      else handle('return',state.deskId);
+      return;
+    }
+    const slot=state?.collection?.lookup.get(state.heldId);
+    if(!slot)return;
+    const rig=view(),p=projectPoint(rig,slot.point(slot.width/2,slot.height/2));
+    const visible=!hidden().includes('wall unit')&&p&&p[0]>=0&&p[0]<=rig.width&&p[1]>=0&&p[1]<=rig.height&&
+      Math.hypot(rig.eye[0]-slot.base[0],rig.eye[1]-slot.base[1])<1450*mm;
+    move(visible?'return':'lower',state.heldId);
+  }
+  function browse(e,inspect=false){
+    if(!enabled())return;
+    if(motion){queued=()=>browse(e,inspect);return}
+    const id=!e&&pose.seated?'stand':targetAt(view(),e);
+    if(id==='stand'){visit('stand');return}
+    if(id&&use&&!pick(e)){if(id==='radio')pause();use(id);return}
+    const state=bay();
+    if(inspect&&state?.deskId&&lp.cd&&approach(view())==='place'){
+      const r=view(),rect=scene.getBoundingClientRect();
+      const action=lp.hit(r,e?e.clientX-rect.left:r.width/2,e?e.clientY-rect.top:r.height/2);
+      if(action){lp.press(action);return}
+      if(lp.active())return;
+    }
+    if(inspect&&lp.active()&&approach(view())==='place'){
+      if(lp.ready)lp.toggle();
+      return;
+    }
+    if(inspect&&(state?.heldId||(state?.deskId&&approach(view())==='place'))){
+      pause();handle('inspect',state.heldId||state.deskId);return;
+    }
+    const target=pick(e);
+    if(target){pause();open(target.bay,inspect?target.id:null)}
+  }
+  function stop(){
+    if(!pose)return;
+    pause();pose=null;prior=null;
+    if(bay()?.heldId)handle('return',bay().heldId);
+    showCopy(null,null);camera(null);hud.hidden=true;
+    stage.classList.remove('walking');toggle.setAttribute('aria-pressed','false');
+    end();
+  }
+  // The host can expand or restore the stage without a window resize.
+  const layout=new ResizeObserver(()=>{if(enabled())render()});
+  layout.observe(scene);
+  on(toggle,'click',()=>{
+    if(pose){stop();return}
+    begin();pose={...entrance};stage.classList.add('walking');hud.hidden=false;
+    toggle.setAttribute('aria-pressed','true');scene.querySelector('canvas')?.focus({preventScroll:true});render();
+  });
+  function turn(dx,dy){
+    if(!dx&&!dy)return;
+    pose=lookBy(pose,dx,dy,scene.clientHeight);
+    // Coalesce movement events before updating the camera and picking a slot.
+    if(!lookFrame)lookFrame=requestAnimationFrame(()=>{
+      lookFrame=0;if(enabled())render();
+    });
+  }
+  on(scene,'mousemove',e=>{
+    if(enabled()&&look.active)turn(e.movementX,e.movementY);
+  });
+  // Locked mouse coordinates are frozen at the original button position.
+  // Aim with the reticle instead. E still opens the entire bay.
+  on(scene,'mouseup',e=>{
+    if(look.active&&e.button===0)browse(undefined,true);
+  });
+  const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
+  function step(now){
+    frame=0;
+    if(!enabled())return;
+    if(!held.size){if(grip?.active)render();return}
+    const dt=clamp((now-last)/1000,0,.1);last=now;
+    pose=rotate(pose,axis('ArrowLeft','ArrowRight')*dt*1.65,axis('ArrowDown','ArrowUp')*dt*1.35);
+    const previous=pose;
+    pose=stepWalk(pose,axis('KeyW','KeyS'),axis('KeyD','KeyA'),dt,hidden(),fixtures().doors);
+    const distance=Math.hypot(previous.x-pose.x,previous.y-pose.y);
+    sound?.travel(distance,now);
+    if(!lookFrame)render();
+    frame=requestAnimationFrame(step);
+  }
+  function press(key){
+    if(pose?.seated&&key.startsWith('Key')){visit('stand');return}
+    held.add(key);
+    // Give a quick tap a single, small step even between two slow renders.
+    if(!frame){last=performance.now()-1000/60;step(last+1000/60)}
+  }
+  on(document,'keydown',e=>{
+    if(!enabled()||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||
+      e.target.closest('input,textarea,select,[contenteditable],dialog,[role=dialog]')&&
+        !(e.code==='KeyR'&&e.target.matches('.lp-track input[type=range]'))||
+      !/^(Key[WASDEMFR]|Arrow(Up|Down|Left|Right)|Escape|Home)$/.test(e.code))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.repeat)return;
+    if(e.code==='KeyM')toggleLook();
+    else if(e.code==='Escape'&&look.active)look.release();
+    else if(e.code==='Escape'||e.code==='Home')stop();
+    else if(e.code==='KeyF')interact();
+    else if(e.code==='KeyR')restore();
+    else if(e.code==='KeyE')browse();
+    else press(e.code);
+  },true);
+  on(document,'keyup',e=>held.delete(e.code),true);
+  on(window,'blur',()=>{pause();if(enabled())render()});on(window,'pagehide',pause);on(document,'visibilitychange',sync);on(window,'resize',sync);
+  on(reach,'click',()=>browse());
+  on(take,'click',interact);on(put,'click',restore);
+  on(examine,'click',()=>browse(undefined,true));
+  for(const b of hud.querySelectorAll('[data-key]')){
+    on(b,'pointerdown',e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)});
+    on(b,'lostpointercapture',()=>held.delete(b.dataset.key));
+  }
+  // Take over the canvas only for Walk. Other views retain their original
+  // pitch, needle, and orbit controls, even after a renderer fallback.
+  function pointer(e){
+    if(!enabled())return;
+    e.stopPropagation();
+    if(look.active)return;
+    if(e.type==='pointerdown'&&e.button===0&&!drag){
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+      e.target.setPointerCapture(e.pointerId);return;
+    }
+    if(!drag||drag.id!==e.pointerId)return;
+    if(e.type==='pointermove'){
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:true};
+      turn(dx,dy);
+    }else{
+      const tap=!drag.moved&&e.type==='pointerup';drag=null;
+      if(tap)browse(e,true);
+    }
+  }
+  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])on(scene,type,pointer,true);
+  return {stop,sync,visit,get seated(){return !!pose?.seated},releaseLook:()=>look.release(),destroy(){layout.disconnect();stop();abort.abort();toggle.remove();hud.remove()}};
+}
