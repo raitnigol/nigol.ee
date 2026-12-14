@@ -44,3 +44,26 @@ export function pageMetadata(
 		}
 	};
 }
+
+// Use the same public artwork as the page. Immutable local covers, approved
+// owner uploads and remote cover sources retain their normal delivery policy.
+export function artworkMetadata(
+	meta: Metadata,
+	src: string,
+	alt: string
+): Metadata {
+	if (!src || src.endsWith("/placeholder.jpg")) return meta;
+	let url: URL;
+	try {
+		url = new URL(src, SITE_URL);
+	} catch {
+		return meta;
+	}
+	if (url.protocol !== "https:" || url.username || url.password) return meta;
+	const images = [{ url: url.href, alt }];
+	return {
+		...meta,
+		openGraph: { ...meta.openGraph, images },
+		twitter: { ...meta.twitter, card: "summary", images }
+	};
+}

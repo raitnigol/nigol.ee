@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublishedCollection } from "../../lib/publishedCollection";
+import { artistCounts, artistPath } from "../../lib/catalogue";
 import { recordPath } from "../../lib/recordPath";
 import { SITE_URL } from "../../lib/site";
 
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const records = await getPublishedCollection();
 	const ids = new Set(records.map(record => record.id));
-	return Array.from(ids, id => ({
-		url: new URL(recordPath(id), SITE_URL).href
-	}));
+	const paths = [
+		...Array.from(ids, recordPath),
+		...artistCounts(records).map(r => artistPath(r.artist))
+	];
+	return paths.map(path => ({ url: new URL(path, SITE_URL).href }));
 }

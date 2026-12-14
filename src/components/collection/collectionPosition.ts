@@ -1,7 +1,5 @@
-export const formats = ["all", "vinyl", "cd", "mixed"] as const;
-export type Format = (typeof formats)[number];
-const sorts = ["shelf", "artist", "title", "new", "old"] as const;
-export type Sort = (typeof sorts)[number];
+import { formats, sorts, type Format, type Sort } from "../../lib/catalogue";
+export { formats, type Format, type Sort };
 
 export type RoomState = {
 	format: Format;

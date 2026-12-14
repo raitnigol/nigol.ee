@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import { socials } from "../data/socials";
 import { plinthHref } from "../lib/plinthLink";
@@ -26,8 +27,20 @@ function ProjectSpotlight() {
 			</p>
 			<div className="home-project">
 				<div className="home-project__intro">
-					<div className="home-project__record" aria-hidden="true">
-						<div className="home-project__sleeve">Plinth</div>
+					<div className="home-project__art" aria-hidden="true">
+						<div className="home-project__record">
+							<div className="home-project__sleeve">Plinth</div>
+						</div>
+						{room && (
+							<Image
+								className="home-project__preview"
+								src="/images/plinth/room-dusk.jpg"
+								width={864}
+								height={482}
+								sizes="(max-width: 42rem) 45vw, 15rem"
+								alt=""
+							/>
+						)}
 					</div>
 					<div>
 						<h2>Plinth</h2>

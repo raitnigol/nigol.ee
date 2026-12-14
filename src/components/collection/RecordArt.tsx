@@ -1,3 +1,5 @@
+"use client";
+
 import Image, { getImageProps } from "next/image";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 

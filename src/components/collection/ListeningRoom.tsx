@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { matcher } from "../../lib/catalogue";
 import type { RoomState } from "./collectionPosition";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
@@ -32,16 +33,10 @@ export function ListeningRoom({
 	);
 	const matches = useMemo(() => {
 		const seen = new Set<string>();
-		const term = query.trim().toLocaleLowerCase();
+		const match = matcher(query);
 		return available.filter(record => {
 			if (format !== "all" && format !== record.format) return false;
-			if (
-				term &&
-				!`${record.title} ${record.artist}`
-					.toLocaleLowerCase()
-					.includes(term)
-			)
-				return false;
+			if (!match(record.title, record.artist)) return false;
 			if (seen.has(record.spotifyUrl!)) return false;
 			seen.add(record.spotifyUrl!);
 			return true;

@@ -1,18 +1,19 @@
-export interface FundedRelease {
+export interface PhysicalRelease {
+	slug: string;
 	title: string;
-	/** Physical release — omit for banner investment cards. */
-	artists?: string;
-	format?: string;
-	/** English for *tiraaz* — e.g. "100 CDs", "50 cassettes". */
-	pressRun?: string;
-	releaseYear?: number;
-	spotifyUrl?: string;
-	coverImage?: string;
-	/** Full-width row (spans both columns on md+). */
-	banner?: boolean;
-	/** Banner cards: longer body copy. Supports **bold** via plain text or use description as string. */
-	description?: string;
+	artists: string;
+	format: string;
+	pressRun: string;
+	releaseYear: number;
+	spotifyUrl: string;
+	coverImage: string;
+	producer?: string;
+	recordId?: string;
+	banner?: false;
 }
+type FundedRelease =
+	| PhysicalRelease
+	| { banner: true; title: string; description: string };
 
 export interface CertifiedArtistPlaylist {
 	/** Spotify playlist ID for embed (open.spotify.com/playlist/{id}). */
@@ -130,8 +131,7 @@ export const kevilniusMerch = {
 export const aleksandriPub = {
 	title: "Aleksandri 15",
 	subtitle: "Alexandri Pubi",
-	body:
-		"The pub was Gustav Müürimägi’s apartment in central Tartu. Gustav threw the parties and the rest of us kept turning up.",
+	body: "The pub was Gustav Müürimägi’s apartment in central Tartu. Gustav threw the parties and the rest of us kept turning up.",
 	mapUrl: "https://share.google/Er2h9c2BqqFeoqCIL",
 	mapLinkLabel: "View on map"
 };
@@ -207,22 +207,24 @@ export const kiviArtShow = {
 
 export const fundedReleases: FundedRelease[] = [
 	{
+		slug: "12-liitrit",
+		recordId: "cd-benakanister-12-liitrit",
+		producer: "mehkel",
 		artists: "Benakanister, mehkel",
 		title: "12 LIITRIT",
 		format: "Physical CD release",
 		releaseYear: 2024,
-		spotifyUrl:
-			"https://open.spotify.com/album/4nAQMGAxq1RzdnYUUbtN3J",
+		spotifyUrl: "https://open.spotify.com/album/4nAQMGAxq1RzdnYUUbtN3J",
 		coverImage: "/images/pohhu/releases/12-liitrit.jpg",
 		pressRun: "100 CDs"
 	},
 	{
+		slug: "parnu-tartu-mixtape",
 		artists: "SKIZØ, Benakanister",
 		title: "PÄRNU - TARTU MIXTAPE",
 		format: "Cassette + sticker release",
 		releaseYear: 2025,
-		spotifyUrl:
-			"https://open.spotify.com/track/77cu8RLW53G43WYXdFLm78",
+		spotifyUrl: "https://open.spotify.com/track/77cu8RLW53G43WYXdFLm78",
 		coverImage: "/images/pohhu/releases/parnu-tartu-mixtape.jpg",
 		pressRun: "50 cassettes + stickers"
 	},
@@ -233,6 +235,12 @@ export const fundedReleases: FundedRelease[] = [
 			"We covered the artists’ fees for the show through 963 Records."
 	}
 ];
+
+export const physicalReleases = fundedReleases.filter(
+	(release): release is PhysicalRelease => !release.banner
+);
+export const releasePath = (release: PhysicalRelease) =>
+	"/music/releases/" + release.slug;
 
 export const certifiedArtists: CertifiedArtistProfile[] = [
 	{
