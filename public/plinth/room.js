@@ -188,7 +188,7 @@ function bindCases(getBook) {
 			item.classList.remove("j-returning");
 		}, { capture: true, signal });
 		window.addEventListener("keydown", event => {
-			if (!opened() || $(".pr-reader[open]")) return;
+			if (!opened() || $("dialog[open]")) return;
 			if (event.key === "Escape") {
 				event.preventDefault();
 				event.stopImmediatePropagation();

@@ -4,7 +4,7 @@ import {projectShelves} from "../../../../lib/projectShelves";
 export const dynamic = "force-dynamic";
 const id = /^[a-zA-Z0-9_-]{1,256}$/;
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const roles = ["front","spine","back","disc","insideLeft","insideRight","disc2"];
+const roles = ["front","spine","back","disc","insideLeft","insideRight","disc2","obi","obiSpine","obiBack","insertFront","insertBack"];
 const kinds = ["auto","slim","jewel","double","digipak","box","single","gatefold"];
 function check(value: unknown): asserts value {
   if (!value) throw new Error("Packaging unavailable");

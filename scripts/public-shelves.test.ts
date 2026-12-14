@@ -151,7 +151,8 @@ test("estimates distinguish supported, unconfirmed and overflow packages", () =>
 		["vinyl", false, "Gatefold", "single", 315, 315, 3.5],
 		["vinyl", true, "gatefold sleeve", "gatefold", 315, 315, 6],
 		["vinyl", true, "Box set", "unknown", 0, 0, 0],
-		["cd", true, "Digipak", "unknown", 0, 0, 0],
+		["cd", true, "Digipak", "digipak", 125, 140, 7],
+		["cd", false, "Digipak", "jewel", 125, 142, 10.4],
 		["mixed", false, null, "unknown", 0, 0, 0]
 	] as const;
 	for (const [

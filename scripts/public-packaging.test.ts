@@ -12,7 +12,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 	}));
 	const row = { copyId:"copy", id:"album", title:"Album", artist:"Artist", format:"cd" };
 	const art = { assetId:crypto.randomUUID(), revision:crypto.randomUUID(), width:702, height:710 };
-	const surfaces = { front:art, spine:art, back:art, disc:art, disc2:art, insideLeft:art, insideRight:art };
+	const surfaces = { front:art, spine:art, back:art, disc:art, disc2:art, insideLeft:art, insideRight:art, obi:art, obiSpine:art, obiBack:art, insertFront:art, insertBack:art };
 	let visible = true;
 	const f = t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
 		assert.equal(init.cache,"no-store");
@@ -25,7 +25,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 			schemaVersion:1, items:[
 				{ copyId:"hidden", surfaces },
 				{ copyId:"copy", details:{kind:"gatefold",discCount:2,secret:"private"}, notes:"private", surfaces:{
-					...surfaces, disc:{...art, credit:"private"}, inside:art, booklet:art
+					...surfaces, disc:{...art, credit:"private"}, inside:art, booklet:art, insertSource:art
 				} }
 			]
 		});
@@ -41,7 +41,7 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 	process.env.PLINTH_PACKAGING_ENABLED = "1";
 	const args = {copy:"copy", role:"disc", asset:art.assetId, revision:art.revision};
 	const url = (overrides = {}) => "?" + new URLSearchParams({...args, ...overrides});
-	for (const bad of [{copy:"../x"},{role:"booklet"},{asset:"bad"},{revision:"none"}])
+	for (const bad of [{copy:"../x"},{role:"booklet"},{role:"insertSource"},{asset:"bad"},{revision:"none"}])
 		assert.equal((await request(url(bad))).status,404);
 	assert.equal(f.mock.callCount(),0);
 	const manifest = await request();

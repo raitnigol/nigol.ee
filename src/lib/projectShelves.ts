@@ -32,6 +32,14 @@ function optionalText(value: unknown) {
 function dimensions(format: Format, packaging: string | null) {
 	const label = packaging?.toLowerCase();
 	const basis = "estimated";
+	if (format === "cd" && label === "digipak")
+		return {
+			kind: "digipak",
+			heightMm: 125,
+			depthMm: 140,
+			thicknessMm: 7,
+			basis
+		};
 	if (format === "cd" && label && /^(?:double jewel(?: case)?|double cd(?: jewel case)?|2cd jewel case|double)$/.test(label))
 		return {
 			kind: "double",
