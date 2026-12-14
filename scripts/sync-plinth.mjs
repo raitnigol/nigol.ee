@@ -34,12 +34,17 @@ const basePath = "/plinth/" + commit.slice(0,16);
 const output = path.join(root, "public", basePath);
 const input = verify ? output : path.join(source,"dist");
 const read = name => readFileSync(path.join(input,name));
-const modules = new Set(("atmosphere bay-anchors bay-draw bay-layout bay-mesh bay-plates bay-session bay-stock booklet carry casework cd-motion cd-mesh deck desk desk-back dimensions display-room facade-ground facade-raster facade-roofs facades listening-angle lp-motion lp-player lp-source mechanics mesh-data needle-drop optics packaging precipitation pressings public-collection public-feed published-source room-foley room-materials room-sound scene-finish sound-controls shelves sleeve-display victor-camera victor-cpu victor-lighting victor-render walk weather-controls window-view").split(" ").map(x=>x+".js"));
+const modules = new Set(("atmosphere bay-anchors bay-draw bay-layout bay-mesh bay-plates bay-session bay-stock booklet broadcast carry casework cd-motion cd-mesh deck desk desk-back dimensions display-room explore facade-ground facade-raster facade-roofs facades fixtures listening-angle lp-motion lp-player lp-source mechanics mesh-data needle-drop optics packaging precipitation pressings public-collection public-feed published-source room-foley room-materials room-sound scene-finish sound-controls shelves sleeve-display victor-camera victor-cpu victor-lighting victor-render walk weather-controls window-view").split(" ").map(x=>x+".js"));
 const files = new Set(["display-room.js","published-source.js"]);
 for (const name of files) {
 	assert(modules.has(name), "Review new display dependency " + name);
 	const js = read(name).toString();
-	assert(!/access_token|refresh_token|Authorization|\/api\/manage|\/api\/collection\b|spotify\.js|postMessage\(/i.test(js), name);
+	// The local radio worker receives a station index and returns only PCM samples.
+	// All other messaging, including child/parent window traffic, stays forbidden.
+	const inspected = name === "broadcast.js"
+		? js.replace("job.postMessage(id);","").replace("self.postMessage(pcm,[pcm.buffer]);","")
+		: js;
+	assert(!/access_token|refresh_token|Authorization|\/api\/manage|\/api\/collection\b|spotify\.js|postMessage\(/i.test(inspected), name);
 	for (const match of js.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g)) {
 		assert.match(match[1],/^\.\/[a-z0-9-]+\.js$/);
 		files.add(match[1].slice(2));
@@ -61,8 +66,9 @@ for (const model of ["victor","cafe"]) {
 }
 files.add("cafe-textures/veneer.webp");
 files.add("cafe-textures/light-cloud.webp");
+files.add("cafe-textures/switch-cloud.webp");
 for (const mode of ["sun","dusk","night"]) {
-	for (const layer of ["light","record","room-probe","cabinet-probe"]) files.add("cafe-textures/"+layer+"-"+mode+".webp");
+	for (const layer of ["light","switch","record","room-probe","cabinet-probe"]) files.add("cafe-textures/"+layer+"-"+mode+".webp");
 	files.add("view/sky-"+mode+".webp");
 }
 for (const file of ["birches","surfaces-day","surfaces-night"]) files.add("view/"+file+".webp");
