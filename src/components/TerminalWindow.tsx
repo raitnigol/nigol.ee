@@ -3,16 +3,18 @@ import type { ReactNode } from "react";
 const SESSION_PROMPT = "guest@nigol.ee:~$";
 
 export function TerminalWindow({
+	id,
 	title,
 	ariaLabel,
 	children
 }: {
+	id?: string;
 	title: string;
 	ariaLabel: string;
 	children: ReactNode;
 }) {
 	return (
-		<section className="home-terminal" aria-label={ariaLabel}>
+		<section id={id} className="home-terminal" aria-label={ariaLabel}>
 			<div className="home-terminal__chrome">
 				<div className="home-terminal__dots" aria-hidden>
 					<span />

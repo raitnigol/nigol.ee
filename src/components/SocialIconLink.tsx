@@ -1,50 +1,18 @@
-import type { SocialIcon } from "../data/socials";
+import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
+import type { SocialInfo } from "../data/socials";
 
-interface SocialIconLinkProps {
-	href: string;
-	icon: SocialIcon;
-	label: string;
-	caption?: string;
-	/** Bordered tile — pairs with adjacent merch / CTA buttons */
-	boxed?: boolean;
-	size?: "default" | "lg";
-}
-
-export function SocialIconLink({
-	href,
-	icon,
-	label,
-	caption,
-	boxed = false,
-	size = "default"
-}: SocialIconLinkProps) {
-	const imageClassName =
-		size === "lg"
-			? "social-icon-link__image social-icon-link__image--lg"
-			: "social-icon-link__image";
-
+export function SocialIconLink({ name, icon, url }: SocialInfo) {
 	return (
 		<a
-			href={href}
+			href={url}
 			target="_blank"
 			rel="noopener noreferrer"
-			aria-label={label}
-			title={label}
-			className={
-				boxed
-					? "social-icon-link focus-ring group inline-flex min-h-[3.375rem] min-w-[5.5rem] flex-col items-center justify-center gap-1 border border-white/20 px-5 py-2 transition hover:border-white/40"
-					: "social-icon-link focus-ring group flex flex-col items-center gap-1.5"
-			}
+			className={`social-icon-link social-icon-link--${icon} focus-ring`}
 		>
-			<span
-				className={`${imageClassName} social-icon-link__image--${icon}`}
-				aria-hidden
-			/>
-			{caption ? (
-				<span className="text-xs font-medium text-subtle transition group-hover:text-muted">
-					{caption}
-				</span>
-			) : null}
+			{name}
+			<span className="social-icon-link__image" aria-hidden="true">
+				<ArrowUpRightIcon className="home-external-arrow" />
+			</span>
 		</a>
 	);
 }
