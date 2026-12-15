@@ -108,3 +108,17 @@ test("arrangements are ordered, visible-only and never carry editor metadata",as
   const result=await GET(new Request("https://www.nigol.ee/api/shelves/packaging"));
   assert.deepEqual(await result.json(),{schemaVersion:1,items:[],layout:[second,first]});
 });
+
+test("filtering the last home retains custom placement without exposing withdrawn IDs",async t=>{
+  const env={...process.env};
+  t.after(()=>{process.env=env});
+  Object.assign(process.env,{PLINTH_SHELVES_ENABLED:"1",PLINTH_PACKAGING_ENABLED:"1",RECORD_ROOM_READ_TOKEN:"fixture"});
+  const row={title:"Title",artist:"Artist",published:true,format:"vinyl",id:"new",copyId:"new"};
+  let layout:unknown;
+  t.mock.method(globalThis,"fetch",async (url:string)=>url.endsWith("/api/collection")
+    ?Response.json([row]):Response.json({schemaVersion:1,items:[],layout,revision:"private"}));
+  const read=async()=>await (await GET(new Request("https://www.nigol.ee/api/shelves/packaging"))).json();
+  for(layout of [[],[{copyId:"withdrawn",bay:1,pose:"left",notes:"private"}],[{copyId:"new",bay:1,pose:"stack"}]])
+    assert.deepEqual(await read(),{schemaVersion:1,items:[],layout:[]});
+  for(layout of [null,undefined,"invalid"])assert.deepEqual(await read(),{schemaVersion:1,items:[]});
+});
