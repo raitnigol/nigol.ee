@@ -113,7 +113,7 @@ console.log("Plinth",commit.slice(0,9),files.size,"verified viewer assets");
 // or renderer credentials enter it. Keep native model URLs stable for QR.
 const arNames=["victrola.html","victrola.glb","victrola.usdz","victrola.webp",
 	"victrola-side.webp","victrola-top.webp","mark.svg","phone.svg","viewer-4.4.0.js",
-	"table.js","launch.js","table.css","notices.txt"];
+	"table.js","launch.js","table.css","notices.txt","copy.html","copy.css","copy.js"];
 const arRoot=path.join(root,"public/plinth/ar");
 const arHashes={};
 if (!verify) mkdirSync(arRoot,{recursive:true});
@@ -124,7 +124,10 @@ for(const file of arNames){
 	if(file.endsWith(".glb"))assert.equal(bytes.toString("ascii",0,4),"glTF");
 	if(file.endsWith(".usdz"))assert.equal(bytes.readUInt32LE(0),0x04034b50);
 	if(/\.(?:html|css|js)$/.test(file)&&!file.startsWith("viewer-")){
-		assert(!/\/api\/|access_token|Authorization|getUserMedia|postMessage\(|localStorage|document\.cookie/i.test(bytes.toString()),file);
+		// The separate copy viewer may request only the public AR projection.
+		const text=bytes.toString();
+		const checked=file==="copy.js"?text.replace("'/api/shelves/ar/'","''"):text;
+		assert(!/\/api\/|access_token|Authorization|getUserMedia|postMessage\(|localStorage|document\.cookie/i.test(checked),file);
 	}
 	arHashes[file]=hash(bytes);
 	if (!verify) writeFileSync(target,bytes);

@@ -19,6 +19,9 @@ const config = {
 		NEXT_PUBLIC_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? ""
 	},
 	poweredByHeader: false,
+	outputFileTracingIncludes: {
+		"/api/shelves/ar/**": ["./node_modules/@fontsource/inter/files/inter-*-600-normal.woff"]
+	},
 	reactStrictMode: true,
 	images: {
 		localPatterns: [
@@ -39,6 +42,7 @@ const config = {
 	},
 	async rewrites() {
 		return [
+			{ source: "/plinth/ar/copy", destination: "/plinth/ar/copy.html" },
 			{ source: "/plinth/ar/victrola", destination: "/plinth/ar/victrola.html" }
 		];
 	},
