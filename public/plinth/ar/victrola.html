@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191817">
+<meta name="referrer" content="no-referrer">
+<title>Victrola in your room · Plinth</title>
+<meta name="description" content="Turn the Nõlvaku gramophone in 3D or see how it fits on your table at full scale.">
+<link rel="canonical" href="https://www.nigol.ee/plinth/ar/victrola">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./table.css">
+<script type="module" src="./table.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://www.nigol.ee/physical-media?shelf=~"><img src="./mark.svg" width="38" height="38" alt="">Plinth</a>
+  <a class="room" href="https://www.nigol.ee/physical-media?shelf=~"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16V4h4v12m3 0V4m4 0 3 12"/></svg>Listening room</a>
+</header>
+<main>
+  <section class="stage" aria-label="Interactive gramophone">
+    <div class="grid"></div>
+    <div class="corners" aria-hidden="true"></div>
+    <div class="render">
+      <img id="still" src="./victrola.webp" fetchpriority="high" alt="The Nõlvaku Victrola with its brass horn, walnut cabinet and black record">
+      <div id="mount"></div>
+    </div>
+    <p class="tip" id="tip" role="status">Tabletop view</p>
+    <div class="controls" hidden>
+      <div class="angles" role="group" aria-label="Viewpoint">
+        <button data-view="main" aria-pressed="true">Three-quarter</button>
+        <button data-view="side" aria-pressed="false">Side</button>
+        <button data-view="top" aria-pressed="false">Top</button>
+      </div>
+      <button id="spin" hidden aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6v5h5M5 10a8 8 0 1 1 1.4 7"/></svg>
+      </button>
+    </div>
+  </section>
+  <section class="info" aria-labelledby="instrument">
+    <div class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Tabletop AR</div>
+    <h1 id="instrument">Victrola</h1>
+    <p class="intro">Place the gramophone from the Nõlvaku listening room on your own table at full scale.</p>
+    <dl><div><dt>Width</dt><dd>53.2 <span>cm</span></dd></div><div><dt>Depth</dt><dd>48.1 <span>cm</span></dd></div><div><dt>Height</dt><dd>54.6 <span>cm</span></dd></div></dl>
+    <div class="launch" hidden>
+      <a id="place" aria-label="View in your space"><img src="./mark.svg" width="25" height="25" alt=""></a>
+      <p class="hint" id="instructions"></p>
+    </div>
+    <div class="phone">
+      <img src="./phone.svg" width="125" height="125" alt="QR code for the Victrola AR page">
+      <div><h2>Try it on your table</h2>
+      <p>Scan with your phone. Open in Safari on iPhone or Chrome on Android.</p>
+      <button class="copy" hidden>Copy link</button></div>
+    </div>
+    <div class="help" hidden><p></p><button class="copy" hidden>Copy link</button></div>
+    <p id="feedback" aria-live="polite"></p>
+    <input id="url" aria-label="Link to this preview" readonly hidden value="https://www.nigol.ee/plinth/ar/victrola">
+    <details><summary>About the model</summary>
+      <p>The 301.6 mm record sets the scale. Measurements include the horn and winding handle. This static model has no playback or collection data.</p>
+      <p>Leave about 60 × 55 cm clear. Aim at a well-lit, textured surface and move your phone slowly. Check placement against a real 12-inch LP.</p>
+      <div class="files"><a href="./victrola.glb" download>Android · GLB</a><a href="./victrola.usdz" download>Apple · USDZ</a><a href="./notices.txt">Credits</a></div>
+    </details>
+  </section>
+</main>
+</body>
+</html>

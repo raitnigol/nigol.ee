@@ -109,3 +109,29 @@ for (const model of ["victor","cafe"]) {
 	writeFileSync(path.join(output,model+"-model.bin"),raw);
 }
 console.log("Plinth",commit.slice(0,9),files.size,"verified viewer assets");
+// Tabletop AR is a standalone page and an opt-in download. No owner data
+// or renderer credentials enter it. Keep native model URLs stable for QR.
+const arNames=["victrola.html","victrola.glb","victrola.usdz","victrola.webp",
+	"victrola-side.webp","victrola-top.webp","mark.svg","phone.svg","viewer-4.4.0.js",
+	"table.js","launch.js","table.css","notices.txt"];
+const arRoot=path.join(root,"public/plinth/ar");
+const arHashes={};
+if (!verify) mkdirSync(arRoot,{recursive:true});
+for(const file of arNames){
+	const target=path.join(arRoot,file);
+	const bytes=readFileSync(verify?target:path.join(input,"ar",file));
+	assert(bytes.length>0&&bytes.length<5_000_000,file);
+	if(file.endsWith(".glb"))assert.equal(bytes.toString("ascii",0,4),"glTF");
+	if(file.endsWith(".usdz"))assert.equal(bytes.readUInt32LE(0),0x04034b50);
+	if(/\.(?:html|css|js)$/.test(file)&&!file.startsWith("viewer-")){
+		assert(!/\/api\/|access_token|Authorization|getUserMedia|postMessage\(|localStorage|document\.cookie/i.test(bytes.toString()),file);
+	}
+	arHashes[file]=hash(bytes);
+	if (!verify) writeFileSync(target,bytes);
+}
+const arManifest=path.join(arRoot,"manifest.json");
+if(verify){
+	assert.equal(readFileSync(arManifest,"utf8"),json(arHashes),"Unexpected AR assets");
+	assert.deepEqual(readdirSync(arRoot).sort(),[...arNames,"manifest.json"].sort());
+}else writeFileSync(arManifest,json(arHashes));
+console.log("Plinth tabletop",arNames.length,"verified files");

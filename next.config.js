@@ -37,12 +37,25 @@ const config = {
 		deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
 		imageSizes: [32, 48, 64, 96, 128, 160, 256, 384, 480]
 	},
+	async rewrites() {
+		return [
+			{ source: "/plinth/ar/victrola", destination: "/plinth/ar/victrola.html" }
+		];
+	},
 	async headers() {
 		return [
 			{
 				source: "/(.*)",
 				headers: securityHeaders
 			},
+			// Native AR viewers fetch each static model without the page session.
+			...[
+				["victrola.usdz", "model/vnd.usdz+zip"],
+				["victrola.glb", "model/gltf-binary"]
+			].map(([file, value]) => ({
+				source: "/plinth/ar/" + file,
+				headers: [{ key: "Content-Type", value }]
+			})),
 			// These public URLs can be replaced in place. Fingerprinted build
 			// assets already receive a year-long immutable policy from Next.
 			...[
