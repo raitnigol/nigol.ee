@@ -75,7 +75,8 @@ function project(raw:unknown,visible:Map<string,string>){
       (pose==="stack"&&visible.get(copyId)!=="cd"))continue;
     layout.push({copyId,bay,pose});placed.add(copyId);
   }
-  return {schemaVersion:1,items,...(layout.length?{layout}:{})};
+  // An empty array keeps the saved layout active after the last home is filtered.
+  return {schemaVersion:1,items,...(Array.isArray(payload.layout)?{layout}:{})};
 }
 export async function GET(request:Request){
   const headers=headersFor(request);
