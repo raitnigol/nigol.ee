@@ -55,3 +55,41 @@ test("only approved public surfaces and revision-checked image bytes reach Plint
 	assert.deepEqual(await (await request()).json(), {schemaVersion:1,items:[]});
 	assert.equal((await request(url())).status,404);
 });
+
+test("vinyl finishes and individual labels respect public copy, format, count and approval", async t => {
+  const env = {...process.env};
+  t.after(() => { process.env = env; });
+  Object.assign(process.env,{PLINTH_SHELVES_ENABLED:"1",PLINTH_PACKAGING_ENABLED:"1",RECORD_ROOM_READ_TOKEN:"fixture"});
+  const art={assetId:crypto.randomUUID(),revision:crypto.randomUUID(),width:800,height:800};
+  const vinyl={finish:"marble",base:"#1122bb",accent:"#eeeeee",translucency:24};
+  const endpoint="https://www.nigol.ee/api/shelves/packaging";
+  let format="vinyl",discCount=2,shared=true,visible=true;
+  const row={copyId:"lp-1",id:"record",artist:"Artist",title:"LP",published:true};
+  t.mock.method(globalThis,"fetch",async (url:string)=>{
+    if(url.endsWith("/api/collection"))return Response.json([{...row,format,published:visible}]);
+    if(url.endsWith("/v1"))return Response.json({schemaVersion:1,items:[{
+      copyId:row.copyId,details:shared?{kind:"gatefold",discCount,discColor:"#888899",
+        vinyl:{...vinyl,privateNote:"omit"},vinyl2:{...vinyl,finish:"clear",translucency:96}}:null,
+      surfaces:{labelA:{...art,credit:"omit"},labelB:art,labelC:art,labelD:art,labelE:art}
+    }]});
+    assert.ok(url.endsWith("/labelC/"+art.assetId+"/"+art.revision));
+    return new Response(new Uint8Array([5]),{headers:{"Content-Type":"image/png"}});
+  });
+  const get=async()=> (await (await GET(new Request(endpoint))).json()).items[0];
+  const two=await get();
+  assert.deepEqual(two.details.vinyl,vinyl);
+  assert.equal(two.details.vinyl2.translucency,96);
+  assert.equal(two.details.discColor,"#888899");
+  assert.deepEqual(two.surfaces,{labelA:art,labelB:art,labelC:art,labelD:art});
+  const url=endpoint+"?"+new URLSearchParams({copy:row.copyId,role:"labelC",asset:art.assetId,revision:art.revision});
+  assert.equal((await GET(new Request(url))).status,200);
+  discCount=1;
+  const one=await get();
+  assert.deepEqual(one.surfaces,{labelA:art,labelB:art});assert.equal(one.details.vinyl2,undefined);
+  vinyl.translucency=125;assert.equal((await get()).details.vinyl,undefined);
+  shared=false;assert.equal((await get()).details,null);
+  shared=true;format="cd";
+  const cd=await get();
+  assert.deepEqual(cd.surfaces,{});assert.equal(cd.details.discColor,undefined);assert.equal(cd.details.vinyl,undefined);
+  visible=false;assert.equal(await get(),undefined);
+});
