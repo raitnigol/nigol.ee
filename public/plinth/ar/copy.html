@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191817">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, noarchive">
+<title>Tabletop view · Plinth</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./table.css">
+<link rel="stylesheet" href="./copy.css">
+<script type="module" src="./copy.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/physical-media?shelf=~"><img src="./mark.svg" width="38" height="38" alt="">Plinth</a>
+  <a class="room" href="/physical-media?shelf=~"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16V4h4v12m3 0V4m4 0 3 12"/></svg>Listening room</a>
+</header>
+<main data-state="loading">
+  <section class="stage" aria-label="Tabletop preview">
+    <div class="corners"></div>
+    <div class="render">
+      <img id="still" alt="" hidden>
+      <div id="mount"></div>
+    </div>
+    <div class="status">
+      <p role="status" id="status">Opening the tabletop view…</p>
+      <button id="retry" hidden>Try again</button>
+    </div>
+    <div class="controls" hidden>
+      <div class="angles" role="group" aria-label="Viewpoint">
+        <button data-view="angle" aria-pressed="true">Angled</button>
+        <button data-view="top" aria-pressed="false">Top</button>
+        <button data-view="back" aria-pressed="false">Back</button>
+      </div>
+      <button id="spin" aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 5 0 1 1 5 4.3M2 8v4h4"/><path d="m11 10 4 2-4 2z"/></svg>
+      </button>
+    </div>
+  </section>
+  <section class="info" aria-labelledby="title" hidden>
+    <div class="heading">
+      <div class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Tabletop AR</div>
+      <button id="more" aria-controls="title artist" aria-expanded="false" hidden>Show full title</button>
+    </div>
+    <h1 id="title"></h1>
+    <p id="artist" class="intro"></p>
+    <div id="parts" role="group" aria-label="Choose what to place" hidden>
+      <button data-part="package">Jacket</button>
+      <button data-part="a" aria-label="Side A">A</button>
+      <button data-part="b" aria-label="Side B">B</button>
+      <button data-part="c" aria-label="Side C">C</button>
+      <button data-part="d" aria-label="Side D">D</button>
+    </div>
+    <div class="spec" aria-live="polite">
+      <h2 id="piece"></h2>
+      <p id="size"></p>
+      <a id="place" aria-label="View in your space" aria-describedby="size notes instructions" hidden><img src="./mark.svg" width="25" height="25" alt=""></a>
+      <ul id="notes"></ul>
+    </div>
+    <p id="instructions" class="hint"></p>
+    <button class="copy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4M7 10l-2 2a5 5 0 0 0 7 7l2-2m3-3 2-2a5 5 0 0 0-7-7l-2 2"/></svg>Copy link
+    </button>
+    <p id="feedback" aria-live="polite"></p>
+    <input id="url" aria-label="Link to this preview" readonly hidden>
+  </section>
+  <noscript>Enable JavaScript to check that this copy is still published.</noscript>
+</main>
+</body>
+</html>

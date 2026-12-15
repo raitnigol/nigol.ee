@@ -15,6 +15,7 @@ async function start() {
 	let pending = target;
 	const dispose = mountDisplay({
 		records: "/records",
+		tabletop: source.tabletop,
 		booklet: source.booklet,
 		copy: target,
 		connect(render) {
