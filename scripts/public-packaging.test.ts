@@ -93,3 +93,18 @@ test("vinyl finishes and individual labels respect public copy, format, count an
   assert.deepEqual(cd.surfaces,{});assert.equal(cd.details.discColor,undefined);assert.equal(cd.details.vinyl,undefined);
   visible=false;assert.equal(await get(),undefined);
 });
+
+test("arrangements are ordered, visible-only and never carry editor metadata",async t=>{
+  const env={...process.env};
+  t.after(()=>{process.env=env});
+  Object.assign(process.env,{PLINTH_SHELVES_ENABLED:"1",PLINTH_PACKAGING_ENABLED:"1",RECORD_ROOM_READ_TOKEN:"fixture"});
+  const row={title:"Title",artist:"Artist",published:true,format:"cd",id:"same"};
+  const first={copyId:"one",bay:2,pose:"left"},second={copyId:"two",bay:0,pose:"stack"};
+  const layout=[{...second,draft:"private"},null,{...first,bay:-1},{...first,pose:"bad"},
+    {...first,copyId:"unknown"},first,{...first,bay:1},{...second,copyId:"lp"}];
+  t.mock.method(globalThis,"fetch",async (url:string)=>url.endsWith("/api/collection")
+    ?Response.json([{...row,copyId:"one"},{...row,id:"t",copyId:"two"},{...row,id:"l",copyId:"lp",format:"vinyl"}])
+    :Response.json({schemaVersion:1,items:[],layout,revision:"private"}));
+  const result=await GET(new Request("https://www.nigol.ee/api/shelves/packaging"));
+  assert.deepEqual(await result.json(),{schemaVersion:1,items:[],layout:[second,first]});
+});

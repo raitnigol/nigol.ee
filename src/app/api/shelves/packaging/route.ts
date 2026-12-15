@@ -63,7 +63,19 @@ function project(raw:unknown,visible:Map<string,string>){
     }
     if(details||Object.keys(surfaces).length)items.push({copyId,details,surfaces});
   }
-  return {schemaVersion:1,items};
+  // Positions attach only to separately verified public copies. Keep the
+  // manifest usable if an optional arrangement is incomplete or malformed.
+  const layout=[],placed=new Set<string>();
+  if(Array.isArray(payload.layout))for(const home of payload.layout){
+    if(!home||typeof home!=="object")continue;
+    const {copyId,bay,pose}=home as Fields;
+    if(!match(copyId,id)||placed.has(copyId)||!["cd","vinyl"].includes(visible.get(copyId)??"")||
+      typeof bay!=="number"||!Number.isInteger(bay)||bay<0||bay>2||
+      typeof pose!=="string"||!["spine","face","left","right","stack"].includes(pose)||
+      (pose==="stack"&&visible.get(copyId)!=="cd"))continue;
+    layout.push({copyId,bay,pose});placed.add(copyId);
+  }
+  return {schemaVersion:1,items,...(layout.length?{layout}:{})};
 }
 export async function GET(request:Request){
   const headers=headersFor(request);
