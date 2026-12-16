@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import monogram from "../assets/nigol.png";
 import { SiteSearch } from "./SiteSearch";
 import { IntentLink } from "./IntentLink";
 import { usePathname } from "next/navigation";
@@ -33,7 +35,17 @@ export default function SiteHeader() {
 					aria-label="nigol.ee home"
 					className="site-logo focus-ring font-heading text-xl font-extrabold tracking-tighter text-white sm:text-2xl"
 				>
-					nigol<span className="text-blue-400">.ee</span>
+					<Image
+						src={monogram}
+						alt=""
+						width={38}
+						height={38}
+						unoptimized
+						loading="eager"
+					/>
+					<span>
+						nigol<span className="text-blue-400">.ee</span>
+					</span>
 				</IntentLink>
 				<nav className="site-nav primary-nav" aria-label="Primary">
 					{pages.map(({ href, title, color }) => {

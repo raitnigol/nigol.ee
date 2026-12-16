@@ -17,6 +17,7 @@ import {
 	useState
 } from "react";
 import { recordPath } from "../../lib/recordPath";
+import { spotifyListeningRoomEnabled } from "../../lib/site";
 import {
 	type ShelfRecord,
 	type ShelfPayload,
@@ -105,6 +106,9 @@ export function CollectionShowcase({
 		() => catalogue.map(unpackShelfRecord),
 		[catalogue]
 	);
+	const showListeningRoom =
+		spotifyListeningRoomEnabled &&
+		records.some(record => record.spotifyUrl);
 	const [format, setFormat] = useState<Format>(initial.format);
 	const [sort, setSort] = useState<Sort>(initial.sort);
 	const [view, setView] = useState<"grid" | "list">(initial.view);
@@ -170,6 +174,9 @@ export function CollectionShowcase({
 	}, []);
 	useEffect(() => {
 		function readHash(event?: HashChangeEvent) {
+			// Old player bookmarks still reach the Spotify charts when the room is off.
+			if (location.hash === "#listening" && !showListeningRoom)
+				history.replaceState(history.state, "", "#spotify-listening");
 			const hash = location.hash;
 			if (hash.startsWith("#record=")) {
 				let match: ShelfRecord | undefined;
@@ -259,7 +266,7 @@ export function CollectionShowcase({
 			controller.abort();
 			window.removeEventListener("hashchange", readHash);
 		};
-	}, [records, browseFormat]);
+	}, [records, browseFormat, showListeningRoom]);
 	useLayoutEffect(() => {
 		if (position === null) releasePreview();
 		else if (position) return restorePosition(position.y, position.card);
@@ -293,7 +300,6 @@ export function CollectionShowcase({
 		if (pool.length)
 			openRecord(pool[Math.floor(Math.random() * pool.length)]);
 	}
-	const hasSpotify = records.some(record => record.spotifyUrl);
 	return (
 		<div className="rr-room" id="physical-media">
 			<PlinthHost />
@@ -361,7 +367,7 @@ export function CollectionShowcase({
 							<Link href="/records/artists" prefetch={false}>
 								Artists
 							</Link>
-							{hasSpotify && (
+							{showListeningRoom && (
 								<a href="#listening">Listening room</a>
 							)}
 							<a href="#spotify-listening">Listening history</a>
@@ -611,7 +617,7 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
-			{hasSpotify && (
+			{showListeningRoom && (
 				<LazyListeningRoom
 					records={records}
 					state={listening}

@@ -1,183 +1,252 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
-import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-
+import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import type { RankedArtist, RankedTrack } from "../lib/listeningHistory";
+import { ChartCard } from "./ChartCard";
 import { ListeningRetry, type Recovery } from "./ListeningRetry";
 
 interface ChartProps {
-	label: string;
 	kind: "tracks" | "artists";
-	count?: number;
+	period: string;
+	items?: RankedTrack[] | RankedArtist[];
 	recovery?: Recovery;
-	isActive?: boolean;
-	onActivate?: () => void;
-	children: ReactNode;
+	onActivate: () => void;
+}
+
+type Drag = {
+	id: number;
+	x: number;
+	left: number;
+};
+
+// Use the actual card spacing, including fractional widths at browser zoom.
+function pageSize(rail: HTMLElement) {
+	const gap = parseFloat(getComputedStyle(rail).columnGap);
+	const step = rail.firstElementChild!.getBoundingClientRect().width + gap;
+	const size = Math.round((rail.clientWidth + gap) / step);
+	const start = Math.max(
+		0,
+		Math.min(
+			rail.childElementCount - size,
+			Math.round(rail.scrollLeft / step)
+		)
+	);
+	return { start, size, step };
+}
+
+function goTo(rail: HTMLElement, index: number, step: number) {
+	rail.scrollTo({
+		left: index * step,
+		behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+			? "instant"
+			: "smooth"
+	});
 }
 
 export function ChartCarousel({
-	label,
 	kind,
-	count,
+	period,
+	items,
 	recovery,
-	isActive,
-	onActivate,
-	children
+	onActivate
 }: ChartProps) {
-	const scrollRef = useRef<HTMLDivElement>(null);
-	const [canScrollLeft, setCanScrollLeft] = useState(false);
-	const [canScrollRight, setCanScrollRight] = useState(false);
-
-	const updateScrollState = useCallback(() => {
-		const el = scrollRef.current;
-		if (!el) return;
-
-		const { scrollLeft, scrollWidth, clientWidth } = el;
-		setCanScrollLeft(scrollLeft > 4);
-		setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
-	}, []);
+	const railRef = useRef<HTMLDivElement>(null);
+	const drag = useRef<Drag | null>(null);
+	const [page, setPage] = useState({ start: 0, size: 0 });
+	const count = items?.length;
+	const title = `Top ${kind}`;
+	const scrollable = !!count && page.size > 0 && count > page.size;
+	const end = page.start + page.size;
 
 	useEffect(() => {
-		updateScrollState();
-
-		const el = scrollRef.current;
-		if (!el) return;
-
-		const onScroll = () => {
-			onActivate?.();
-			updateScrollState();
+		const rail = railRef.current;
+		if (!rail || !count || count < 2) return;
+		const measure = () => {
+			const { start, size } = pageSize(rail);
+			setPage(old =>
+				old.start === start && old.size === size ? old : { start, size }
+			);
 		};
-
-		el.addEventListener("scroll", onScroll, { passive: true });
-		const resizeObserver = new ResizeObserver(updateScrollState);
-		resizeObserver.observe(el);
-
+		const observer = new ResizeObserver(measure);
+		observer.observe(rail);
+		observer.observe(rail.firstElementChild!);
+		rail.addEventListener("scroll", measure, { passive: true });
 		return () => {
-			el.removeEventListener("scroll", onScroll);
-			resizeObserver.disconnect();
+			observer.disconnect();
+			rail.removeEventListener("scroll", measure);
 		};
-	}, [count, updateScrollState, onActivate]);
+	}, [count]);
 
-	const scrollBy = (direction: "left" | "right") => {
-		const el = scrollRef.current;
-		if (!el) return;
+	function turn(direction: number) {
+		const rail = railRef.current!;
+		const { start, size, step } = pageSize(rail);
+		goTo(rail, start + direction * size, step);
+	}
 
-		onActivate?.();
-		el.scrollBy({
-			left:
-				direction === "left"
-					? -el.clientWidth * 0.85
-					: el.clientWidth * 0.85,
-			behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-				.matches
-				? "instant"
-				: "smooth"
-		});
-	};
+	// Capture only once the mouse actually moves. A click still opens Spotify,
+	// and touchscreens and trackpads keep native momentum and scroll snapping.
+	function move(event: PointerEvent<HTMLDivElement>) {
+		const start = drag.current;
+		if (!start || start.id !== event.pointerId) return;
+		const rail = event.currentTarget;
+		const distance = start.x - event.clientX;
+		if (!rail.hasPointerCapture(start.id)) {
+			if (Math.abs(distance) < 6) return;
+			rail.setPointerCapture(start.id);
+			rail.dataset.dragging = "";
+		}
+		rail.scrollLeft = start.left + distance;
+	}
 
-	const handleActivate = () => onActivate?.();
+	function finish(event: PointerEvent<HTMLDivElement>) {
+		const start = drag.current;
+		if (!start || start.id !== event.pointerId) return;
+		drag.current = null;
+		const rail = event.currentTarget;
+		if (rail.dataset.dragging === undefined) return;
+		const { step, start: nearest } = pageSize(rail);
+		const first = Math.round(start.left / step);
+		const delta = rail.scrollLeft - start.left;
+		delete rail.dataset.dragging;
+		// A short deliberate swipe should still advance a full card.
+		const target =
+			nearest === first && Math.abs(delta) > 32
+				? first + Math.sign(delta)
+				: nearest;
+		goTo(rail, target, step);
+	}
 
 	return (
 		<section
-			className={`group/carousel relative mb-12 min-w-0 transition-opacity duration-300 ${
-				isActive ? "opacity-100" : "opacity-75 hover:opacity-90"
-			}`}
-			aria-label={label}
+			className={`rr-chart rr-chart--${kind}`}
+			aria-label={`${title}, ${period.toLowerCase()}`}
 			aria-roledescription="carousel"
 			data-recovery-scope=""
-			onPointerDown={handleActivate}
-			onFocus={handleActivate}
+			onPointerDown={onActivate}
+			onFocus={onActivate}
+			onWheel={event => {
+				if (event.deltaX) onActivate();
+			}}
 		>
-			<div
-				ref={scrollRef}
-				className="overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-1"
-			>
-				<div className="grid w-max grid-flow-col grid-rows-2 items-start gap-3 md:gap-x-4 md:gap-y-6 auto-cols-[8.25rem] xs:auto-cols-[9rem] md:auto-cols-[10rem] lg:auto-cols-[10.5rem]">
-					{children}
-					{/* One invisible column keeps both grid rows sized exactly like loading cards. */}
+			<div className="rr-chart-heading">
+				<h3 className="rr-subheading">
+					{title} <span>{period}</span>
+				</h3>
+				{scrollable && (
+					<div className="rr-chart-controls">
+						<span
+							className="rr-chart-range"
+							aria-live="polite"
+							aria-atomic="true"
+						>
+							{page.start + 1}–{end} <span>/ {count}</span>
+						</span>
+						<button
+							type="button"
+							aria-label={`Previous ${kind}, ${period.toLowerCase()}`}
+							disabled={page.start <= 0}
+							onClick={() => turn(-1)}
+						>
+							<ArrowLeftIcon aria-hidden="true" />
+						</button>
+						<button
+							type="button"
+							aria-label={`Next ${kind}, ${period.toLowerCase()}`}
+							disabled={end >= count}
+							onClick={() => turn(1)}
+						>
+							<ArrowRightIcon aria-hidden="true" />
+						</button>
+					</div>
+				)}
+			</div>
+			<div className="rr-chart-body">
+				<div
+					ref={railRef}
+					className="rr-chart-rail no-scrollbar"
+					data-scrollable={scrollable || undefined}
+					onPointerDown={event => {
+						if (
+							!scrollable ||
+							event.pointerType !== "mouse" ||
+							event.button !== 0
+						)
+							return;
+						drag.current = {
+							id: event.pointerId,
+							x: event.clientX,
+							left: event.currentTarget.scrollLeft
+						};
+					}}
+					onPointerMove={move}
+					onPointerUp={finish}
+					onPointerCancel={finish}
+					onLostPointerCapture={finish}
+					onPointerLeave={event => {
+						if (
+							!event.currentTarget.hasPointerCapture(
+								event.pointerId
+							)
+						)
+							finish(event);
+					}}
+					onKeyDown={event => {
+						if (
+							!count ||
+							event.metaKey ||
+							event.ctrlKey ||
+							event.altKey
+						)
+							return;
+						const rail = event.currentTarget;
+						const current = Array.prototype.indexOf.call(
+							rail.children,
+							event.target
+						);
+						if (current === -1) return;
+						const targets: Record<string, number> = {
+							Home: 0,
+							End: count - 1,
+							ArrowLeft: current - 1,
+							ArrowRight: current + 1
+						};
+						if (!(event.key in targets)) return;
+						event.preventDefault();
+						const card = rail.children[targets[event.key]] as
+							| HTMLElement
+							| undefined;
+						card?.focus();
+					}}
+				>
+					{items?.map((item, index) => (
+						<ChartCard key={item.id} rank={index + 1} item={item} />
+					))}
 					{!count &&
 						Array.from(
-							{ length: count === undefined ? 16 : 2 },
-							(_, i) => (
+							{ length: count === undefined ? 6 : 1 },
+							(_, index) => (
 								<div
-									key={i}
+									key={index}
 									aria-hidden="true"
 									className={`rr-chart-tile ${
-										kind === "artists"
-											? "rr-chart-artist"
-											: ""
-									} ${
-										count === undefined
-											? "snap-start snap-always animate-pulse"
-											: "invisible"
+										count === 0
+											? "invisible"
+											: "animate-pulse"
 									}`}
 								/>
 							)
 						)}
 				</div>
+				{count === 0 && (
+					<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-white">
+						<p role="status" tabIndex={-1} data-chart-message="">
+							{recovery
+								? "These rankings are temporarily unavailable."
+								: "No listening data for this period."}
+						</p>
+						{recovery && <ListeningRetry recovery={recovery} />}
+					</div>
+				)}
 			</div>
-			{count === 0 && (
-				<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-white">
-					<p role="status" tabIndex={-1} data-chart-message="">
-						{recovery
-							? "These rankings are temporarily unavailable."
-							: "No listening data for this period."}
-					</p>
-					{recovery && <ListeningRetry recovery={recovery} />}
-				</div>
-			)}
-			{(count ?? 0) > 2 && (canScrollLeft || canScrollRight) && (
-				<>
-					<CarouselArrow
-						direction="left"
-						disabled={!canScrollLeft}
-						onClick={() => scrollBy("left")}
-						label={`Scroll ${kind} left`}
-					/>
-					<CarouselArrow
-						direction="right"
-						disabled={!canScrollRight}
-						onClick={() => scrollBy("right")}
-						label={`Scroll ${kind} right`}
-					/>
-				</>
-			)}
 		</section>
-	);
-}
-
-interface CarouselArrowProps {
-	direction: "left" | "right";
-	disabled: boolean;
-	onClick: () => void;
-	label: string;
-}
-
-function CarouselArrow({
-	direction,
-	disabled,
-	onClick,
-	label
-}: CarouselArrowProps) {
-	const Icon = direction === "left" ? ChevronLeftIcon : ChevronRightIcon;
-
-	return (
-		<button
-			type="button"
-			disabled={disabled}
-			onClick={event => {
-				event.stopPropagation();
-				onClick();
-			}}
-			aria-label={label}
-			className={`focus-ring absolute top-1/2 z-10 -translate-y-1/2 rounded-lg bg-black/60 p-2 text-white backdrop-blur-sm transition-opacity duration-200 hover:bg-black/75 ${
-				direction === "left" ? "left-1 md:left-2" : "right-1 md:right-2"
-			} ${
-				disabled
-					? "pointer-events-none opacity-0"
-					: "pointer-events-none opacity-0 group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100 group-focus-within/carousel:pointer-events-auto group-focus-within/carousel:opacity-100"
-			}`}
-		>
-			<Icon className="h-7 w-7 md:h-8 md:w-8" />
-		</button>
 	);
 }
