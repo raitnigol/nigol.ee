@@ -18,7 +18,9 @@ Visitors can browse exact artist credits at `/records/artists`. Each artist page
 
 ## Site search and music
 
-Open **Search** or press Ctrl+K or Cmd+K. The dialog loads pages, social links, artwork details and releases on demand. It requests artists and records from `/api/search` when opened. Queries run in the browser.
+Open **Search** with `/`, Ctrl+K or Cmd+K. Combine plain text with `format:vinyl`, `format:cd`, `format:mixed`, `year:2016` and `signed` in either search. The year matches the displayed album year. Plain text also searches pressing dates. On the shelf, the year and signature controls edit those same filters. Use the arrow keys to browse a filtered selection and Escape to return to the last record viewed.
+
+The dialog loads pages, social links, artwork details and releases on demand. It requests artists and records from `/api/search` when opened. Queries run in the browser.
 
 Edit `fundedReleases` in `src/data/pohhu.ts` to update `/music/releases/[slug]`. Keep published slugs stable. Credit the musicians on each card and list funding for the physical edition separately. The optional `recordId` connects a CD to its published record and its current Plinth copy. The Kivi Baar archive uses the exhibition photos and poster from the same file. Keep their file stems stable for shared photo links.
 

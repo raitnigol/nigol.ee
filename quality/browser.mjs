@@ -180,6 +180,9 @@ async function search(page) {
 		await results.first().getAttribute("href"),
 		"/records/cd-xxxtentacion-question-mark"
 	);
+	await input.fill("format:cd year:2015 Rocky");
+	await dialog.getByText("1 result", { exact: true }).waitFor();
+	assert.match(await results.first().innerText(), /AT.LONG.LAST/);
 	await input.fill("XXXTENTACION");
 	const artist = dialog.getByRole("group", { name: "Artists" });
 	const records = dialog.getByRole("group", { name: "Records" });
@@ -329,7 +332,63 @@ async function shelf(page, columns) {
 		)
 		.waitFor();
 	assert.equal(await cards.count(), 1);
+	await searchBox.fill("format:cd year:2015 Rocky");
+	const year = page.getByRole("combobox", { name: "Album year" });
+	const signed = page.getByRole("button", { name: "Signed", exact: true });
+	assert.equal(await year.inputValue(), "2015");
+	assert.equal(await cards.count(), 1);
+	await signed.click();
+	await page.getByText("No matching records.", { exact: true }).waitFor();
+	assert.equal(
+		await searchBox.inputValue(),
+		"format:cd year:2015 Rocky signed"
+	);
+	await scan(page, "Empty filtered shelf");
+	await signed.click();
+	await year.selectOption("");
+	assert.equal(await searchBox.inputValue(), "format:cd Rocky");
+	await page.locator(".rr-formats button").first().click();
+	assert.equal(await searchBox.inputValue(), "Rocky");
 	await searchBox.clear();
+	await year.selectOption("2015");
+	await page.locator(".rr-formats button").filter({ hasText: "CDs" }).click();
+	await page.locator(".rr-tools .rr-sort select").selectOption("artist");
+	await page.getByRole("button", { name: "Compact index" }).click();
+	const links = () => cards.evaluateAll(items => items.map(a => a.href));
+	const before = await links();
+	assert(before.length > 1);
+	await scan(page, "Filtered list");
+	const origin = new URL(page.url()).origin;
+	await page
+		.context()
+		.grantPermissions(["clipboard-write", "clipboard-read"], { origin });
+	await page.getByRole("button", { name: "Copy shelf link" }).click();
+	await page.getByText("Link copied", { exact: true }).waitFor();
+	const shared = new URL(
+		await page.evaluate(() => navigator.clipboard.readText())
+	);
+	assert.equal(shared.origin, origin);
+	assert.equal(shared.hash, "#collection");
+	assert.equal(shared.searchParams.get("q"), "year:2015");
+	assert.equal(shared.searchParams.get("format"), "cd");
+	assert.equal(shared.searchParams.get("view"), "list");
+	assert.equal(shared.searchParams.get("sort"), "artist");
+	const fresh = await setupPage(
+		page.context().browser(),
+		origin,
+		page.viewportSize()
+	);
+	try {
+		await fresh.goto(shared.href);
+		await fresh.locator("#shelf-records.rr-list").waitFor();
+		const restored = await fresh
+			.locator("#shelf-records .rr-record")
+			.evaluateAll(items => items.map(a => a.href));
+		assert.deepEqual(restored, before);
+	} finally {
+		await fresh.close();
+	}
+	await page.getByRole("button", { name: "Reset shelf" }).click();
 	const chart = page.locator("#collection-history");
 	await chart.scrollIntoViewIfNeeded();
 	await chart.locator(".history-split").waitFor();
