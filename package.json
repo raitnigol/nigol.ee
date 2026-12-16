@@ -22,9 +22,9 @@
 		"test": "node --import tsx --test scripts/*.test.ts"
 	},
 	"dependencies": {
-		"@fontsource-variable/league-spartan": "^5.2.0",
-		"@fontsource/inter": "^5.3.0",
-		"@fontsource/outfit": "^5.3.0",
+		"@fontsource-variable/league-spartan": "^5.3.1",
+		"@fontsource/inter": "^5.3.2",
+		"@fontsource/outfit": "^5.3.1",
 		"@heroicons/react": "^2.2.0",
 		"@vercel/analytics": "^1.5.0",
 		"@vercel/speed-insights": "^1.2.0",
@@ -37,9 +37,9 @@
 		"react-intersection-observer": "11.0.1",
 		"react-photo-album": "3.6.2",
 		"server-only": "^0.0.1",
-		"sharp": "0.35.5",
+		"sharp": "0.35.6",
 		"swr": "^2.3.0",
-		"yet-another-react-lightbox": "3.33.1"
+		"yet-another-react-lightbox": "3.33.2"
 	},
 	"devDependencies": {
 		"@types/fontkit": "2.0.9",
@@ -47,14 +47,14 @@
 		"@types/react": "^19",
 		"@types/react-dom": "^19",
 		"@types/spotify-api": "^0.0.26",
-		"autoprefixer": "^10.4.2",
+		"autoprefixer": "^10.7.1",
 		"eslint": "^9.39.0",
 		"eslint-config-next": "16.4.6",
-		"postcss": "^8.4.31",
+		"postcss": "^8.5.35",
 		"prettier": "^2.8.8",
-		"sass": "^1.50.0",
+		"sass": "^1.109.0",
 		"tailwindcss": "^3.4.17",
-		"tsx": "^4.22.4",
+		"tsx": "^4.23.16",
 		"typescript": "^5.9.0"
 	}
 }
