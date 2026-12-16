@@ -1955,6 +1955,7 @@ body:has(.rr-plinth[open]) {
 .history-plot {
 	display: grid;
 	grid-template-columns: var(--plot-label) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
 	height: 10rem;
 	margin-right: 0.6rem;
 	color: var(--plot-accent);

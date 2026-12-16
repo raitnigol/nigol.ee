@@ -184,6 +184,17 @@ async function shelf(page, columns) {
 	await chart.scrollIntoViewIfNeeded();
 	await chart.getByRole("button", { name: /CDs/ }).click();
 	const slider = chart.getByRole("slider", { name: "Explore changes" });
+	assert(
+		await chart.evaluate(
+			element =>
+				element
+					.querySelector(".history-plot svg")
+					.getBoundingClientRect().bottom <
+				element.querySelector(".history-dates").getBoundingClientRect()
+					.top
+		),
+		"The chart overlaps the date labels"
+	);
 	await slider.press("ArrowLeft");
 	assert.match(await chart.locator("output").innerText(), /130 CDs/);
 	await slider.press("ArrowRight");
