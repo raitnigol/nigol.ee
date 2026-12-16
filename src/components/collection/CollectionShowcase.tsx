@@ -114,9 +114,11 @@ function Sleeve({
 
 export function CollectionShowcase({
 	catalogue,
+	selections,
 	initial
 }: {
 	catalogue: ShelfPayload[];
+	selections: React.ReactNode;
 	initial: ShelfFilters;
 }) {
 	const records = useMemo(
@@ -325,6 +327,7 @@ export function CollectionShowcase({
 				[
 					"#collection",
 					"#collection-history",
+					"#selections",
 					"#listening",
 					"#spotify-listening"
 				].includes(hash)
@@ -884,6 +887,7 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
+			{selections}
 			<CollectionHistory counts={counts} records={records} />
 			{showListeningRoom && (
 				<LazyListeningRoom

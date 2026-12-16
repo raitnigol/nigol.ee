@@ -495,6 +495,7 @@ async function check(browser, origin, viewport, columns) {
 		"/colophon",
 		"/physical-media",
 		"/records",
+		"/records/shelves/mobb-deep",
 		"/music/releases/12-liitrit",
 		"/music/releases/parnu-tartu-mixtape"
 	]) {

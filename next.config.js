@@ -19,7 +19,7 @@ const config = {
 	},
 	poweredByHeader: false,
 	outputFileTracingIncludes: {
-		"/records/*/share.png": [
+		"/records/**/share.png": [
 			"./node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff",
 			"./node_modules/@fontsource/outfit/files/outfit-latin-800-normal.woff"
 		],

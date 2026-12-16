@@ -1,3 +1,5 @@
+import { HandpickedShelves } from "../../components/collection/HandpickedShelves";
+import "../../styles/handpicked.css";
 import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
 import { CollectionShowcase } from "../../components/collection/CollectionShowcase";
@@ -28,6 +30,7 @@ export default async function PhysicalMediaPage({
 		<CollectionShowcase
 			initial={readFilters(params)}
 			catalogue={records.map(shelfPayload)}
+			selections={<HandpickedShelves records={records} />}
 		/>
 	);
 }

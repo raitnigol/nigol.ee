@@ -9,6 +9,7 @@ const { parse } = createRequire(import.meta.url)(
 // Fetch from the selected deployment, even when its metadata points to production.
 const origin = "https://www.nigol.ee";
 const target = new URL(process.argv[2] ?? origin);
+const shelf = "/records/shelves/mobb-deep";
 const cards = {
 	"/": "/profile.png",
 	"/music": "/music.png",
@@ -109,6 +110,10 @@ async function checkPage(path, image) {
 	assert.equal(bytes.readUInt32BE(16), 1200, "Incorrect image width");
 	assert.equal(bytes.readUInt32BE(20), 630, "Incorrect image height");
 	const nonce = checkPolicy(response, page);
+	if (path === shelf) {
+		assert.match(png.headers.get("cache-control") ?? "", /no-store/);
+		assert(page.querySelector(".pick-grid a[href^='/records/']"));
+	}
 	if (path === "/physical-media") {
 		const repeat = await get(path, "text/html");
 		const fresh = checkPolicy(repeat, parse(await repeat.text()));
@@ -157,6 +162,7 @@ async function checkDiscovery() {
 		if (path === "/records/sitemap.xml") {
 			assert(!sitemap.includes(`<loc>${origin}${oldRecord}</loc>`));
 			assert(sitemap.includes(`<loc>${origin}${record}</loc>`));
+			assert(sitemap.includes(`<loc>${origin}${shelf}</loc>`));
 		} else {
 			for (const route of Object.keys(cards))
 				assert(
@@ -170,6 +176,10 @@ async function checkDiscovery() {
 const checks = Object.entries(cards).map(([path, image]) => [
 	path,
 	checkPage(path, image)
+]);
+checks.push([
+	"handpicked shelf and collage",
+	checkPage(shelf, shelf + "/share.png")
 ]);
 checks.push(["record alias and share card", checkEdition()]);
 checks.push(["robots and sitemaps", checkDiscovery()]);

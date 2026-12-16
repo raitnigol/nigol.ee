@@ -15,6 +15,7 @@ const coverSlots = {
 		width: 260,
 		sizes: "(max-width: 44rem) min(56vw, 13.3rem), min(25vw, 16.3rem)"
 	},
+	selection: { width: 96, sizes: undefined },
 	list: { width: 48, sizes: undefined },
 	preview: { width: 192, sizes: "(max-width: 42rem) 45vw, min(15vw, 13rem)" },
 	deck: {
