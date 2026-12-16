@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/20/solid";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { physicalReleases, releasePath } from "../../data/pohhu";
 import { EditionComparison } from "./EditionComparison";
@@ -20,14 +21,21 @@ const artworkCredits = new Map([
 export function RecordDetail({
 	record,
 	versions,
+	position,
+	total,
+	onMove,
 	onClose
 }: {
 	record: ShelfRecord;
 	versions: ShelfRecord[];
+	position: number;
+	total: number;
+	onMove: (delta: -1 | 1) => void;
 	onClose: () => void;
 }) {
 	const ref = useRef<HTMLDialogElement>(null);
-	useEffect(() => {
+	const canBrowse = position >= 0 && total > 1;
+	useLayoutEffect(() => {
 		const dialog = ref.current;
 		const opener = document.activeElement;
 		dialog?.showModal();
@@ -38,11 +46,45 @@ export function RecordDetail({
 		};
 	}, []);
 
+	useLayoutEffect(() => {
+		const dialog = ref.current;
+		if (!dialog) return;
+		dialog.scrollTop = 0;
+		if (!dialog.contains(document.activeElement))
+			dialog
+				.querySelector<HTMLButtonElement>(".rr-dialog-close")
+				?.focus({ preventScroll: true });
+	}, [record.copyId]);
+
 	return (
 		<dialog
 			ref={ref}
 			aria-labelledby="rr-detail-title"
 			className="rr-dialog"
+			onKeyDown={event => {
+				if (
+					!canBrowse ||
+					event.defaultPrevented ||
+					event.nativeEvent.isComposing ||
+					event.altKey ||
+					event.ctrlKey ||
+					event.metaKey ||
+					event.shiftKey ||
+					(event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+				)
+					return;
+				const target = event.target;
+				if (
+					target instanceof HTMLElement &&
+					(target.isContentEditable ||
+						target.closest(
+							"input, textarea, select, audio, video, iframe, [role='slider'], [role='textbox'], .rr-editions__scroll"
+						))
+				)
+					return;
+				event.preventDefault();
+				onMove(event.key === "ArrowRight" ? 1 : -1);
+			}}
 			onCancel={event => {
 				event.preventDefault();
 				onClose();
@@ -60,19 +102,62 @@ export function RecordDetail({
 			}}
 		>
 			<header className="rr-dialog-bar">
-				<span className={`rr-tag rr-tag-${record.format}`}>
-					{formatNames[record.format]}
-				</span>
-				{record.year && (
-					<span className="rr-dialog-year">{record.year}</span>
+				<div className="rr-dialog-info">
+					<span className={`rr-tag rr-tag-${record.format}`}>
+						{formatNames[record.format]}
+					</span>
+					{record.year && (
+						<span className="rr-dialog-year">{record.year}</span>
+					)}
+				</div>
+				{canBrowse && (
+					<div
+						className="rr-dialog-nav"
+						role="group"
+						aria-label="Browse records"
+					>
+						<button
+							type="button"
+							aria-label="Previous record"
+							aria-disabled={position === 0}
+							title="Previous record (←)"
+							onClick={() => onMove(-1)}
+						>
+							<ArrowLeftIcon
+								width={19}
+								height={19}
+								aria-hidden="true"
+							/>
+						</button>
+						<span role="status" aria-atomic="true">
+							<span className="rr-sr">
+								{record.title} by {record.artist}, record{" "}
+							</span>
+							{position + 1} / {total}
+						</span>
+						<button
+							type="button"
+							aria-label="Next record"
+							aria-disabled={position === total - 1}
+							title="Next record (→)"
+							onClick={() => onMove(1)}
+						>
+							<ArrowRightIcon
+								width={19}
+								height={19}
+								aria-hidden="true"
+							/>
+						</button>
+					</div>
 				)}
 				<button
 					type="button"
+					className="rr-dialog-close"
 					onClick={onClose}
 					autoFocus
 					aria-label="Close record details"
 				>
-					Close{" "}
+					<span>Close</span>
 					<svg
 						viewBox="0 0 16 16"
 						aria-hidden="true"
@@ -87,7 +172,11 @@ export function RecordDetail({
 					</svg>
 				</button>
 			</header>
-			<RecordContent record={record} versions={versions} />
+			<RecordContent
+				key={record.copyId}
+				record={record}
+				versions={versions}
+			/>
 		</dialog>
 	);
 }

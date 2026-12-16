@@ -24,6 +24,7 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState
 } from "react";
 import { recordPath } from "../../lib/recordPath";
@@ -171,7 +172,55 @@ export function CollectionShowcase({
 		setAnchor((next - 1) * size);
 	}
 
+	const selectedIndex = selected
+		? filtered.findIndex(item => item.copyId === selected.copyId)
+		: -1;
+	const returnTo = useRef<string | null>(null);
+	function moveRecord(delta: -1 | 1) {
+		const index = selectedIndex + delta;
+		const next = filtered[index];
+		if (!next || selectedIndex < 0) return;
+		// Moving within a dialog must not add another Back step.
+		const state = history.state;
+		const inShelf = state?.collectionDialog === selected?.id;
+		history.replaceState(
+			inShelf ? { ...state, collectionDialog: next.id } : state,
+			"",
+			"#record=" + encodeURIComponent(next.copyId)
+		);
+		returnTo.current = next.copyId;
+		setAnchor(index);
+		setSelected(next);
+	}
+
+	// Let native Back restoration finish before bringing an offscreen card
+	// into view. Keep the original scroll offset when it is already visible.
+	useLayoutEffect(() => {
+		if (selected || !returnTo.current) return;
+		const frame = requestAnimationFrame(() => {
+			const index = visible.findIndex(
+				item => item.copyId === returnTo.current
+			);
+			returnTo.current = null;
+			const card = document.querySelectorAll<HTMLElement>(
+				"#shelf-records .rr-record"
+			)[index];
+			if (!card || document.querySelector("dialog[open]")) return;
+			card.focus({ preventScroll: true });
+			const rect = card.getBoundingClientRect();
+			const top = Math.max(
+				0,
+				document.querySelector(".site-header")?.getBoundingClientRect()
+					.bottom ?? 0
+			);
+			if (rect.top < top || rect.bottom > window.innerHeight)
+				card.scrollIntoView({ block: "center", behavior: "instant" });
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [selected, visible]);
+
 	const openRecord = useCallback((record: ShelfRecord) => {
+		returnTo.current = null;
 		setMissingRecord(false);
 		history.pushState(
 			{ ...history.state, collectionDialog: record.id },
@@ -760,8 +809,10 @@ export function CollectionShowcase({
 			</section>
 			{selected && (
 				<RecordDetail
-					key={selected.copyId}
 					record={selected}
+					position={selectedIndex}
+					total={filtered.length}
+					onMove={moveRecord}
 					versions={editions(records, selected)}
 					onClose={closeRecord}
 				/>

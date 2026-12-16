@@ -198,6 +198,13 @@ async function search(page) {
 		await trigger.evaluate(button => button === document.activeElement),
 		"Search focus was lost"
 	);
+	await page.keyboard.press("/");
+	await dialog.waitFor();
+	assert.equal(await input.inputValue(), "");
+	await input.press("/");
+	assert.equal(await input.inputValue(), "/");
+	await page.keyboard.press("Escape");
+	await dialog.waitFor({ state: "detached" });
 }
 
 async function musicNavigation(page) {
@@ -284,10 +291,37 @@ async function shelf(page, columns) {
 	await scan(page, "Shelf record dialog");
 	await page.keyboard.press("Escape");
 	await modal.waitFor({ state: "detached" });
+	// Cross the page boundary in both directions. The original Back entry
+	// must stay intact even when the selected copy changes.
+	await cards.first().click();
+	await modal.waitFor();
+	const historySize = await page.evaluate(() => history.length);
+	const prev = modal.getByRole("button", { name: "Previous record" });
+	if (columns === 2) await prev.tap();
+	else await page.keyboard.press("ArrowLeft");
+	assert.equal(
+		await modal.locator("#rr-detail-title").innerText(),
+		await cards.last().locator("strong").innerText()
+	);
+	assert.equal(await cards.last().evaluate(a => a.href), pages[0].at(-1));
+	await page.keyboard.press("/");
+	assert.equal(await page.locator("dialog.site-finder").count(), 0);
+	await page.keyboard.press("ArrowRight");
+	assert.equal(await cards.first().evaluate(a => a.href), pages[1][0]);
+	assert.equal(await page.evaluate(() => history.length), historySize);
+	await page.keyboard.press("Escape");
+	await modal.waitFor({ state: "detached" });
+	await page.waitForFunction(
+		() =>
+			document.activeElement ===
+			document.querySelector("#shelf-records .rr-record")
+	);
 	await checkBottomPager(page);
 	const searchBox = page.getByRole("searchbox", {
 		name: "Find an artist or record"
 	});
+	await searchBox.press("/");
+	assert.equal(await searchBox.inputValue(), "/");
 	await searchBox.fill("?");
 	await page
 		.locator(
