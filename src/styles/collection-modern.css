@@ -1103,7 +1103,7 @@ body:has(.rr-dialog[open]) {
 	}
 }
 
-@media (max-width: 22rem) {
+@media (max-width: 24rem) {
 	.rr-index {
 		column-gap: 0.7rem;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1208,7 +1208,7 @@ body:has(.rr-dialog[open]) {
 		var(--site-header-bar-height, 4.25rem) + 1rem
 	);
 }
-@media (max-width: 22rem) {
+@media (max-width: 24rem) {
 	.physical-media-section__description {
 		--genre-lines: 5;
 	}
@@ -1428,7 +1428,7 @@ body:has(.rr-dialog[open]) {
 		column-gap: 0.3rem;
 	}
 }
-@media (max-width: 22rem) {
+@media (max-width: 24rem) {
 	.rr-chart-meta {
 		grid-column: 1 / -1;
 		grid-row: 3;
