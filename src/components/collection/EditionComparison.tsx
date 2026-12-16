@@ -48,7 +48,7 @@ export function EditionComparison({
 									}
 								>
 									<a
-										href={recordPath(v.id)}
+										href={recordPath(v)}
 										aria-current={
 											v.id === current
 												? "page"

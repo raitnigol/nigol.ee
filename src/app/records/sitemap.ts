@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const records = await getPublishedCollection();
-	const ids = new Set(records.map(record => record.id));
+	const recordPaths = new Set(records.map(recordPath));
 	const paths = [
-		...Array.from(ids, recordPath),
+		...recordPaths,
 		...artistCounts(records).map(r => artistPath(r.artist))
 	];
 	return paths.map(path => ({ url: new URL(path, SITE_URL).href }));

@@ -1,3 +1,5 @@
+import { formatNames, recordPath } from "./recordPath";
+import type { PublishedRecord } from "./publishedRecord";
 import { firstPost } from "../data/writing";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
@@ -80,5 +82,51 @@ export function artworkMetadata(
 		...meta,
 		openGraph: { ...meta.openGraph, images },
 		twitter: { ...meta.twitter, card: "summary", images }
+	};
+}
+
+export function recordMetadata(record: PublishedRecord): Metadata {
+	const path = recordPath(record);
+	const format = formatNames[record.format];
+	const number = record.catalogNumber?.split(" / ")[0];
+	const name = [
+		record.title + " by " + record.artist,
+		format,
+		number ?? record.color
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const edition = [
+		format,
+		record.editionDate ?? record.year,
+		record.label,
+		record.catalogNumber
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const meta = pageMetadata(
+		name,
+		record.artist +
+			" — " +
+			record.title +
+			" (" +
+			edition +
+			") from Rait Nigol’s collection.",
+		path
+	);
+	const image = {
+		url: SITE_URL + path + "/share.png",
+		alt: name,
+		width: 1200,
+		height: 630
+	};
+	return {
+		...meta,
+		openGraph: { ...meta.openGraph, images: [image] },
+		twitter: {
+			...meta.twitter,
+			card: "summary_large_image",
+			images: [image]
+		}
 	};
 }

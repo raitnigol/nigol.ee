@@ -41,7 +41,7 @@ export function collectionHits(rows: PublishedRecord[]): SearchHit[] {
 		records.set(r.id, {
 			kind: "Record",
 			name: r.title,
-			href: recordPath(r.id),
+			href: recordPath(r),
 			detail: [r.artist, formatNames[r.format], r.year, r.catalogNumber]
 				.filter(Boolean)
 				.join(" · "),

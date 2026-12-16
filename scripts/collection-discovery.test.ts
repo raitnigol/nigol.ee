@@ -6,6 +6,8 @@ import { physicalReleases, releasePath } from "../src/data/pohhu";
 import {
 	artistPath,
 	editions,
+	editRecordQuery,
+	parseRecordQuery,
 	filterRecords,
 	readFilters,
 	setFilters,
@@ -309,5 +311,99 @@ test("copies of a release share one link without combining unrelated copy detail
 	assert.doesNotMatch(
 		JSON.stringify(index),
 		/private|copy-other|do.?not.?publish/i
+	);
+});
+
+test("structured filters combine with literal titles and public copy notes in both searches", () => {
+	const vinyl = {
+		...record,
+		id: "lp",
+		title: "?",
+		format: "vinyl" as const,
+		year: "2024",
+		editionDate: "2026-03-01",
+		description: "Autographed in Riga"
+	};
+	const rows = [
+		vinyl,
+		{
+			...vinyl,
+			id: "cd",
+			format: "cd" as const,
+			description: "Signed. Also on vinyl."
+		},
+		{
+			...vinyl,
+			id: "other",
+			year: "2016",
+			editionDate: "2024",
+			title: "Other"
+		},
+		{ ...vinyl, id: "plain", description: "Unsigned copy" },
+		{
+			...vinyl,
+			id: "unknown",
+			year: null,
+			description: "Signed. 2024 tour."
+		}
+	];
+	const index = collectionHits(rows);
+	index.push({ kind: "Page", name: "Vinyl signed 2024", href: "/example" });
+	for (const [q, ids] of [
+		["format:vinyl year:2024 signed", ["lp"]],
+		["riga FORMAT:Vinyl year:2024 autograph ?", ["lp"]],
+		["format:vinyl 2024 signed", ["lp", "other", "unknown"]],
+		["signed year:2026", []],
+		["format:cd year:2024", ["cd"]],
+		["format:mixed", []],
+		["format:dvd", []],
+		["year:2024 format:vinyl", ["lp", "plain"]],
+		["format:cd format:vinyl year:2023 year:2024 signed", ["lp"]]
+	] as const) {
+		assert.deepEqual(
+			filterRecords(rows, "all", q, "shelf").map(r => r.id),
+			ids,
+			q
+		);
+		assert.deepEqual(
+			searchHits(q, index)
+				.map(r => r.href)
+				.sort(),
+			ids.map(id => "/records/" + id).sort(),
+			q
+		);
+	}
+});
+
+test("visible controls can remove just one filter and the remaining shelf round-trips", () => {
+	const query = "A$AP  format:vinyl YEAR:2016  year:2024 autographed";
+	assert.equal(
+		editRecordQuery(query, "format"),
+		"A$AP YEAR:2016 year:2024 autographed"
+	);
+	assert.equal(
+		editRecordQuery(query, "signed"),
+		"A$AP format:vinyl YEAR:2016 year:2024"
+	);
+	const updated = editRecordQuery(query, "year", "year:2015");
+	assert.equal(updated, "A$AP format:vinyl autographed year:2015");
+	assert.deepEqual(parseRecordQuery(updated), {
+		words: ["A$AP"],
+		year: "2015",
+		format: "vinyl",
+		signed: true
+	});
+	const chosen = readFilters(
+		new URLSearchParams({
+			format: "cd",
+			q: updated,
+			view: "list",
+			sort: "artist"
+		})
+	);
+	assert.equal(chosen.format, "all");
+	assert.deepEqual(
+		readFilters(new URL(shelfPath(chosen), SITE_URL).searchParams),
+		chosen
 	);
 });

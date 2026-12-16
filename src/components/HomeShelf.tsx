@@ -102,7 +102,7 @@ export function HomeShelf() {
 								<li key={record.id}>
 									<IntentLink
 										className="focus-ring"
-										href={recordPath(record.id)}
+										href={recordPath(record)}
 									>
 										<RecordArt
 											record={record}

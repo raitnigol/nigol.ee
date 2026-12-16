@@ -1,3 +1,4 @@
+const recordSlugs = require("./src/data/recordSlugs.json");
 const basePolicy = "base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'";
 const securityHeaders = [
 	{ key: "Content-Security-Policy", value: basePolicy },
@@ -18,6 +19,10 @@ const config = {
 	},
 	poweredByHeader: false,
 	outputFileTracingIncludes: {
+		"/records/*/share.png": [
+			"./node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff",
+			"./node_modules/@fontsource/outfit/files/outfit-latin-800-normal.woff"
+		],
 		"/api/shelves/ar/**": ["./node_modules/@fontsource/inter/files/inter-*-600-normal.woff"]
 	},
 	reactStrictMode: true,
@@ -101,6 +106,11 @@ const config = {
 	},
 	async redirects() {
 		return [
+			...Object.entries(recordSlugs).map(([id, slug]) => ({
+				source: "/records/" + id,
+				destination: "/records/" + slug,
+				permanent: true
+			})),
 			{
 				source: "/digital-art/tell-your-mother-you-love-her",
 				destination: "/digital-art",

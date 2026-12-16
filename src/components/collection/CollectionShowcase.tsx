@@ -6,6 +6,9 @@ import {
 	MagnifyingGlassIcon,
 	ArrowPathIcon,
 	ChevronDownIcon,
+	CalendarDaysIcon,
+	PencilIcon,
+	CheckIcon,
 	ArrowUpRightIcon,
 	ArrowDownIcon
 } from "@heroicons/react/24/outline";
@@ -13,7 +16,10 @@ import { CollectionHistory } from "./CollectionHistory";
 import { CopyLink } from "../CopyLink";
 import {
 	editions,
+	editRecordQuery,
 	filterRecords,
+	parseRecordQuery,
+	queryLimit,
 	setFilters,
 	shelfPage,
 	shelfPath,
@@ -24,6 +30,7 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState
 } from "react";
 import { recordPath } from "../../lib/recordPath";
@@ -147,6 +154,28 @@ export function CollectionShowcase({
 			),
 		[records]
 	);
+	const { format: typedFormat, year, signed } = parseRecordQuery(query);
+	const years = useMemo(() => {
+		const values = new Set<string>();
+		for (const r of records)
+			if (r.year && /^\d{4}$/.test(r.year)) values.add(r.year);
+		if (year) values.add(year);
+		return [...values].sort().reverse();
+	}, [records, year]);
+	const yearFull =
+		!year &&
+		editRecordQuery(query, "year", "year:0000").length > queryLimit;
+	const signedFull =
+		!signed &&
+		editRecordQuery(query, "signed", "signed").length > queryLimit;
+	function search(value: string) {
+		if (parseRecordQuery(value).format) {
+			syncFormatLink("all");
+			setFormat("all");
+		}
+		setQuery(value);
+		setAnchor(0);
+	}
 	const filtered = useMemo(
 		() => filterRecords(records, format, query, sort),
 		[records, format, query, sort]
@@ -171,7 +200,55 @@ export function CollectionShowcase({
 		setAnchor((next - 1) * size);
 	}
 
+	const selectedIndex = selected
+		? filtered.findIndex(item => item.copyId === selected.copyId)
+		: -1;
+	const returnTo = useRef<string | null>(null);
+	function moveRecord(delta: -1 | 1) {
+		const index = selectedIndex + delta;
+		const next = filtered[index];
+		if (!next || selectedIndex < 0) return;
+		// Moving within a dialog must not add another Back step.
+		const state = history.state;
+		const inShelf = state?.collectionDialog === selected?.id;
+		history.replaceState(
+			inShelf ? { ...state, collectionDialog: next.id } : state,
+			"",
+			"#record=" + encodeURIComponent(next.copyId)
+		);
+		returnTo.current = next.copyId;
+		setAnchor(index);
+		setSelected(next);
+	}
+
+	// Let native Back restoration finish before bringing an offscreen card
+	// into view. Keep the original scroll offset when it is already visible.
+	useLayoutEffect(() => {
+		if (selected || !returnTo.current) return;
+		const frame = requestAnimationFrame(() => {
+			const index = visible.findIndex(
+				item => item.copyId === returnTo.current
+			);
+			returnTo.current = null;
+			const card = document.querySelectorAll<HTMLElement>(
+				"#shelf-records .rr-record"
+			)[index];
+			if (!card || document.querySelector("dialog[open]")) return;
+			card.focus({ preventScroll: true });
+			const rect = card.getBoundingClientRect();
+			const top = Math.max(
+				0,
+				document.querySelector(".site-header")?.getBoundingClientRect()
+					.bottom ?? 0
+			);
+			if (rect.top < top || rect.bottom > window.innerHeight)
+				card.scrollIntoView({ block: "center", behavior: "instant" });
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [selected, visible]);
+
 	const openRecord = useCallback((record: ShelfRecord) => {
+		returnTo.current = null;
 		setMissingRecord(false);
 		history.pushState(
 			{ ...history.state, collectionDialog: record.id },
@@ -541,9 +618,15 @@ export function CollectionShowcase({
 								<button
 									type="button"
 									key={key}
-									aria-pressed={format === key}
+									aria-pressed={
+										(typedFormat ?? format) === key
+									}
 									onClick={() => {
 										syncFormatLink(key);
+										if (typedFormat)
+											setQuery(
+												editRecordQuery(query, "format")
+											);
 										setFormat(key);
 										setAnchor(0);
 									}}
@@ -563,12 +646,10 @@ export function CollectionShowcase({
 						<input
 							type="search"
 							placeholder="Artist, title, pressing or country"
-							maxLength={160}
+							maxLength={queryLimit}
 							value={query}
-							onChange={event => {
-								setQuery(event.target.value);
-								setAnchor(0);
-							}}
+							aria-describedby="rr-search-help"
+							onChange={event => search(event.target.value)}
 						/>
 					</label>
 					<label className="rr-sort">
@@ -633,7 +714,83 @@ export function CollectionShowcase({
 						))}
 					</div>
 				</div>
+				<p id="rr-search-help" className="rr-sr">
+					Combine words and filters, for example format:vinyl
+					year:2024 signed. Year refers to the album year.
+				</p>
 				<div className="rr-results rr-shelf-results" tabIndex={-1}>
+					<div
+						role="group"
+						aria-label="Album year and signature"
+						className="rr-refine"
+					>
+						<label className="rr-sort" data-active={!!year}>
+							<CalendarDaysIcon
+								width={17}
+								height={17}
+								aria-hidden="true"
+							/>
+							<select
+								aria-label="Album year"
+								disabled={yearFull}
+								value={year ?? ""}
+								onChange={event => {
+									const value = event.target.value;
+									search(
+										editRecordQuery(
+											query,
+											"year",
+											value && "year:" + value
+										)
+									);
+								}}
+							>
+								<option value="">All years</option>
+								{years.map(y => (
+									<option value={y} key={y}>
+										{y}
+									</option>
+								))}
+							</select>
+							<ChevronDownIcon
+								width={16}
+								height={16}
+								aria-hidden="true"
+							/>
+						</label>
+						<button
+							type="button"
+							aria-pressed={signed}
+							disabled={signedFull}
+							onClick={() =>
+								search(
+									editRecordQuery(
+										query,
+										"signed",
+										signed ? "" : "signed"
+									)
+								)
+							}
+						>
+							{signed ? (
+								<CheckIcon
+									width={17}
+									height={17}
+									aria-hidden="true"
+								/>
+							) : (
+								<PencilIcon
+									width={16}
+									height={16}
+									aria-hidden="true"
+								/>
+							)}
+							Signed
+						</button>
+						{(yearFull || signedFull) && (
+							<span>Shorten the search to add more filters.</span>
+						)}
+					</div>
 					<p role="status" aria-atomic="true">
 						{pages > 1 && (
 							<>
@@ -660,7 +817,7 @@ export function CollectionShowcase({
 						{visible.map(record => (
 							<li key={record.copyId}>
 								<a
-									href={recordPath(record.id)}
+									href={recordPath(record)}
 									className="rr-record"
 									onClick={event => {
 										if (
@@ -760,8 +917,10 @@ export function CollectionShowcase({
 			</section>
 			{selected && (
 				<RecordDetail
-					key={selected.copyId}
 					record={selected}
+					position={selectedIndex}
+					total={filtered.length}
+					onMove={moveRecord}
 					versions={editions(records, selected)}
 					onClose={closeRecord}
 				/>

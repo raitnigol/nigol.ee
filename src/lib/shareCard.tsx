@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
 
-// Only local fonts and assets are used. Next pre-renders the cards during the build.
+// Use local fonts for both the static section cards and the on-demand record cards.
 export async function shareCard(content: ReactElement) {
 	const font = (weight: 500 | 800) =>
 		readFile(

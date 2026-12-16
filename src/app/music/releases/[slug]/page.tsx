@@ -53,7 +53,7 @@ async function ShelfLinks({ release }: { release: PhysicalRelease }) {
 	const room = plinthHref(copy);
 	return (
 		<div className="collective-actions">
-			<a className="collective-link" href={recordPath(copy.id)}>
+			<a className="collective-link" href={recordPath(copy)}>
 				View my CD →
 			</a>
 			<a className="collective-link" href={artistPath(copy.artist)}>

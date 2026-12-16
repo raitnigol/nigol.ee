@@ -12,12 +12,25 @@ export function SiteSearch() {
 		if (key.current && /Mac|iPhone|iPad/.test(navigator.platform))
 			key.current.textContent = "⌘ K";
 		function toggle(event: KeyboardEvent) {
+			const slash = event.key === "/" && !event.ctrlKey && !event.metaKey;
+			const command =
+				event.key.toLowerCase() === "k" &&
+				(event.ctrlKey || event.metaKey);
 			if (
-				event.key.toLowerCase() !== "k" ||
-				!(event.ctrlKey || event.metaKey) ||
+				(!slash && !command) ||
+				event.defaultPrevented ||
 				event.altKey ||
-				event.shiftKey ||
+				(command && event.shiftKey) ||
 				event.isComposing
+			)
+				return;
+			if (
+				slash &&
+				event.target instanceof HTMLElement &&
+				(event.target.isContentEditable ||
+					event.target.closest(
+						"input, textarea, select, [role='textbox'], [role='slider'], audio, video, iframe"
+					))
 			)
 				return;
 			if (document.querySelector("dialog[open]:not(.site-finder)"))
@@ -34,7 +47,8 @@ export function SiteSearch() {
 				className="search-trigger"
 				type="button"
 				aria-haspopup="dialog"
-				aria-keyshortcuts="Control+k Meta+k"
+				aria-keyshortcuts="Control+k Meta+k /"
+				title="Search (/)"
 				onClick={() => setOpen(true)}
 			>
 				<MagnifyingGlassIcon

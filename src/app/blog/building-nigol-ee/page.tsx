@@ -3,6 +3,7 @@ import { IntentLink } from "../../../components/IntentLink";
 import { JsonLd } from "../../../components/JsonLd";
 import { firstPost, postDate, postTime } from "../../../data/writing";
 import { pageMetadata } from "../../../lib/metadata";
+import { recordPath } from "../../../lib/recordPath";
 import { SITE_URL } from "../../../lib/site";
 import "../../../styles/writing.css";
 
@@ -111,11 +112,19 @@ export default function Post() {
 					<h2>Which pressing?</h2>
 					<p>
 						The black vinyl in the gatefold sleeve is{" "}
-						<IntentLink href="/records/c0a89f27-ceb6-476e-9031-cdfdfdbfdb67">
+						<IntentLink
+							href={recordPath(
+								"c0a89f27-ceb6-476e-9031-cdfdfdbfdb67"
+							)}
+						>
 							<code>4859191</code>
 						</IntentLink>
 						. The vinyl copy that means the most to me is{" "}
-						<IntentLink href="/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd">
+						<IntentLink
+							href={recordPath(
+								"vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd"
+							)}
+						>
 							<code>5553396</code>
 						</IntentLink>
 						. Each number identifies a different edition, so each
@@ -126,7 +135,13 @@ export default function Post() {
 						on the case. Spotify can fill in the track list, but it
 						can’t tell me which pressing I have. That’s why you’ll
 						see a missing number when you{" "}
-						<IntentLink href="/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd#editions">
+						<IntentLink
+							href={
+								recordPath(
+									"vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd"
+								) + "#editions"
+							}
+						>
 							compare the editions
 						</IntentLink>
 						.

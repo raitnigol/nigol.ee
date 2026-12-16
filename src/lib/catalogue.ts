@@ -12,10 +12,15 @@ export type ShelfFilters = {
 	view: "grid" | "list";
 };
 
+export const queryLimit = 160;
+
 export function readFilters(params: URLSearchParams): ShelfFilters {
+	const query = (params.get("q") ?? "").slice(0, queryLimit);
 	return {
-		format: formats.find(f => f === params.get("format")) ?? "all",
-		query: (params.get("q") ?? "").slice(0, 160),
+		format: parseRecordQuery(query).format
+			? "all"
+			: formats.find(f => f === params.get("format")) ?? "all",
+		query,
 		sort: sorts.find(s => s === params.get("sort")) ?? "shelf",
 		view: params.get("view") === "list" ? "list" : "grid"
 	};
@@ -97,7 +102,47 @@ function searchText(...fields: (string | null | undefined)[]) {
 		.join(" ");
 }
 
+// Keep the typed text editable. Only complete filters have special meaning.
+// Repeating a year or format replaces the previous choice, like the controls.
+function field(token: string) {
+	const term = token.normalize("NFKC").toLowerCase();
+	const format = formats.find(f => f !== "all" && term === "format:" + f);
+	if (format) return { key: "format" as const, value: format };
+	if (/^year:\d{4}$/.test(term))
+		return { key: "year" as const, value: term.slice(5) };
+	if (["signed", "autographed", "autograph"].includes(normalizeSearch(term)))
+		return { key: "signed" as const, value: true };
+}
+
+export function parseRecordQuery(query: string) {
+	const words: string[] = [];
+	let format: Format | undefined;
+	let year: string | undefined;
+	let signed = false;
+	for (const token of query.match(/\S+/g) ?? []) {
+		const part = field(token);
+		if (!part) words.push(token);
+		else if (part.key === "format") format = part.value;
+		else if (part.key === "year") year = part.value;
+		else signed = true;
+	}
+	return { format, year, signed, words };
+}
+
+export function editRecordQuery(
+	query: string,
+	key: "format" | "year" | "signed",
+	replacement = ""
+) {
+	const rest = query
+		.split(/\s+/)
+		.filter(token => token && field(token)?.key !== key);
+	return [...rest, replacement].filter(Boolean).join(" ");
+}
+
 export interface RecordTerms {
+	format?: ShelfRecord["format"];
+	year?: ShelfRecord["year"];
 	text: string;
 	signed: boolean;
 }
@@ -106,6 +151,8 @@ export interface RecordTerms {
 export function recordTerms(r: ShelfRecord): RecordTerms {
 	const keywords = pressingKeywords(r.description);
 	return {
+		format: r.format,
+		year: r.year,
 		text: searchText(
 			r.title,
 			r.artist,
@@ -125,7 +172,8 @@ export function recordTerms(r: ShelfRecord): RecordTerms {
 }
 
 export function indexedMatcher(query: string) {
-	const input = query.trim().normalize("NFKC");
+	const { format, year, signed, words: free } = parseRecordQuery(query);
+	const input = free.join(" ").normalize("NFKC");
 	const tokens = input.split(/\s+/);
 	// A symbol-only title is a literal, even in an artist query like "XXXTENTACION ?".
 	// Keep ordinary separators in "A & B" and "Artist - Album" optional.
@@ -133,12 +181,11 @@ export function indexedMatcher(query: string) {
 		? tokens.find(token => /^[?!]+$/.test(token))
 		: input;
 	const words = tokens.map(normalizeSearch).filter(Boolean);
-	const signing = words.some(word =>
-		["signed", "autographed", "autograph"].includes(word)
-	);
 	return (name: string, terms: RecordTerms) => {
 		if (literal && name.trim().normalize("NFKC") !== literal) return false;
-		if (signing && !terms.signed) return false;
+		if (format && terms.format !== format) return false;
+		if (year && terms.year !== year) return false;
+		if (signed && !terms.signed) return false;
 		return words.every(word => terms.text.includes(word));
 	};
 }

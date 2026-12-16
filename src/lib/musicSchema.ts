@@ -95,7 +95,7 @@ function catalogueArtists(artist: string) {
 }
 
 export function recordSchema(record: PublishedRecord) {
-	const url = SITE_URL + recordPath(record.id);
+	const url = SITE_URL + recordPath(record);
 	const funded = physicalReleases.find(r => r.recordId === record.id);
 	const identity = funded ? releaseUrl(funded) : url;
 	const format = { cd: "CDFormat", vinyl: "VinylFormat", mixed: null }[
@@ -128,7 +128,7 @@ export function recordSchema(record: PublishedRecord) {
 
 export function artistSchema(artist: string, records: PublishedRecord[]) {
 	// Multiple copies on the shelf share one published record page.
-	const releases = new Map(records.map(r => [r.id, r.title]));
+	const releases = new Map(records.map(r => [recordPath(r), r.title]));
 	return {
 		"@context": context,
 		"@type": "CollectionPage",
@@ -137,11 +137,11 @@ export function artistSchema(artist: string, records: PublishedRecord[]) {
 		about: catalogueArtists(artist),
 		mainEntity: {
 			"@type": "ItemList",
-			itemListElement: Array.from(releases, ([id, title], index) => ({
+			itemListElement: Array.from(releases, ([path, title], index) => ({
 				"@type": "ListItem",
 				position: index + 1,
 				name: title,
-				url: SITE_URL + recordPath(id)
+				url: SITE_URL + path
 			}))
 		}
 	};
