@@ -6,6 +6,7 @@ import { physicalReleases, releasePath } from "../data/pohhu";
 import { socials } from "../data/socials";
 import { artworkHash, fullView } from "../lib/artwork";
 import { plinthHref } from "../lib/plinthLink";
+import { spotifyListeningRoomEnabled } from "../lib/site";
 import { searchHits, type SearchHit } from "../lib/siteSearch";
 
 const room = plinthHref();
@@ -68,12 +69,16 @@ const shortcuts: SearchHit[] = [
 		href: "/physical-media#spotify-listening",
 		detail: "Spotify"
 	},
-	{
-		kind: "Page",
-		name: "Listening room",
-		href: "/physical-media#listening",
-		detail: "Spotify"
-	},
+	...(spotifyListeningRoomEnabled
+		? [
+				{
+					kind: "Page" as const,
+					name: "Listening room",
+					href: "/physical-media#listening",
+					detail: "Spotify"
+				}
+		  ]
+		: []),
 	{ kind: "Page", name: "Now playing", href: "/#spotify", detail: "Spotify" },
 	{
 		kind: "Page",

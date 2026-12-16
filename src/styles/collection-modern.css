@@ -476,9 +476,6 @@
 	letter-spacing: -0.025em;
 	line-height: 1.12;
 }
-.rr-subheading {
-	margin-bottom: 1rem;
-}
 .rr-more {
 	display: grid;
 	justify-items: center;
@@ -806,13 +803,16 @@ body:has(.rr-dialog[open]) {
 	}
 }
 
+.rr-rankings > .rr-heading {
+	margin-bottom: 0.4rem;
+}
+
 /* A late genre response or carousel change should never move the charts. */
 .physical-media-section__description {
 	--genre-lines: 2;
 	display: flex;
 	align-items: start;
-	margin-top: 0.75rem;
-	max-width: 44rem;
+	max-width: 48rem;
 	font-size: 1rem;
 	line-height: 1.65;
 	color: var(--text-secondary);
@@ -934,25 +934,227 @@ body:has(.rr-dialog[open]) {
 	color: var(--rr-muted);
 }
 
-/* Match loaded covers and captions without mounting four nested nodes per card. */
-.rr-chart-tile::before,
-.rr-chart-tile::after {
-	content: "";
-	display: block;
-	border-radius: 0.5rem;
-	background: #0f172a;
+/* Each visible row has a whole number of equally spaced covers. */
+.rr-chart {
+	--columns: 2;
+	--gap: clamp(0.85rem, 1.65vw, 1.5rem);
+	--caption: 4.1rem;
+	margin-top: clamp(1.25rem, 2.8vw, 2rem);
 }
+.rr-chart--artists {
+	--caption: 2.75rem;
+}
+.rr-chart + .rr-chart {
+	border-top: 1px solid var(--rr-line);
+	padding-top: clamp(1.25rem, 2.5vw, 1.8rem);
+}
+.rr-chart-heading,
+.rr-chart-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.rr-chart-heading {
+	justify-content: space-between;
+	min-height: 44px;
+	margin-bottom: 0.9rem;
+}
+.rr-chart-heading h3 {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+.rr-chart-heading h3 span {
+	font: 500 0.95rem/1.3 "Outfit", sans-serif;
+	color: var(--rr-muted);
+	letter-spacing: 0;
+}
+.rr-chart-range {
+	color: var(--rr-text);
+	font: 0.8125rem/1 var(--rr-mono);
+	margin-right: 0.5rem;
+	white-space: nowrap;
+}
+.rr-chart-range span {
+	color: var(--text-subtle);
+}
+.rr-chart-controls button {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 1px solid #52525b;
+	border-radius: 50%;
+	transition: color 160ms, background-color 160ms, border-color 160ms;
+}
+.rr-chart-controls svg {
+	width: 1.25rem;
+	stroke-width: 1.9;
+}
+.rr-chart-controls button:disabled {
+	cursor: default;
+	color: #66666f;
+	border-color: var(--rr-line);
+}
+.rr-chart-controls button:enabled:active {
+	background: var(--rr-accent);
+	color: var(--rr-ink);
+}
+.rr-chart-body {
+	position: relative;
+}
+.rr-chart-rail {
+	position: relative;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+	gap: var(--gap);
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	overscroll-behavior-x: contain;
+}
+.rr-chart-card {
+	display: block;
+	scroll-snap-align: start;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.rr-chart-rail[data-scrollable] .rr-chart-card {
+	cursor: grab;
+}
+.rr-chart-rail[data-dragging] {
+	scroll-snap-type: none;
+}
+.rr-chart-rail[data-dragging],
+.rr-chart-rail[data-dragging] .rr-chart-card {
+	cursor: grabbing;
+}
+.rr-chart-cover,
 .rr-chart-tile::before {
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	background: var(--rr-surface);
+	border-radius: 0.4rem;
+	color: var(--rr-muted);
+	font: 650 2.5rem/1 var(--site-font-heading);
+}
+.rr-chart-cover img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 230ms;
+}
+.rr-chart-info {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-rows: auto auto;
+	align-content: start;
+	gap: 0.2rem 0.55rem;
+	min-height: var(--caption);
+	margin-top: 0.75rem;
+}
+.rr-chart-rank {
+	grid-row: 1 / span 2;
+	font: 680 clamp(1.4rem, 2.2vw, 1.9rem) / 1 var(--site-font-heading);
+	letter-spacing: -0.045em;
+	color: var(--text-subtle);
+	font-variant-numeric: tabular-nums;
+}
+.rr-chart-card:nth-child(-n + 3) .rr-chart-rank {
+	color: #57dfb7;
+}
+.rr-chart-name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font: 700 1rem/1.25 "Outfit", sans-serif;
+	letter-spacing: -0.015em;
+}
+.rr-chart-meta {
+	display: flex;
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	color: var(--rr-muted);
+	white-space: nowrap;
+	gap: 0.25rem;
+}
+.rr-chart-meta span:first-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+@media (hover: hover) {
+	.rr-chart-controls button:enabled:hover {
+		color: var(--rr-ink);
+		background: var(--rr-text);
+		border-color: var(--rr-text);
+	}
+	.rr-chart-rail:not([data-dragging]) .rr-chart-card:hover img {
+		transform: scale(1.035);
+	}
+	.rr-chart-rail:not([data-dragging]) .rr-chart-card:hover .rr-chart-name {
+		color: var(--rr-accent);
+	}
+}
+@media (max-width: 23rem) {
+	.rr-chart-range {
+		font-size: 0.75rem;
+		margin-right: 0;
+	}
+	.rr-chart-controls {
+		gap: 0.25rem;
+	}
+	.rr-chart-info {
+		column-gap: 0.3rem;
+	}
+}
+@media (max-width: 22rem) {
+	.rr-chart-meta {
+		grid-column: 1 / -1;
+		grid-row: 3;
+	}
+	.rr-chart-rank {
+		grid-row: 1;
+	}
+}
+@media (min-width: 35rem) {
+	.rr-chart {
+		--columns: 3;
+	}
+	.rr-chart-heading h3 {
+		align-items: baseline;
+		flex-direction: row;
+		gap: 0.9rem;
+	}
+	.rr-chart-heading h3 span {
+		font-size: 1rem;
+	}
+}
+@media (min-width: 48rem) {
+	.rr-chart {
+		--columns: 4;
+	}
+}
+@media (min-width: 72rem) {
+	.rr-chart {
+		--columns: 6;
+	}
+}
+
+/* Reserve the same artwork and caption heights for loading, empty and retry states. */
+.rr-chart-tile::before {
+	content: "";
 	aspect-ratio: 1;
 }
 .rr-chart-tile::after {
-	height: 4.75rem;
-	margin-top: 0.5rem;
-	background: linear-gradient(#1e293b 0 0) 0 0 / 100% 0.875rem no-repeat,
-		linear-gradient(#1e293b 0 0) 0 1.25rem / 80% 0.75rem no-repeat;
-}
-.rr-chart-artist::after {
-	height: 2.5rem;
+	content: "";
+	display: block;
+	height: var(--caption);
+	margin-top: 0.75rem;
+	background: linear-gradient(#242428 0 0) 0 0 / 90% 0.875rem no-repeat,
+		linear-gradient(#1b1b1f 0 0) 0 1.35rem / 65% 0.75rem no-repeat;
 }
 
 /* Allow the keyboard outline to remain visible inside each scroll port. */

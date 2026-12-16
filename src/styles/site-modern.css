@@ -23,6 +23,13 @@
 	/* Match Outfit’s lowercase height while keeping the surrounding text size and baseline. */
 	font-size-adjust: 0.48;
 }
+.site-logo {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	min-height: 44px;
+	flex-shrink: 0;
+}
 .primary-nav {
 	display: flex;
 	align-items: center;

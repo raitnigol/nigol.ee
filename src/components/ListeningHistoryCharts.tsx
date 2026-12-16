@@ -3,36 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
 import { ListeningRetry, type Recovery } from "./ListeningRetry";
-import { ArtistList } from "./ArtistList";
-import { TrackList } from "./TrackList";
+import { ChartCarousel } from "./ChartCarousel";
 
-const trackSections = [
-	{
-		id: "short",
-		title: "Top tracks I've listened to in the past month",
-		tracksKey: "short" as const,
-		artistsKey: "short" as const,
-		genreLabel: "Past month"
-	},
-	{
-		id: "medium",
-		title: "Top tracks I've listened to in the past 6 months",
-		tracksKey: "medium" as const,
-		artistsKey: "medium" as const,
-		genreLabel: "Past 6 months"
-	},
-	{
-		id: "long",
-		title: "Top tracks I've listened to over the past year",
-		tracksKey: "long" as const,
-		artistsKey: "long" as const,
-		genreLabel: "Past year"
-	}
-];
-
-const ARTISTS_SECTION_INDEX = trackSections.length;
-
-const statHeadingClass = "rr-subheading transition-colors duration-300";
+const periods = {
+	short: "Past month",
+	medium: "Past 6 months",
+	long: "Past year"
+};
+type Period = keyof typeof periods;
+const charts = [
+	{ kind: "tracks", range: "short" },
+	{ kind: "tracks", range: "medium" },
+	{ kind: "tracks", range: "long" },
+	{ kind: "artists", range: "long" }
+] as const;
 
 function formatGenreList(names: string[]): string {
 	if (names.length === 0) return "";
@@ -55,6 +39,7 @@ function TopGenresLine({
 	const summary = useRef<HTMLParagraphElement>(null);
 	const [clipped, setClipped] = useState(false);
 	const text = formatGenreList(genres);
+	const intro = `Over the ${label.toLowerCase()}, I’ve been listening to`;
 	useEffect(() => {
 		const element = summary.current;
 		if (!element || !text) return;
@@ -80,8 +65,7 @@ function TopGenresLine({
 					"No genres listed for this period."}
 				{text && (
 					<>
-						{label} · Genres from my top artists{" · "}
-						<span className="text-white">{text}</span>.
+						{intro} <span className="text-white">{text}</span>.
 					</>
 				)}
 			</p>
@@ -96,8 +80,9 @@ function TopGenresLine({
 						…
 					</button>
 					<div id="rr-genres" popover="auto">
-						<p>{label} · Genres from my top artists</p>
-						<p>{text}.</p>
+						<p>
+							{intro} {text}.
+						</p>
 						<button
 							type="button"
 							className="rr-link-button"
@@ -120,83 +105,37 @@ export function ListeningHistoryCharts({
 	recovery: Recovery;
 	history: ListeningHistory | null;
 }) {
-	const [activeCarousel, setActiveCarousel] = useState(0);
-	const genreRangeKey =
-		activeCarousel >= ARTISTS_SECTION_INDEX
-			? "long"
-			: trackSections[activeCarousel]?.artistsKey ?? "long";
-
-	const genreLabel =
-		activeCarousel >= ARTISTS_SECTION_INDEX
-			? "Past year"
-			: trackSections[activeCarousel]?.genreLabel ?? "Past year";
-
-	const genres = history?.genres[genreRangeKey] ?? [];
-
+	const [period, setPeriod] = useState<Period>("short");
 	return (
 		<>
 			<TopGenresLine
-				label={genreLabel}
+				label={periods[period]}
 				loaded={!!history}
-				genres={genres}
+				genres={history?.genres[period] ?? []}
 				recovery={
-					history?.unavailable?.artists.includes(genreRangeKey)
+					history?.unavailable?.artists.includes(period)
 						? recovery
 						: undefined
 				}
 			/>
-			{trackSections.map((section, index) => (
-				<section
-					key={section.id}
-					className="mb-4 min-w-0 overflow-hidden"
-				>
-					<h3
-						className={`${statHeadingClass} ${
-							activeCarousel === index
-								? "text-white"
-								: "text-subtle"
-						}`}
-					>
-						{section.title}
-					</h3>
-					<TrackList
-						label={section.title}
-						recovery={
-							history?.unavailable?.tracks.includes(
-								section.tracksKey
-							)
-								? recovery
-								: undefined
-						}
-						tracks={history?.tracks[section.tracksKey]}
-						priority={index === 0}
-						isActive={activeCarousel === index}
-						onActivate={() => setActiveCarousel(index)}
-					/>
-				</section>
-			))}
-
-			<section className="mb-4 min-w-0 overflow-hidden">
-				<h3
-					className={`${statHeadingClass} ${
-						activeCarousel === ARTISTS_SECTION_INDEX
-							? "text-white"
-							: "text-subtle"
-					}`}
-				>
-					{"Top artists I've listened to over the past year"}
-				</h3>
-				<ArtistList
-					artists={history?.artists}
+			{charts.map(({ kind, range }) => (
+				<ChartCarousel
+					key={kind + range}
+					kind={kind}
+					period={periods[range]}
+					items={
+						kind === "tracks"
+							? history?.tracks[range]
+							: history?.artists
+					}
 					recovery={
-						history?.unavailable?.artists.includes("long")
+						history?.unavailable?.[kind].includes(range)
 							? recovery
 							: undefined
 					}
-					isActive={activeCarousel === ARTISTS_SECTION_INDEX}
-					onActivate={() => setActiveCarousel(ARTISTS_SECTION_INDEX)}
+					onActivate={() => setPeriod(range)}
 				/>
-			</section>
+			))}
 		</>
 	);
 }
