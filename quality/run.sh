@@ -29,7 +29,7 @@ serve . 3160
 npm run check:site -- "$site"
 node quality/browser.mjs "$site"
 
-for device in mobile desktop; do
+for device in mobile-1 mobile-2 mobile-3 desktop; do
   options=()
   if [[ "$device" == desktop ]]; then options+=(--preset=desktop); fi
   quality/node_modules/.bin/lighthouse "$site/" --quiet "${options[@]}" \

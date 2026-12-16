@@ -115,8 +115,9 @@ export default async function Colophon() {
 								{audit.tests} tests passed
 							</a>{" "}
 							on {audit.date}.{" "}
-							{report ? "This build’s" : "A previous build’s"}{" "}
-							scores come from a controlled run in GitHub Actions.
+							{report
+								? "These are lab scores from GitHub Actions. The mobile column shows the middle of three runs ranked by performance."
+								: "These lab scores come from an earlier build in GitHub Actions."}
 						</p>
 					</section>
 				</div>

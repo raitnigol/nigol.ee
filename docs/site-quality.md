@@ -4,11 +4,11 @@ For each change, record the commit, URLs, browser and viewport, what passed, and
 
 ## Automated checks
 
-The Site quality workflow tests the proposed merge into `main` without production credentials. It runs types, lint, unit tests, the production build and the deployment checks below. It runs Chromium at 390 and 1366 pixels wide, checking keyboard and touch search, shelf pagination, axe findings, horizontal overflow, page exceptions and blocked resources. A failed check is visible on the PR. Review the results before merging.
+The Site quality workflow tests the proposed merge into `main` without production credentials. It runs types, lint, unit tests, the production build and the deployment checks below. It runs Chromium at 390 and 1366 pixels wide, checking keyboard and touch search, shelf pagination, history controls, the 404 page, axe findings, horizontal overflow, page exceptions and blocked resources. A failed check is visible on the PR. Review the results before merging.
 
-The job summary shows mobile and desktop Lighthouse scores for the homepage. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic Spotify responses and placeholder images for external artwork.
+The job summary shows three mobile Lighthouse runs and one desktop run for the homepage. The colophon displays the complete mobile run with the median performance score. The thresholds apply to every run. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic count history and Spotify responses and placeholder images for external artwork.
 
-For pull requests the runner builds both revisions and compares the initial viewport of each main page. Open the `site-quality` artifact within seven days to review Lighthouse reports and any before, after and highlighted difference images. Changed pixels trigger a warning so intentional changes can be reviewed. A manual run checks the selected revision without a comparison.
+For pull requests the runner builds both revisions and compares the initial viewport of each main page. Open the `site-quality-*` artifact within seven days to review Lighthouse reports and any before, after and highlighted difference images. Changed pixels trigger a warning so intentional changes can be reviewed. A manual run checks the selected revision without a comparison.
 
 To reproduce from a clean checkout, use Node 22.19 or newer in the 22.x line and Chrome. Leave integration credentials unset. Set `CHROME_PATH` if Chrome is outside the usual Linux path. For a comparison, set `BASE_DIR` to the absolute path of a second checkout built with the same flags.
 
@@ -35,7 +35,7 @@ bash quality/run.sh
 
 ## Deployment checks
 
-Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
+Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, the poem, the first blog post, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
 
 Use `npm run build` on every host. It calculates SHA-256 hashes from the final static HTML and updates the rules in `.next/routes-manifest.json` and the Vercel adapter’s `.next/output/config.json` when present. Check the generated manifests and deployed headers after Next.js upgrades. Add a header rule for each new static page in `next.config.js`. For new request-rendered pages, review the matcher in `src/proxy.ts`. Never share a cached HTML response containing a nonce across visitors.
 

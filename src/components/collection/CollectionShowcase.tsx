@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
 	LinkIcon,
+	ChartBarIcon,
 	MagnifyingGlassIcon,
 	ArrowPathIcon,
 	ChevronDownIcon,
@@ -395,6 +396,18 @@ export function CollectionShowcase({
 									</a>
 								);
 							})}
+							<a
+								href="#collection-history"
+								className="rr-count-history"
+								aria-label="Collection history"
+							>
+								<ChartBarIcon
+									aria-hidden="true"
+									width={18}
+									height={18}
+								/>
+								History
+							</a>
 						</p>
 						<nav
 							aria-label="Collection sections"
@@ -420,14 +433,6 @@ export function CollectionShowcase({
 							{showListeningRoom && (
 								<a href="#listening">Listening room</a>
 							)}
-							<a href="#collection-history">
-								Collection history
-								<ArrowDownIcon
-									aria-hidden="true"
-									width={16}
-									height={16}
-								/>
-							</a>
 							<a href="#spotify-listening">
 								Listening history
 								<ArrowDownIcon
