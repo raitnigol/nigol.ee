@@ -62,9 +62,9 @@ export function HomeShelf() {
 								>
 									<span
 										aria-hidden="true"
-										className="shelf-pipe"
+										className="shelf-output"
 									>
-										│
+										&gt;
 									</span>
 									<strong>{amount}</strong> {name}
 									{amount === 1 ? "" : "s"}

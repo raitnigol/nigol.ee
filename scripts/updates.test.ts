@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { parseAudit } from "../src/lib/buildReport";
 import {
 	countPlot,
+	formatShares,
 	count,
 	parseCountHistory
 } from "../src/lib/collectionHistory";
-import { poem, firstPost } from "../src/data/writing";
+import { poem, firstPost, postDate, postTime } from "../src/data/writing";
 import sitemap from "../src/app/sitemap";
-import { pageMetadata } from "../src/lib/metadata";
 import { SITE_URL } from "../src/lib/site";
 
 test("the timeline preserves same-day additions and removals and projects only aggregates", () => {
@@ -65,18 +65,34 @@ test("only complete CI summaries with valid scores can be displayed", () => {
 	])
 		assert.equal(parseAudit(bad, 100, date), null);
 });
-test("the sitemap exposes the current poem, blog and colophon", () => {
+test("only the blog and colophon have dedicated writing URLs", () => {
 	const urls = sitemap().map(item => item.url);
-	for (const path of [poem.path, firstPost.path, "/blog", "/colophon"]) {
+	for (const path of [firstPost.path, "/blog", "/colophon"]) {
 		assert.ok(urls.includes(SITE_URL + path));
 	}
-	assert.ok(!urls.some(url => url.includes("poetic-justice")));
-	assert.notDeepEqual(
-		pageMetadata("poem", "poem", poem.path).openGraph?.images,
-		pageMetadata("art", "art", "/digital-art").openGraph?.images
-	);
+	assert.ok(!urls.some(url => /poetic-justice|tell-your-mother/.test(url)));
 	assert.deepEqual(
 		poem.stanzas.map(s => s.length),
 		[2, 6, 3, 5]
 	);
+});
+
+test("the selected point determines the format split, including mixed or empty shelves", () => {
+	const p = { at: 1, cd: 129, vinyl: 26, mixed: 0 };
+	assert.deepEqual(
+		formatShares(p).map(part => part.share.toFixed(1)),
+		["83.2", "16.8"]
+	);
+	assert.deepEqual(formatShares({ ...p, cd: 0, vinyl: 0 }), []);
+	assert.deepEqual(formatShares({ ...p, cd: 1, vinyl: 2, mixed: 1 }), [
+		{ key: "cd", start: 0, share: 25 },
+		{ key: "vinyl", start: 25, share: 50 },
+		{ key: "mixed", start: 75, share: 25 }
+	]);
+});
+test("the post keeps the original publishing time and shows edits in Tallinn time", () => {
+	assert.ok(Date.parse(firstPost.updated) > Date.parse(firstPost.published));
+	assert.equal(postDate(firstPost.published), "16 Dec 2026");
+	assert.match(postTime(firstPost.published), /^19:22 /);
+	assert.match(postTime("2026-07-14T05:30:00Z"), /^08:30 /);
 });

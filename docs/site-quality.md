@@ -35,7 +35,7 @@ bash quality/run.sh
 
 ## Deployment checks
 
-Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, the poem, the first blog post, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
+Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, the first blog post, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
 
 Use `npm run build` on every host. It calculates SHA-256 hashes from the final static HTML and updates the rules in `.next/routes-manifest.json` and the Vercel adapter’s `.next/output/config.json` when present. Check the generated manifests and deployed headers after Next.js upgrades. Add a header rule for each new static page in `next.config.js`. For new request-rendered pages, review the matcher in `src/proxy.ts`. Never share a cached HTML response containing a nonce across visitors.
 

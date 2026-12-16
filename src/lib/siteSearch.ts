@@ -18,8 +18,7 @@ export interface SearchHit {
 		| "Art"
 		| "Profile"
 		| "Photo"
-		| "Post"
-		| "Poem";
+		| "Post";
 	name: string;
 	href: string;
 	detail?: string;

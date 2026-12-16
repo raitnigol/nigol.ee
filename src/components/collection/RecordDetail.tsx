@@ -60,13 +60,31 @@ export function RecordDetail({
 			}}
 		>
 			<header className="rr-dialog-bar">
+				<span className={`rr-tag rr-tag-${record.format}`}>
+					{formatNames[record.format]}
+				</span>
+				{record.year && (
+					<span className="rr-dialog-year">{record.year}</span>
+				)}
 				<button
 					type="button"
 					onClick={onClose}
 					autoFocus
 					aria-label="Close record details"
 				>
-					Close <span aria-hidden="true">×</span>
+					Close{" "}
+					<svg
+						viewBox="0 0 16 16"
+						aria-hidden="true"
+						width={16}
+						height={16}
+						fill="none"
+						stroke="currentColor"
+						strokeLinecap="round"
+						strokeWidth="1.5"
+					>
+						<path d="M3 3l10 10M13 3L3 13" />
+					</svg>
 				</button>
 			</header>
 			<RecordContent record={record} versions={versions} />
@@ -122,16 +140,20 @@ export function RecordContent({
 				{credit && <p className="rr-credit">Artwork via {credit}</p>}
 			</div>
 			<div className="rr-detail-copy">
-				<span className={`rr-tag rr-tag-${record.format}`}>
-					{formatNames[record.format]}
-				</span>
-				<Heading id="rr-detail-title">{record.title}</Heading>
-				<a
-					className="rr-artist rr-artist-link"
-					href={artistPath(record.artist)}
-				>
-					{record.artist} <span aria-hidden="true">→</span>
-				</a>
+				<div className="rr-detail-title">
+					{standalone && (
+						<span className={`rr-tag rr-tag-${record.format}`}>
+							{formatNames[record.format]}
+						</span>
+					)}
+					<Heading id="rr-detail-title">{record.title}</Heading>
+					<a
+						className="rr-artist rr-artist-link"
+						href={artistPath(record.artist)}
+					>
+						{record.artist} <span aria-hidden="true">→</span>
+					</a>
+				</div>
 				{record.description && (
 					<p className="rr-description">{record.description}</p>
 				)}
@@ -147,8 +169,8 @@ export function RecordContent({
 				</dl>
 				{digital && !record.editionConfirmed && (
 					<p className="rr-credit">
-						Digital release metadata. The physical edition is
-						unconfirmed.
+						These details are from the digital release. I haven’t
+						verified the pressing yet.
 					</p>
 				)}
 				{record.references.length > 0 && (

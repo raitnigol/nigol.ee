@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { physicalReleases, releasePath } from "../data/pohhu";
-import { poem, firstPost } from "../data/writing";
+import { firstPost } from "../data/writing";
 import { SITE_URL } from "../lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/physical-media",
 		"/records",
 		"/digital-art",
-		poem.path,
 		"/blog",
 		firstPost.path,
 		"/colophon"

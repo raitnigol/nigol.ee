@@ -41,6 +41,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
 	return (
 		<html
+			data-scroll-behavior="smooth"
 			lang="en"
 			className={[bodyFace.variable, spartan.variable].join(" ")}
 		>

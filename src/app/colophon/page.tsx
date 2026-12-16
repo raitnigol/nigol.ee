@@ -32,12 +32,12 @@ export default async function Colophon() {
 				</p>
 				<h1>Colophon</h1>
 				<p>
-					Rait Nigol built this site with Next.js, React and
-					TypeScript. The source is on{" "}
-					<a href={SITE_SOURCE_URL}>GitHub</a>. Vercel serves the site
-					and builds a preview for each pull request.
+					I built nigol.ee with Next.js, React and TypeScript. I keep
+					the source on <a href={SITE_SOURCE_URL}>GitHub</a>. Vercel
+					builds a preview for each pull request and publishes the
+					site when I merge it.
 				</p>
-				<div className="build-grid">
+				<div className="build-sections">
 					<section>
 						<h2>Build</h2>
 						<dl>

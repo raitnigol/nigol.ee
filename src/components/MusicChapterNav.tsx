@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 const chapters = [
 	{ id: "pohhu-manifesto", label: "Manifesto" },
@@ -12,6 +12,15 @@ const chapters = [
 
 export default function MusicChapterNav() {
 	const [current, setCurrent] = useState<string>();
+
+	// The router keeps a small scroll offset if the top edge of the page
+	// still fits inside the viewport. It can sit behind the sticky header.
+	useLayoutEffect(() => {
+		if (location.hash || window.scrollY <= 0) return;
+		const header = document.querySelector<HTMLElement>(".site-header");
+		if (header && window.scrollY <= header.offsetHeight)
+			window.scrollTo({ top: 0, behavior: "instant" });
+	}, []);
 
 	useEffect(() => {
 		const headings = chapters
