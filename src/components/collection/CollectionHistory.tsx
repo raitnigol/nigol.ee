@@ -5,6 +5,7 @@ import { useInView } from "react-intersection-observer";
 import {
 	count,
 	countPlot,
+	formatShares,
 	type CountPoint,
 	type Series
 } from "../../lib/collectionHistory";
@@ -68,11 +69,13 @@ export function CollectionHistory({
 	const active = points[index];
 	const plot = data && first ? countPlot(points, series, data.asOf) : null;
 	const change = latest ? count(latest, series) - count(first, series) : 0;
+	const shares = series === "all" && active ? formatShares(active) : [];
 	const hasMixed = counts.mixed > 0 || points.some(p => p.mixed);
 	return (
 		<section
 			className="rr-section rr-history"
 			id="collection-history"
+			data-series={series}
 			aria-labelledby="history-heading"
 			ref={ref}
 		>
@@ -89,6 +92,7 @@ export function CollectionHistory({
 					key === "mixed" && !hasMixed ? null : (
 						<button
 							type="button"
+							data-series={key}
 							aria-pressed={series === key}
 							key={key}
 							onClick={() => {
@@ -149,47 +153,73 @@ export function CollectionHistory({
 						<span>{date.format(first.at)}</span>
 						<span>Now</span>
 					</div>
-					<figcaption>
-						{points.length === 1 ? (
-							<p>
-								First count recorded. The line moves when a copy
-								joins or leaves the public shelves.
-							</p>
-						) : (
-							<>
-								<p>
-									<strong>
-										{change > 0 ? "+" : ""}
-										{change}
-									</strong>{" "}
-									since the first count
-								</p>
-								<label>
-									Explore changes
-									<input
-										type="range"
-										min="0"
-										max={points.length - 1}
-										value={index}
-										onChange={e =>
-											setFocus(
-												Number(e.currentTarget.value)
-											)
-										}
-										aria-valuetext={
-											stamp.format(active.at) +
-											" — " +
-											amount(active, series)
-										}
-									/>
-								</label>
-								<output>
-									{stamp.format(active.at)} ·{" "}
-									{amount(active, series)}
-								</output>
-							</>
-						)}
-					</figcaption>
+					{(shares.length > 0 || points.length > 1) && (
+						<figcaption>
+							{shares.length > 0 && (
+								<div className="history-split">
+									<svg
+										aria-hidden="true"
+										viewBox="0 0 100 1"
+										preserveAspectRatio="none"
+									>
+										{shares.map(({ key, start, share }) => (
+											<rect
+												data-series={key}
+												fill="currentColor"
+												key={key}
+												x={start}
+												y={0}
+												width={share}
+												height={1}
+											/>
+										))}
+									</svg>
+									{shares.map(({ key, share }) => (
+										<span key={key} data-series={key}>
+											{labels[key]}{" "}
+											<strong>{share.toFixed(1)}%</strong>
+										</span>
+									))}
+								</div>
+							)}
+							{points.length > 1 && (
+								<>
+									<p>
+										<strong>
+											{change > 0 ? "+" : ""}
+											{change}
+										</strong>{" "}
+										since the first count
+									</p>
+									<label>
+										Explore changes
+										<input
+											type="range"
+											min="0"
+											max={points.length - 1}
+											value={index}
+											onChange={e =>
+												setFocus(
+													Number(
+														e.currentTarget.value
+													)
+												)
+											}
+											aria-valuetext={
+												stamp.format(active.at) +
+												" — " +
+												amount(active, series)
+											}
+										/>
+									</label>
+									<output>
+										{stamp.format(active.at)} ·{" "}
+										{amount(active, series)}
+									</output>
+								</>
+							)}
+						</figcaption>
+					)}
 					{error && <p>Showing the last available count.</p>}
 				</figure>
 			) : (

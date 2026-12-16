@@ -36,6 +36,22 @@ export function count(point: CountPoint, series: Series) {
 		: point[series];
 }
 
+// Calculate the share at the selected point, including mixed sets in the total.
+export function formatShares(point: CountPoint) {
+	const total = count(point, "all");
+	if (!total) return [];
+	const keys = ["cd", "vinyl", "mixed"] as const;
+	let offset = 0;
+	return keys
+		.filter(key => key !== "mixed" || point.mixed > 0)
+		.map(key => {
+			const share = (100 * point[key]) / total;
+			const start = offset;
+			offset += share;
+			return { key, start, share };
+		});
+}
+
 // Use the actual time between edits. Counts change in steps, never gradually.
 export function countPlot(points: CountPoint[], series: Series, now: number) {
 	const first = points[0],

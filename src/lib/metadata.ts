@@ -1,4 +1,4 @@
-import { poem, firstPost } from "../data/writing";
+import { firstPost } from "../data/writing";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
 
@@ -10,10 +10,6 @@ const sectionCards: Record<string, { url: string; alt: string }> = {
 	"/music": {
 		url: SITE_URL + "/music.png",
 		alt: "$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar."
-	},
-	[poem.path]: {
-		url: SITE_URL + "/poem.png",
-		alt: "Tell your mother you love her, a poem by Rait Nigol"
 	},
 	[firstPost.path]: {
 		url: SITE_URL + "/blog.png",

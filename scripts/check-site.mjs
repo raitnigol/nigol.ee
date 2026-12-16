@@ -13,7 +13,6 @@ const cards = {
 	"/": "/profile.png",
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
-	"/digital-art/tell-your-mother-you-love-her": "/poem.png",
 	"/blog/building-nigol-ee": "/blog.png",
 	"/physical-media": "/collection.png"
 };
@@ -121,6 +120,15 @@ async function checkPage(path, image) {
 }
 
 async function checkDiscovery() {
+	const retired = await fetch(
+		new URL("/digital-art/tell-your-mother-you-love-her", target),
+		{ redirect: "manual", signal: AbortSignal.timeout(15000) }
+	);
+	assert.equal(retired.status, 308);
+	assert.equal(
+		new URL(retired.headers.get("location"), target).pathname,
+		"/digital-art"
+	);
 	const robots = await (await get("/robots.txt", "text/plain")).text();
 	for (const path of ["/sitemap.xml", "/records/sitemap.xml"]) {
 		assert(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { poem, openingLine, firstPost } from "../data/writing";
+import { firstPost, postDate } from "../data/writing";
 import { digitalArt } from "../data/digitalArt";
 import { physicalReleases, releasePath } from "../data/pohhu";
 import { socials } from "../data/socials";
@@ -109,16 +109,9 @@ const shortcuts: SearchHit[] = [
 	{
 		kind: "Post",
 		name: firstPost.title,
-		detail: firstPost.dateLabel,
+		detail: postDate(firstPost.published),
 		href: firstPost.path,
 		tags: "blog website records catalogue pressing " + firstPost.summary
-	},
-	{
-		kind: "Poem",
-		name: openingLine,
-		detail: "Rait Nigol",
-		href: poem.path,
-		tags: "poetry mother " + poem.stanzas.flat().join(" ")
 	},
 	{
 		kind: "Page",
@@ -244,7 +237,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 					aria-activedescendant={
 						active >= 0 ? "finder-" + active : undefined
 					}
-					placeholder="Records, artists, posts, poems…"
+					placeholder="Records, artists, posts, pages…"
 					onChange={event => {
 						setQuery(event.target.value);
 						setCursor(0);

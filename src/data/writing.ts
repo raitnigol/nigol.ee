@@ -1,5 +1,4 @@
 export const poem = {
-	path: "/digital-art/tell-your-mother-you-love-her",
 	stanzas: [
 		[
 			"Tell your mother you love her",
@@ -27,13 +26,32 @@ export const poem = {
 		]
 	]
 };
-export const openingLine = poem.stanzas[0][0];
 
 export const firstPost = {
 	path: "/blog/building-nigol-ee",
 	title: "Building nigol.ee, one record at a time",
-	published: "2026-12-16",
-	dateLabel: "16 December 2026",
+	author: "Rait Nigol",
+	published: "2026-12-16T17:22:29Z",
+	updated: "2026-12-16T17:41:44Z",
 	summary:
 		"Why one Lana Del Rey album gets one cover on my homepage and three entries on my shelf."
 };
+
+const blogDate = new Intl.DateTimeFormat("en-GB", {
+	timeZone: "Europe/Tallinn",
+	day: "numeric",
+	month: "short",
+	year: "numeric"
+});
+const blogTime = new Intl.DateTimeFormat("en-GB", {
+	timeZone: "Europe/Tallinn",
+	hour: "2-digit",
+	minute: "2-digit",
+	timeZoneName: "short"
+});
+export function postDate(iso: string) {
+	return blogDate.format(new Date(iso));
+}
+export function postTime(iso: string) {
+	return blogTime.format(new Date(iso));
+}

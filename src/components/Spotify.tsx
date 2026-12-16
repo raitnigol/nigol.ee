@@ -252,8 +252,12 @@ function SpotifyTerminal({
 							<ShelfMatches copies={copies} />
 						) : isLoading ? (
 							<TerminalSkeleton width="3rem" />
-						) : track && !copies ? (
-							"unavailable"
+						) : track ? (
+							copies ? (
+								"Not on my shelf"
+							) : (
+								"Shelf unavailable"
+							)
 						) : (
 							"—"
 						)}

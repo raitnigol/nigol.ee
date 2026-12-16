@@ -17,6 +17,11 @@ export function IntentLink({ href, ...props }: Props) {
 			{...props}
 			href={href}
 			prefetch={intent === href ? null : false}
+			onNavigate={() => {
+				// A link back to the current page can drop the hash without a route change.
+				if (href === "/music" && location.pathname === href)
+					window.scrollTo({ top: 0, behavior: "instant" });
+			}}
 			onPointerEnter={event => {
 				if (event.pointerType !== "touch") setIntent(href);
 			}}

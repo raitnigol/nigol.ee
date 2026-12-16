@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
 	LinkIcon,
-	ChartBarIcon,
 	MagnifyingGlassIcon,
 	ArrowPathIcon,
 	ChevronDownIcon,
@@ -168,16 +167,8 @@ export function CollectionShowcase({
 		format !== "all" ||
 		sort !== "shelf" ||
 		view !== "grid";
-	function switchPage(next: number, fromBottom = false) {
+	function switchPage(next: number) {
 		setAnchor((next - 1) * size);
-		if (fromBottom) {
-			requestAnimationFrame(() => {
-				const range =
-					document.querySelector<HTMLElement>(".rr-shelf-results");
-				range?.focus({ preventScroll: true });
-				range?.scrollIntoView({ block: "start", behavior: "instant" });
-			});
-		}
 	}
 
 	const openRecord = useCallback((record: ShelfRecord) => {
@@ -401,11 +392,19 @@ export function CollectionShowcase({
 								className="rr-count-history"
 								aria-label="Collection history"
 							>
-								<ChartBarIcon
-									aria-hidden="true"
+								<svg
+									viewBox="0 0 20 18"
 									width={18}
-									height={18}
-								/>
+									height={16}
+									aria-hidden="true"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.7"
+									strokeLinejoin="round"
+									strokeLinecap="round"
+								>
+									<path d="M1 15h18M2 11h5V7h5V3h6" />
+								</svg>
 								History
 							</a>
 						</p>
@@ -723,7 +722,7 @@ export function CollectionShowcase({
 							label="Shelf pages below records"
 							page={page}
 							pages={pages}
-							onPage={next => switchPage(next, true)}
+							onPage={switchPage}
 						/>
 					</div>
 				)}

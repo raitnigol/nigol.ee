@@ -1,5 +1,5 @@
 import { IntentLink } from "../../components/IntentLink";
-import { firstPost } from "../../data/writing";
+import { firstPost, postDate, postTime } from "../../data/writing";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/writing.css";
 
@@ -19,7 +19,8 @@ export default function BlogPage() {
 				<h1>Blog</h1>
 				<article>
 					<time dateTime={firstPost.published}>
-						{firstPost.dateLabel}
+						{postDate(firstPost.published)}
+						<span>{postTime(firstPost.published)}</span>
 					</time>
 					<div>
 						<h2>

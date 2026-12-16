@@ -31,7 +31,22 @@ const fixtures = new Map([
 			]
 		}
 	],
-	["/api/nowPlaying", { isPlayingNow: false, track: null }],
+	[
+		"/api/nowPlaying",
+		{
+			isPlayingNow: true,
+			isPaused: false,
+			progressMs: 0,
+			shelfRecords: [],
+			track: {
+				name: "Test song",
+				artists: [{ name: "Test artist" }],
+				duration_ms: 200000,
+				album: { name: "Uncollected album", images: [] },
+				external_urls: { spotify: "https://open.spotify.com/" }
+			}
+		}
+	],
 	[
 		"/api/topMusic",
 		{
@@ -117,6 +132,22 @@ async function search(page) {
 	await page
 		.getByRole("navigation", { name: "Collection by format" })
 		.waitFor();
+	const numbers = await page
+		.locator(".home-shelf__counts strong")
+		.evaluateAll(items =>
+			items.map(n => {
+				const { left, top } = n.getBoundingClientRect();
+				return { left, top };
+			})
+		);
+	assert(numbers.length >= 2);
+	if (numbers[0].top !== numbers[1].top)
+		assert(
+			Math.abs(numbers[0].left - numbers[1].left) < 1,
+			"Shelf counts are indented"
+		);
+	await page.locator(".spotify-root").scrollIntoViewIfNeeded();
+	await page.getByText("Not on my shelf", { exact: true }).waitFor();
 	await scan(page, "/");
 	const trigger = page.getByRole("button", { name: /^Search/ });
 	if (page.viewportSize().width < 600) await trigger.tap();
@@ -130,10 +161,6 @@ async function search(page) {
 	assert.equal(await hit.getAttribute("href"), "/digital-art");
 	await scan(page, "Site search");
 	for (const [query, href] of [
-		[
-			"quiet grace of someone",
-			"/digital-art/tell-your-mother-you-love-her"
-		],
 		["building nigol", "/blog/building-nigol-ee"],
 		["colophon", "/colophon"],
 		["collection history", "/physical-media#collection-history"]
@@ -152,6 +179,55 @@ async function search(page) {
 	);
 }
 
+async function musicNavigation(page) {
+	if (page.viewportSize().width < 900) return;
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.evaluate(() =>
+		window.scrollTo({ top: 140, behavior: "instant" })
+	);
+	await page.locator('.primary-nav [href="/music"]').click();
+	await page.locator("#pohhu-contents [aria-current]").waitFor();
+	await page.evaluate(() => document.fonts.ready);
+	assert.equal(
+		await page.evaluate(() => scrollY),
+		0,
+		"Music header starts clipped"
+	);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page
+		.locator('#pohhu-contents [href="#pohhu-physical-media"]')
+		.click();
+	await page.waitForURL("**/music#pohhu-physical-media");
+	assert(await page.evaluate(() => scrollY > 0));
+	await page.locator('.primary-nav [href="/music"]').click();
+	await page.waitForURL("**/music");
+	assert.equal(await page.evaluate(() => scrollY), 0);
+}
+async function checkBottomPager(page) {
+	const pager = page.getByRole("navigation", {
+		name: "Shelf pages below records"
+	});
+	const select = pager.getByRole("combobox");
+	const last = await select.locator("option").count();
+	await pager.evaluate(element =>
+		element.scrollIntoView({ block: "center", behavior: "instant" })
+	);
+	const next = pager.getByRole("button", { name: "Next shelf page" });
+	const origin = await next.boundingBox();
+	for (const target of [last - 1, last, 1]) {
+		if (target === last) await next.click();
+		else await select.selectOption(String(target));
+		await pager
+			.locator(`select option:checked[value="${target}"]`)
+			.waitFor({ state: "attached" });
+		const after = await next.boundingBox();
+		assert(
+			Math.abs(after.y - origin.y) <= 1 &&
+				Math.abs(after.x - origin.x) <= 1,
+			"Bottom shelf pager moved"
+		);
+	}
+}
 async function shelf(page, columns) {
 	const pager = page.getByRole("navigation", {
 		name: "Shelf pages above records"
@@ -180,8 +256,21 @@ async function shelf(page, columns) {
 	// Two physical copies of one release can legitimately share a URL.
 	assert.notDeepEqual(pages[0], pages[1], "Shelf page did not advance");
 	await scan(page, "/physical-media#collection");
+	await cards.first().click();
+	const modal = page.locator("dialog.rr-dialog[open]");
+	await modal.waitFor();
+	assert(await modal.evaluate(d => d.scrollWidth === d.clientWidth));
+	await scan(page, "Shelf record dialog");
+	await page.keyboard.press("Escape");
+	await modal.waitFor({ state: "detached" });
+	await checkBottomPager(page);
 	const chart = page.locator("#collection-history");
 	await chart.scrollIntoViewIfNeeded();
+	await chart.locator(".history-split").waitFor();
+	await scan(page, "Collection format split");
+	assert.match(await chart.locator(".history-split").innerText(), /83\.2%/);
+	await chart.getByRole("slider").press("ArrowLeft");
+	assert.match(await chart.locator(".history-split").innerText(), /83\.3%/);
 	await chart.getByRole("button", { name: /CDs/ }).click();
 	const slider = chart.getByRole("slider", { name: "Explore changes" });
 	assert(
@@ -259,7 +348,6 @@ async function check(browser, origin, viewport, columns) {
 		"/",
 		"/music",
 		"/digital-art",
-		"/digital-art/tell-your-mother-you-love-her",
 		"/blog",
 		"/blog/building-nigol-ee",
 		"/colophon",
@@ -271,10 +359,31 @@ async function check(browser, origin, viewport, columns) {
 		const response = await page.goto(path);
 		assert.equal(response.status(), 200, path);
 		await page.evaluate(axe.source);
-		if (path === "/") await search(page);
-		else if (path === "/physical-media") await shelf(page, columns);
+		if (path === "/") {
+			await search(page);
+			await musicNavigation(page);
+		} else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);
 		if (path === "/records") await checkArtistLinks(page);
+		if (path === "/digital-art") {
+			assert.equal(await page.locator(".verse p").count(), 4);
+			assert.equal(
+				await page.locator(".verse :is(button,a,header)").count(),
+				0
+			);
+		}
+		if (path === "/colophon")
+			assert(
+				await page.evaluate(() => {
+					const [build, checks] = document.querySelectorAll(
+						".build-sections section"
+					);
+					return (
+						build.getBoundingClientRect().bottom <=
+						checks.getBoundingClientRect().top
+					);
+				})
+			);
 		assert.deepEqual(errors, [], path);
 	}
 	const missing = await page.goto("/missing-page-test");

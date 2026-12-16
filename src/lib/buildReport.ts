@@ -9,9 +9,9 @@ export type Audit = {
 // A build can be offline, a preview, or deployed after its artifacts expire.
 // Keep the original run link and date visible in those cases.
 export const lastVerified: Audit = {
-	run: 49841046727,
+	run: 49857196932,
 	date: "2026-12-16",
-	tests: 107,
+	tests: 113,
 	mobile: [100, 100, 100, 100],
 	desktop: [100, 100, 100, 100]
 };

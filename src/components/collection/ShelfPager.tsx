@@ -3,7 +3,7 @@ import {
 	ArrowRightIcon,
 	ChevronDownIcon
 } from "@heroicons/react/20/solid";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 // CSS controls the grid. Read the same value in both gallery and index view
 // so switching view keeps the same records on screen.
@@ -34,28 +34,48 @@ type PagerProps = {
 };
 
 export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
+	const controls = useRef<HTMLElement>(null);
+	const previousTop = useRef<number | null>(null);
+	function move(next: number) {
+		previousTop.current =
+			controls.current?.getBoundingClientRect().top ?? null;
+		onPage(next);
+	}
+
+	// Keep the initiating controls under the pointer, even for long titles
+	// and the short last page. Do this before paint without moving focus.
+	useLayoutEffect(() => {
+		const top = previousTop.current;
+		previousTop.current = null;
+		if (top === null || !controls.current) return;
+		// Round both positions separately so fractional pixels do not accumulate.
+		const delta =
+			Math.round(controls.current.getBoundingClientRect().top) -
+			Math.round(top);
+		if (delta) window.scrollBy({ top: delta, behavior: "instant" });
+	}, [page]);
 	if (pages < 2) return null;
 	return (
-		<nav className="rr-pager" aria-label={label}>
+		<nav ref={controls} className="rr-pager" aria-label={label}>
 			<button
 				type="button"
 				aria-controls="shelf-records"
 				aria-label="Previous shelf page"
 				disabled={page === 1}
-				onClick={() => onPage(page - 1)}
+				onClick={() => move(page - 1)}
 			>
 				<ArrowLeftIcon width={18} height={18} aria-hidden="true" />
 			</button>
 			<label className="rr-page-picker">
 				<span aria-hidden="true">
-					{page} <span>/</span> {pages}
+					<b>{page}</b> <span>/</span> {pages}
 					<ChevronDownIcon width={16} height={16} />
 				</span>
 				<select
 					aria-label="Go to shelf page"
 					aria-controls="shelf-records"
 					value={page}
-					onChange={event => onPage(Number(event.target.value))}
+					onChange={event => move(Number(event.target.value))}
 				>
 					{Array.from({ length: pages }, (_, i) => (
 						<option key={i} value={i + 1}>
@@ -69,7 +89,7 @@ export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
 				aria-controls="shelf-records"
 				aria-label="Next shelf page"
 				disabled={page === pages}
-				onClick={() => onPage(page + 1)}
+				onClick={() => move(page + 1)}
 			>
 				<ArrowRightIcon width={18} height={18} aria-hidden="true" />
 			</button>

@@ -1,7 +1,7 @@
 import { CopyLink } from "../../../components/CopyLink";
 import { IntentLink } from "../../../components/IntentLink";
 import { JsonLd } from "../../../components/JsonLd";
-import { firstPost } from "../../../data/writing";
+import { firstPost, postDate, postTime } from "../../../data/writing";
 import { pageMetadata } from "../../../lib/metadata";
 import { SITE_URL } from "../../../lib/site";
 import "../../../styles/writing.css";
@@ -13,7 +13,8 @@ export const metadata = {
 		...meta.openGraph,
 		type: "article",
 		publishedTime: firstPost.published,
-		authors: ["Rait Nigol"]
+		modifiedTime: firstPost.updated,
+		authors: [firstPost.author]
 	}
 };
 
@@ -26,13 +27,14 @@ export default function Post() {
 					"@type": "BlogPosting",
 					headline: firstPost.title,
 					datePublished: firstPost.published,
+					dateModified: firstPost.updated,
 					description: firstPost.summary,
 					image: SITE_URL + "/blog.png",
 					mainEntityOfPage: SITE_URL + firstPost.path,
 					author: {
 						"@type": "Person",
 						"@id": SITE_URL + "/#rait-nigol",
-						name: "Rait Nigol",
+						name: firstPost.author,
 						url: SITE_URL + "/"
 					}
 				}}
@@ -47,65 +49,96 @@ export default function Post() {
 					/>
 				</nav>
 				<h1>{firstPost.title}</h1>
-				<p className="byline">
-					Rait Nigol{" "}
-					<time dateTime={firstPost.published}>
-						{firstPost.dateLabel}
-					</time>
-				</p>
+				<dl className="byline">
+					<div>
+						<dt>By</dt>
+						<dd>{firstPost.author}</dd>
+					</div>
+					<div>
+						<dt>Published</dt>
+						<dd>
+							<time dateTime={firstPost.published}>
+								{postDate(firstPost.published)}{" "}
+								<span>{postTime(firstPost.published)}</span>
+							</time>
+						</dd>
+					</div>
+					<div>
+						<dt>Updated</dt>
+						<dd>
+							<time dateTime={firstPost.updated}>
+								{postDate(firstPost.updated) !==
+									postDate(firstPost.published) &&
+									postDate(firstPost.updated) + " "}
+								<span>{postTime(firstPost.updated)}</span>
+							</time>
+						</dd>
+					</div>
+				</dl>
 				<div className="post-copy">
 					<p>
 						I own three copies of Lana Del Rey’s{" "}
 						<em>
 							Did you know that there’s a tunnel under Ocean Blvd
 						</em>
-						. Two on vinyl, one on CD. How many times should the
-						album show up on my website?
+						. Two on vinyl, one on CD. That gave me a small problem
+						when I built the shelf on nigol.ee. If I added all three
+						in one go, they could take up three of the four spots on
+						the homepage.
 					</p>
 					<p>
-						On the{" "}
-						<IntentLink href="/#shelf-heading">homepage</IntentLink>
-						, once. There’s only room for four covers. I’d rather
-						show you three other albums than make you play spot the
-						difference.
+						I could hide duplicates by album title, but then I’d
+						have a collection that couldn’t tell me how many records
+						I own.
+					</p>
+					<h2>One album, three copies</h2>
+					<p>
+						The{" "}
+						<IntentLink href="/#shelf-heading">homepage</IntentLink>{" "}
+						starts at the newest end of the shelf and works
+						backwards until it finds four different albums with
+						covers. It checks the artist as well as the title. A
+						capital letter or a curly apostrophe won’t earn Lana a
+						second spot.
 					</p>
 					<p>
-						On the{" "}
 						<IntentLink href="/physical-media?q=Ocean%20Blvd#collection">
-							shelf
+							Search the shelf for Ocean Blvd
+						</IntentLink>{" "}
+						and you’ll see all three. This is where the smaller
+						print on the sleeve matters.
+					</p>
+					<h2>Which pressing?</h2>
+					<p>
+						The black vinyl in the gatefold sleeve is{" "}
+						<IntentLink href="/records/c0a89f27-ceb6-476e-9031-cdfdfdbfdb67">
+							<code>4859191</code>
 						</IntentLink>
-						, all three. If I send you a link to one of the vinyl
-						pressings, you should be able to pick out that exact
-						copy in a record shop.
-					</p>
-					<h2>Two numbers on the sleeve</h2>
-					<p>
-						The catalogue number on one pressing is{" "}
-						<code>5553396</code>. On the other it’s{" "}
-						<code>4859191</code>. Spotify can tell you which song
-						I’m listening to. It can’t tell you which of those
-						records is sitting in my room.
+						. The vinyl copy that means the most to me is{" "}
+						<IntentLink href="/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd">
+							<code>5553396</code>
+						</IntentLink>
+						. Each number identifies a different edition, so each
+						gets a link of its own.
 					</p>
 					<p>
-						So the site keeps track of the album, the edition and
-						the individual copy separately. The album groups the
-						covers on the homepage. Each edition gets a permanent
-						link. The{" "}
+						For the CD, I still need to check the catalogue number
+						on the case. Spotify can fill in the track list, but it
+						can’t tell me which pressing I have. That’s why you’ll
+						see a missing number when you{" "}
+						<IntentLink href="/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd#editions">
+							compare the editions
+						</IntentLink>
+						.
+					</p>
+					<p>
+						If I bought a second copy of the black vinyl tomorrow,
+						the{" "}
 						<IntentLink href="/physical-media#collection-history">
 							history graph
 						</IntentLink>{" "}
-						counts every copy that’s on the public shelf.
-					</p>
-					<p>
-						There’s still a lot of checking to do. As of 16
-						December, I’ve confirmed 19 of the 155 copies down to
-						the exact edition. For the rest, the next step involves
-						turning a lot of CD cases over.
-					</p>
-					<p>
-						<IntentLink href="/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd#editions">
-							Compare the three copies
-						</IntentLink>
+						would go up by one. I’d have four copies, three editions
+						and still just one album to show you on the homepage.
 					</p>
 				</div>
 			</article>
