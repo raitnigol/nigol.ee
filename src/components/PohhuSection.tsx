@@ -153,13 +153,15 @@ function PhysicalReleases() {
 									key={release.slug}
 									className="collective-release"
 								>
-									<Image
-										src={release.coverImage}
-										width={660}
-										height={660}
-										alt=""
-										sizes="auto, (min-width: 80rem) 19rem, (min-width: 60rem) 24vw, (min-width: 51rem) 29vw, (min-width: 34rem) 45vw, 94vw"
-									/>
+									<div className="collective-release__art">
+										<Image
+											src={release.coverImage}
+											width={660}
+											height={660}
+											alt=""
+											sizes="auto, (min-width: 80rem) 19rem, (min-width: 60rem) 24vw, (min-width: 51rem) 29vw, (min-width: 34rem) 45vw, 94vw"
+										/>
+									</div>
 									<p className="collective-release__artists">
 										{release.artists}
 									</p>

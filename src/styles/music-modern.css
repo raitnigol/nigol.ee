@@ -308,11 +308,15 @@
 	grid-template-rows: auto auto 1fr auto auto;
 	padding-bottom: 1.15rem;
 }
-.collective-release img {
+/* Size the grid row independently of the lazy image's intrinsic placeholder. */
+.collective-release__art {
+	min-width: 0;
+	aspect-ratio: 1;
+}
+.collective-release__art img {
 	display: block;
 	width: 100%;
-	height: auto;
-	aspect-ratio: 1;
+	height: 100%;
 	object-fit: cover;
 	border-radius: 0.38rem;
 }

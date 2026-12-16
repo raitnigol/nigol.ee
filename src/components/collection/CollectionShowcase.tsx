@@ -4,13 +4,17 @@ import Link from "next/link";
 import {
 	LinkIcon,
 	MagnifyingGlassIcon,
-	ArrowPathIcon
+	ArrowPathIcon,
+	ChevronDownIcon,
+	ArrowUpRightIcon,
+	ArrowDownIcon
 } from "@heroicons/react/24/outline";
 import { CopyLink } from "../CopyLink";
 import {
 	editions,
 	filterRecords,
 	setFilters,
+	shelfPage,
 	shelfPath,
 	type ShelfFilters
 } from "../../lib/catalogue";
@@ -38,7 +42,6 @@ import {
 	syncFormatLink,
 	type RoomState,
 	formats,
-	pageSize,
 	restorePosition,
 	takeShelfReload,
 	trackShelf,
@@ -47,6 +50,7 @@ import {
 } from "./collectionPosition";
 import { LazyListeningRoom } from "./LazyListeningRoom";
 import { PlinthHost, ShelfLink } from "./Plinth";
+import { ShelfPager, useShelfColumns } from "./ShelfPager";
 import { RecordDetail } from "./RecordDetail";
 import { formatNames, RecordArt } from "./RecordArt";
 
@@ -118,7 +122,8 @@ export function CollectionShowcase({
 	const [sort, setSort] = useState<Sort>(initial.sort);
 	const [view, setView] = useState<"grid" | "list">(initial.view);
 	const [query, setQuery] = useState(initial.query);
-	const [limit, setLimit] = useState(pageSize);
+	const [anchor, setAnchor] = useState(0);
+	const columns = useShelfColumns();
 	const [listening, setListening] = useState<RoomState>();
 	const [position, setPosition] = useState<Position | null>();
 	const [selected, setSelected] = useState<ShelfRecord>();
@@ -145,6 +150,33 @@ export function CollectionShowcase({
 		() => filterRecords(records, format, query, sort),
 		[records, format, query, sort]
 	);
+
+	const { start, end, page, pages, size } = shelfPage(
+		filtered.length,
+		columns,
+		anchor
+	);
+	const visible = useMemo(
+		() => filtered.slice(start, end),
+		[filtered, start, end]
+	);
+	const canReset =
+		page > 1 ||
+		query ||
+		format !== "all" ||
+		sort !== "shelf" ||
+		view !== "grid";
+	function switchPage(next: number, fromBottom = false) {
+		setAnchor((next - 1) * size);
+		if (fromBottom) {
+			requestAnimationFrame(() => {
+				const range =
+					document.querySelector<HTMLElement>(".rr-shelf-results");
+				range?.focus({ preventScroll: true });
+				range?.scrollIntoView({ block: "start", behavior: "instant" });
+			});
+		}
+	}
 
 	const openRecord = useCallback((record: ShelfRecord) => {
 		setMissingRecord(false);
@@ -174,7 +206,7 @@ export function CollectionShowcase({
 	const browseFormat = useCallback((value: Format) => {
 		setFormat(value);
 		setQuery("");
-		setLimit(pageSize);
+		setAnchor(0);
 		document.getElementById("collection")?.scrollIntoView();
 	}, []);
 	useEffect(() => {
@@ -246,12 +278,14 @@ export function CollectionShowcase({
 							saved.sort
 						)
 					);
-				const batch = card ? 1 + Math.floor(card.index / pageSize) : 1;
-				setLimit(Math.max(saved.limit, batch * pageSize));
 				setListening(saved.listening);
-				// Always restore filters and loaded batches. Only the automatic
-				// scroll and fragment navigation yield to the reader's gesture.
-				setPosition(interrupted ? null : { y: saved.y, card });
+				// Paging is transient. A refresh starts on the first page with
+				// the URL's filters, preserving the reader's place below the shelf.
+				setPosition(
+					interrupted
+						? null
+						: { y: saved.y, card, below: saved.below }
+				);
 			} else releasePreview();
 			if (interrupted) {
 				controller.abort();
@@ -274,7 +308,8 @@ export function CollectionShowcase({
 	}, [records, browseFormat, showListeningRoom]);
 	useLayoutEffect(() => {
 		if (position === null) releasePreview();
-		else if (position) return restorePosition(position.y, position.card);
+		else if (position)
+			return restorePosition(position.y, position.card, position.below);
 	}, [position]);
 	// Only replace the current shelf entry. Opening a record or Plinth still
 	// creates a separate history entry, and Back returns to the filtered results.
@@ -288,10 +323,11 @@ export function CollectionShowcase({
 	useEffect(
 		() =>
 			trackShelf(
-				{ format, sort, view, query, limit, listening },
-				filtered
+				{ format, sort, view, query, listening },
+				visible,
+				start
 			),
-		[format, sort, view, query, limit, listening, filtered]
+		[format, sort, view, query, listening, visible, start]
 	);
 	function reset() {
 		syncFormatLink("all");
@@ -299,7 +335,7 @@ export function CollectionShowcase({
 		setFormat("all");
 		setSort("shelf");
 		setView("grid");
-		setLimit(pageSize);
+		setAnchor(0);
 	}
 	function pick(pool: ShelfRecord[]) {
 		if (pool.length)
@@ -335,47 +371,59 @@ export function CollectionShowcase({
 							Media collection
 						</h1>
 						<p className="rr-inventory">
-							<a href="#cds" onClick={() => browseFormat("cd")}>
-								{counts.cd} {counts.cd === 1 ? "CD" : "CDs"}
-							</a>
-							<span aria-hidden="true"> · </span>
-							<a
-								href="#vinyl"
-								onClick={() => browseFormat("vinyl")}
-							>
-								{counts.vinyl}{" "}
-								{counts.vinyl === 1
-									? "vinyl record"
-									: "vinyl records"}
-							</a>
-							{counts.mixed > 0 && (
-								<>
-									<span aria-hidden="true"> · </span>
+							{(["cd", "vinyl", "mixed"] as const).map(key => {
+								const count = counts[key];
+								if (key === "mixed" && !count) return null;
+								const label =
+									key === "vinyl"
+										? "vinyl record"
+										: key === "mixed"
+										? "mixed set"
+										: "CD";
+								return (
 									<a
-										href="#mixed"
-										onClick={() => browseFormat("mixed")}
+										key={key}
+										href={"#" + formatAnchors[key]}
+										onClick={() => browseFormat(key)}
 									>
-										{counts.mixed}{" "}
-										{counts.mixed === 1
-											? "mixed set"
-											: "mixed sets"}
+										<strong>{count}</strong> {label}
+										{count === 1 ? "" : "s"}
 									</a>
-								</>
-							)}
+								);
+							})}
 						</p>
 						<nav
 							aria-label="Collection sections"
 							className="rr-index"
 						>
 							<ShelfLink />
-							<a href="#collection">Browse records</a>
+							<a href="#collection">
+								Browse records
+								<ArrowDownIcon
+									aria-hidden="true"
+									width={16}
+									height={16}
+								/>
+							</a>
 							<Link href="/records/artists" prefetch={false}>
 								Artists
+								<ArrowUpRightIcon
+									aria-hidden="true"
+									width={16}
+									height={16}
+								/>
 							</Link>
 							{showListeningRoom && (
 								<a href="#listening">Listening room</a>
 							)}
-							<a href="#spotify-listening">Listening history</a>
+							<a href="#spotify-listening">
+								Listening history
+								<ArrowDownIcon
+									aria-hidden="true"
+									width={16}
+									height={16}
+								/>
+							</a>
 						</nav>
 					</div>
 					{feature && (
@@ -399,9 +447,34 @@ export function CollectionShowcase({
 					/>
 				))}
 				<div className="rr-shelf-head">
-					<h2 id="rr-catalogue-title" className="rr-heading">
-						The shelves
-					</h2>
+					<div className="rr-shelf-title">
+						<h2
+							id="rr-catalogue-title"
+							className="rr-heading"
+							tabIndex={-1}
+						>
+							The shelves
+						</h2>
+						{canReset && (
+							<button
+								type="button"
+								className="rr-reset"
+								onClick={() => {
+									reset();
+									document
+										.getElementById("rr-catalogue-title")
+										?.focus({ preventScroll: true });
+								}}
+							>
+								<ArrowPathIcon
+									width={16}
+									height={16}
+									aria-hidden="true"
+								/>
+								Reset shelf
+							</button>
+						)}
+					</div>
 					<div className="rr-shelf-actions">
 						<CopyLink
 							key={JSON.stringify([format, sort, view, query])}
@@ -456,7 +529,7 @@ export function CollectionShowcase({
 									onClick={() => {
 										syncFormatLink(key);
 										setFormat(key);
-										setLimit(pageSize);
+										setAnchor(0);
 									}}
 								>
 									{filterLabels[key]}{" "}
@@ -478,17 +551,17 @@ export function CollectionShowcase({
 							value={query}
 							onChange={event => {
 								setQuery(event.target.value);
-								setLimit(pageSize);
+								setAnchor(0);
 							}}
 						/>
 					</label>
-					<label>
+					<label className="rr-sort">
 						<span className="rr-sr">Sort collection</span>
 						<select
 							value={sort}
 							onChange={event => {
 								setSort(event.target.value as Sort);
-								setLimit(pageSize);
+								setAnchor(0);
 							}}
 						>
 							<option value="shelf">Shelf order</option>
@@ -497,6 +570,11 @@ export function CollectionShowcase({
 							<option value="new">Newest first</option>
 							<option value="old">Oldest first</option>
 						</select>
+						<ChevronDownIcon
+							width={18}
+							height={18}
+							aria-hidden="true"
+						/>
 					</label>
 					<div
 						className="rr-view-group"
@@ -539,33 +617,31 @@ export function CollectionShowcase({
 						))}
 					</div>
 				</div>
-				<div className="rr-results rr-shelf-results">
-					<p role="status">
-						{filtered.length > limit && <>Showing {limit} of </>}
+				<div className="rr-results rr-shelf-results" tabIndex={-1}>
+					<p role="status" aria-atomic="true">
+						{pages > 1 && (
+							<>
+								{start + 1}–{end} of{" "}
+							</>
+						)}
 						{filtered.length}{" "}
-						{filtered.length === 1 ? "record" : "records"}
+						<span>
+							{filtered.length === 1 ? "record" : "records"}
+						</span>
 					</p>
-					{(query ||
-						format !== "all" ||
-						sort !== "shelf" ||
-						view !== "grid") && (
-						<button
-							type="button"
-							className="rr-reset"
-							onClick={reset}
-						>
-							<ArrowPathIcon
-								width={16}
-								height={16}
-								aria-hidden="true"
-							/>
-							Reset filters
-						</button>
-					)}
+					<ShelfPager
+						label="Shelf pages above records"
+						page={page}
+						pages={pages}
+						onPage={switchPage}
+					/>
 				</div>
 				{filtered.length ? (
-					<ul className={`rr-catalogue rr-${view}`}>
-						{filtered.slice(0, limit).map(record => (
+					<ul
+						id="shelf-records"
+						className={`rr-catalogue rr-${view}`}
+					>
+						{visible.map(record => (
 							<li key={record.copyId}>
 								<a
 									href={recordPath(record.id)}
@@ -624,37 +700,14 @@ export function CollectionShowcase({
 						)}
 					</div>
 				)}
-				{filtered.length > limit && (
-					<div className="rr-more">
-						<button
-							type="button"
-							className="rr-button"
-							onClick={event => {
-								const list =
-									event.currentTarget.parentElement
-										?.previousElementSibling;
-								setLimit(limit + pageSize);
-								if (event.detail === 0)
-									requestAnimationFrame(() => {
-										const first =
-											list?.children[
-												limit
-											]?.querySelector<HTMLElement>(
-												".rr-record"
-											);
-										first?.focus({ preventScroll: true });
-										first?.scrollIntoView({
-											block: "nearest",
-											behavior: "instant"
-										});
-									});
-							}}
-						>
-							More from the shelves
-						</button>
-						<small>
-							{limit} of {filtered.length}
-						</small>
+				{pages > 1 && (
+					<div className="rr-page-end">
+						<ShelfPager
+							label="Shelf pages below records"
+							page={page}
+							pages={pages}
+							onPage={next => switchPage(next, true)}
+						/>
 					</div>
 				)}
 			</section>

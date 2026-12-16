@@ -45,6 +45,22 @@ export function shelfPath(filters: ShelfFilters) {
 	);
 }
 
+// Anchor by record index so crossing a grid breakpoint keeps that record
+// in the new three-row window, even on a short final page.
+export function shelfPage(total: number, columns: number, anchor: number) {
+	const size = columns * 3;
+	const pages = Math.ceil(total / size);
+	const index = Math.max(0, Math.min(Math.floor(anchor / size), pages - 1));
+	const start = index * size;
+	return {
+		size,
+		pages,
+		page: index + 1,
+		start,
+		end: Math.min(start + size, total)
+	};
+}
+
 export function normalizeSearch(text: string) {
 	return text
 		.toLowerCase()

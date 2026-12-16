@@ -21,8 +21,8 @@ const prepareReload = `
 		const release = () => { sheet.disabled = true; };
 		const interrupt = event => {
 			controller.abort();
-			// Keep the measured height through a scroll. Shrinking a deep shelf
-			// to the initial 24 cards here would clamp the reader's new position.
+			// Keep the measured height through a scroll so the browser does
+			// not clamp the reader's new position before hydration.
 			if (!sameWidth || !layout.custom || event.type === "hashchange" || event.key === "Escape")
 				return release();
 			// The saved tiles only cover the original viewport. Show a small
@@ -68,7 +68,7 @@ const prepareReload = `
 			"height:" + px(h)
 		));
 		if (layout.custom) {
-			rule("#collection .rr-catalogue, #collection .rr-more", "visibility:hidden");
+			rule("#collection .rr-catalogue, #collection .rr-page-end", "visibility:hidden");
 			rule("#collection", "background:" + tiles(layout.left, layout.top));
 		}
 	} catch {}

@@ -12,7 +12,7 @@ Open the [private Record Room](https://pohhuy-record-room.nixol.chatgpt.site/man
 
 The public site reads the published collection at `/physical-media`. The management interface, drafts, acquisition details, private notes and write operations stay in the Record Room. The public reader uses fixed upstream paths for the published feed and its uploaded cover art. It never forwards browser credentials. The public feed is refreshed after at most 60 seconds on the next server request. New requests for uploaded artwork check current publication before serving the image.
 
-Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. Opening a record or Plinth leaves those filters intact.
+Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. The grid shows three rows per page. Opening a record or Plinth leaves the page and filters intact. Reloading returns to page one with the URL filters. **Reset shelf** restores the unfiltered grid in shelf order.
 
 ## Site search and music
 
