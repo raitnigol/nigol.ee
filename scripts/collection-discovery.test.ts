@@ -210,3 +210,104 @@ test("signed, autographed and RSD work on the shelf and in public search", () =>
 		0
 	);
 });
+
+test("site and shelf match literal titles, public notes and the same edition fields", () => {
+	const rows = [
+		{ ...record, id: "question", artist: "XXXTENTACION", title: "?" },
+		{
+			...record,
+			id: "other",
+			artist: "XXXTENTACION",
+			title: "SKINS",
+			label: "?"
+		},
+		{ ...record, id: "double", title: "??" },
+		{
+			...record,
+			id: "rocky",
+			title: "Don't Be Dumb",
+			description: "Bought on tour in Riga, Latvia."
+		},
+		{
+			...record,
+			id: "luche",
+			artist: "Luchè",
+			title: "Dove Volano Le Aquile",
+			description: "Personalised coloured pencils.",
+			editionDate: "2021-08-03"
+		},
+		{
+			...record,
+			id: "azma",
+			title: "Mind Ei Koti",
+			artist: "AZMA",
+			description: "Autographed gold edition."
+		},
+		{
+			...record,
+			id: "unsigned",
+			title: "Signed",
+			description: "Unsigned copy. Designed in Riga."
+		}
+	];
+	const index = collectionHits(rows);
+	for (const [q, ids] of [
+		[" ? ", ["question"]],
+		["??", ["double"]],
+		["!", []],
+		["XXXTENTACION ?", ["question"]],
+		["Riga tour", ["rocky"]],
+		["pencils", ["luche"]],
+		["luche 2021-08-03", ["luche"]],
+		["signed", ["azma"]],
+		["autograph gold", ["azma"]],
+		["record", []],
+		["rockyjapan", []],
+		["   ", rows.map(r => r.id)]
+	] as const) {
+		assert.deepEqual(
+			filterRecords(rows, "all", q, "shelf").map(r => r.id),
+			ids,
+			q
+		);
+		assert.deepEqual(
+			searchHits(q, index)
+				.filter(hit => hit.kind === "Record")
+				.map(hit => hit.href)
+				.sort(),
+			ids.map(id => "/records/" + id).sort(),
+			q
+		);
+	}
+	assert.deepEqual(
+		searchHits("?", [
+			...index,
+			{ kind: "Page", name: "Help?", href: "/help" }
+		]).map(h => h.name),
+		["?"]
+	);
+});
+
+test("copies of a release share one link without combining unrelated copy details", () => {
+	const blueCopy = {
+		...record,
+		description: "Blue sleeve",
+		copyId: "copy-private",
+		privateNote: "Do not publish"
+	};
+	const index = collectionHits([
+		blueCopy,
+		{ ...record, description: "Orange insert", copyId: "copy-other" }
+	]);
+	for (const query of ["blue", "insert", "xyz001"]) {
+		assert.deepEqual(
+			searchHits(query, index).map(hit => hit.href),
+			["/records/album"]
+		);
+	}
+	assert.deepEqual(searchHits("blue insert", index), []);
+	assert.doesNotMatch(
+		JSON.stringify(index),
+		/private|copy-other|do.?not.?publish/i
+	);
+});

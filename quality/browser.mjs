@@ -171,6 +171,27 @@ async function search(page) {
 			href
 		);
 	}
+	const input = dialog.getByRole("combobox");
+	await input.fill("?");
+	const results = dialog.getByRole("option");
+	await dialog.getByText("1 result", { exact: true }).waitFor();
+	assert.equal(await results.count(), 1);
+	assert.equal(
+		await results.first().getAttribute("href"),
+		"/records/cd-xxxtentacion-question-mark"
+	);
+	await input.fill("XXXTENTACION");
+	const artist = dialog.getByRole("group", { name: "Artists" });
+	const records = dialog.getByRole("group", { name: "Records" });
+	await records.waitFor();
+	assert.equal(await artist.getByRole("option").count(), 1);
+	assert.equal(await results.first().getAttribute("aria-selected"), "true");
+	await input.press("ArrowDown");
+	assert.equal(
+		await records.getByRole("option").first().getAttribute("aria-selected"),
+		"true"
+	);
+	await scan(page, "Grouped search results");
 	await page.keyboard.press("Escape");
 	await dialog.waitFor({ state: "detached" });
 	assert(
@@ -264,6 +285,17 @@ async function shelf(page, columns) {
 	await page.keyboard.press("Escape");
 	await modal.waitFor({ state: "detached" });
 	await checkBottomPager(page);
+	const searchBox = page.getByRole("searchbox", {
+		name: "Find an artist or record"
+	});
+	await searchBox.fill("?");
+	await page
+		.locator(
+			'#shelf-records .rr-record[href="/records/cd-xxxtentacion-question-mark"]'
+		)
+		.waitFor();
+	assert.equal(await cards.count(), 1);
+	await searchBox.clear();
 	const chart = page.locator("#collection-history");
 	await chart.scrollIntoViewIfNeeded();
 	await chart.locator(".history-split").waitFor();

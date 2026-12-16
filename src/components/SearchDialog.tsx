@@ -155,6 +155,24 @@ const shortcuts: SearchHit[] = [
 	}))
 ];
 
+// Keep the strongest match first, even when it is an artist or page.
+function groupHits(hits: SearchHit[]) {
+	const records = hits.filter(hit => hit.kind === "Record");
+	const others = hits.filter(hit => hit.kind !== "Record");
+	const groups = [
+		{ label: "Records", hits: records },
+		{
+			label:
+				others.length && others.every(hit => hit.kind === "Artist")
+					? "Artists"
+					: "Site results",
+			hits: others
+		}
+	];
+	if (hits[0]?.kind !== "Record") groups.reverse();
+	return groups.filter(group => group.hits.length);
+}
+
 export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const input = useRef<HTMLInputElement>(null);
@@ -195,9 +213,12 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 				: shortcuts,
 		[index, query]
 	);
+	const groups = useMemo(() => groupHits(results), [results]);
 	const active = Math.min(cursor, results.length - 1);
 	useEffect(() => {
-		if (active >= 0)
+		if (active <= 0)
+			document.getElementById("finder-results")?.scrollTo(0, 0);
+		else
 			document
 				.getElementById("finder-" + active)
 				?.scrollIntoView({ block: "nearest" });
@@ -279,28 +300,54 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 				role="listbox"
 				aria-label="Results"
 			>
-				{results.map((hit, i) => (
-					<a
-						key={hit.href}
-						role="option"
-						aria-selected={active === i}
-						id={"finder-" + i}
-						tabIndex={-1}
-						href={hit.href}
-						onClick={dismiss}
-						onPointerMove={event => {
-							if (event.pointerType === "mouse") setCursor(i);
-						}}
+				{groups.map((group, section) => (
+					<div
+						key={group.label}
+						role="group"
+						aria-label={group.label}
 					>
-						<span className="site-finder__name">
-							{hit.name}
-							{hit.detail && <small>{hit.detail}</small>}
-						</span>
-						<span className="site-finder__kind">
-							{hit.kind}
-							{hit.href.startsWith("https:") ? " ↗" : ""}
-						</span>
-					</a>
+						{groups.length > 1 && (
+							<div
+								className="site-finder__group"
+								aria-hidden="true"
+							>
+								{group.label} <span>({group.hits.length})</span>
+							</div>
+						)}
+						{group.hits.map((hit, position) => {
+							const i =
+								(section ? groups[0].hits.length : 0) +
+								position;
+							return (
+								<a
+									key={hit.href}
+									role="option"
+									aria-selected={active === i}
+									id={"finder-" + i}
+									tabIndex={-1}
+									href={hit.href}
+									onClick={dismiss}
+									onPointerMove={event => {
+										if (event.pointerType === "mouse")
+											setCursor(i);
+									}}
+								>
+									<span className="site-finder__name">
+										{hit.name}
+										{hit.detail && (
+											<small>{hit.detail}</small>
+										)}
+									</span>
+									<span className="site-finder__kind">
+										{hit.kind}
+										{hit.href.startsWith("https:")
+											? " ↗"
+											: ""}
+									</span>
+								</a>
+							);
+						})}
+					</div>
 				))}
 			</div>
 			<div className="site-finder__status">

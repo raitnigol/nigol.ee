@@ -90,26 +90,63 @@ export function pressingKeywords(description: string) {
 }
 
 // Keep field boundaries so searching "Nas" doesn't match across unrelated fields.
-export function matcher(query: string) {
-	const words = query.split(/\s+/).map(normalizeSearch).filter(Boolean);
+function searchText(...fields: (string | null | undefined)[]) {
+	return fields
+		.map(field => normalizeSearch(field ?? ""))
+		.filter(Boolean)
+		.join(" ");
+}
+
+export interface RecordTerms {
+	text: string;
+	signed: boolean;
+}
+
+// Both searches use this allowlist. Only the public pressing note can confirm a signature.
+export function recordTerms(r: ShelfRecord): RecordTerms {
+	const keywords = pressingKeywords(r.description);
+	return {
+		text: searchText(
+			r.title,
+			r.artist,
+			r.year,
+			r.label,
+			r.catalogNumber,
+			r.country,
+			r.packaging,
+			r.color,
+			r.editionDate,
+			formatNames[r.format],
+			r.description,
+			keywords
+		),
+		signed: keywords.includes("signed")
+	};
+}
+
+export function indexedMatcher(query: string) {
+	const input = query.trim().normalize("NFKC");
+	const tokens = input.split(/\s+/);
+	// A symbol-only title is a literal, even in an artist query like "XXXTENTACION ?".
+	// Keep ordinary separators in "A & B" and "Artist - Album" optional.
+	const literal = /[\p{L}\p{N}]/u.test(input)
+		? tokens.find(token => /^[?!]+$/.test(token))
+		: input;
+	const words = tokens.map(normalizeSearch).filter(Boolean);
 	const signing = words.some(word =>
 		["signed", "autographed", "autograph"].includes(word)
 	);
-	return (...fields: (string | null | undefined)[]) => {
-		if (!words.length) return true;
-		// Substring matching alone would also find "unsigned" or "designed".
-		if (
-			signing &&
-			!fields.some(
-				field => field && pressingKeywords(field).includes("signed")
-			)
-		)
-			return false;
-		const text = fields
-			.map(field => normalizeSearch(field ?? ""))
-			.join(" ");
-		return words.every(word => text.includes(word));
+	return (name: string, terms: RecordTerms) => {
+		if (literal && name.trim().normalize("NFKC") !== literal) return false;
+		if (signing && !terms.signed) return false;
+		return words.every(word => terms.text.includes(word));
 	};
+}
+
+export function matcher(query: string) {
+	const matches = indexedMatcher(query);
+	return (name: string, ...fields: (string | null | undefined)[]) =>
+		matches(name, { text: searchText(name, ...fields), signed: false });
 }
 
 const collator = new Intl.Collator("en", {
@@ -123,24 +160,11 @@ export function filterRecords(
 	query: string,
 	sort: Sort
 ) {
-	const match = matcher(query);
+	const match = indexedMatcher(query);
 	const matches = records.filter(
 		r =>
 			(format === "all" || r.format === format) &&
-			match(
-				r.artist,
-				r.title,
-				r.year,
-				r.label,
-				r.catalogNumber,
-				r.country,
-				r.packaging,
-				r.color,
-				r.editionDate,
-				formatNames[r.format],
-				r.description,
-				pressingKeywords(r.description)
-			)
+			(!query.trim() || match(r.title, recordTerms(r)))
 	);
 	if (sort === "artist" || sort === "title")
 		matches.sort(
