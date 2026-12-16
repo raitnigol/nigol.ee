@@ -1,207 +1,178 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { ImageResponse } from "next/og";
+import { CardLayout, shareCard } from "../../lib/shareCard";
 
 export const dynamic = "force-static";
 
 const blue = "#72b2ff";
-const ink = "#0a1c41";
 
-// A static version of the homepage sleeve. No live artwork, embeds or remote fonts.
-function Sleeve() {
+function ServerStack() {
 	return (
-		<div
-			style={{
-				position: "absolute",
-				display: "flex",
-				top: 145,
-				left: 736,
-				width: 520,
-				height: 340
-			}}
+		<svg
+			width="502"
+			height="510"
+			viewBox="0 0 502 510"
+			style={{ position: "absolute", right: 20, top: 60 }}
 		>
-			<svg width="520" height="340" viewBox="0 0 520 340">
-				<defs>
-					<linearGradient
-						id="disc"
-						x1="0%"
-						y1="0%"
-						x2="95%"
-						y2="100%"
-					>
-						<stop offset="0%" stopColor="#0d0e11" />
-						<stop offset="23%" stopColor="#626470" />
-						<stop offset="43%" stopColor="#0b0b0d" />
-						<stop offset="64%" stopColor="#14151b" />
-						<stop offset="85%" stopColor="#616470" />
-						<stop offset="100%" stopColor="#050506" />
-					</linearGradient>
-					<linearGradient
-						id="sleeve"
-						x1="0%"
-						y1="0%"
-						x2="80%"
-						y2="100%"
-					>
-						<stop offset="0%" stopColor="#b3e1ff" />
-						<stop offset="50%" stopColor="#78adff" />
-						<stop offset="100%" stopColor="#4c7dea" />
-					</linearGradient>
-					<clipPath id="crop">
-						<rect width="340" height="340" />
-					</clipPath>
-				</defs>
-				<circle
-					cx="360"
-					cy="170"
-					r="167"
-					fill="url(#disc)"
-					stroke="#54545c"
-					strokeWidth="2"
-				/>
-				{Array.from({ length: 42 }, (_, i) => (
-					<circle
-						key={i}
-						cx="360"
-						cy="170"
-						r={60 + i * 2.5}
-						fill="none"
-						stroke={i % 9 === 0 ? "#60616a" : "#030408"}
-						strokeWidth={1.3}
+			<defs>
+				<linearGradient id="top" x1="0%" y1="0%" x2="95%" y2="40%">
+					<stop offset="0%" stopColor="#c1e7ff" />
+					<stop offset="100%" stopColor="#68a1ff" />
+				</linearGradient>
+				<linearGradient id="side" x1="0%" y1="0%" x2="80%" y2="100%">
+					<stop offset="0%" stopColor="#3373da" />
+					<stop offset="100%" stopColor="#173470" />
+				</linearGradient>
+				<linearGradient id="face" x1="0%" y1="0%" x2="100%" y2="0%">
+					<stop offset="0%" stopColor="#3964a6" />
+					<stop offset="100%" stopColor="#93c9ff" />
+				</linearGradient>
+			</defs>
+			{[2, 1, 0].map(layer => (
+				<g
+					key={layer}
+					transform={`translate(22 ${30 + 92 * layer})`}
+					strokeLinejoin="round"
+				>
+					<path
+						d="M4 98 175 4 448 81 277 175Z"
+						stroke="#abd7ff"
+						strokeWidth="2"
+						fill="url(#top)"
 					/>
-				))}
-				<circle
-					cx="360"
-					cy="170"
-					r="54"
-					fill="#4466c4"
-					stroke="#adc2f6"
-					strokeWidth="2"
-				/>
-				<circle cx="360" cy="170" r="40" fill="#a5c3ff" />
-				<circle cx="360" cy="170" r="6" fill={ink} />
-				<rect width="340" height="340" fill="url(#sleeve)" />
-				<circle cx="302" cy="39" r="10" fill={ink} />
-				<g clipPath="url(#crop)">
-					{Array.from({ length: 30 }, (_, i) => (
-						<ellipse
-							key={i}
-							cx="63"
-							cy="452"
-							rx={38 + i * 10}
-							ry={62 + i * 9}
-							transform="rotate(32 63 452)"
+					<path
+						d="M277 175 448 81V148L277 242Z"
+						fill="url(#side)"
+						stroke="#5186d5"
+						strokeWidth="2"
+					/>
+					<path
+						d="M4 98 277 175V242L4 165Z"
+						fill="url(#face)"
+						stroke="#95c7ff"
+						strokeWidth="2"
+					/>
+					<g transform="translate(14 109) skewY(15.75)">
+						<rect
+							x="0"
+							y="0"
+							width="252"
+							height="50"
+							rx="4"
+							fill="#09162b"
+						/>
+						{[0, 1, 2, 3].map(drive => (
+							<g
+								key={drive}
+								transform={`translate(${6 + drive * 48} 5)`}
+							>
+								<rect
+									width="44"
+									height="40"
+									rx="2"
+									fill="#233f69"
+								/>
+								<rect
+									x="4"
+									y="5"
+									width="35"
+									height="20"
+									rx="2"
+									fill="#060e1a"
+								/>
+								{[0, 1, 2, 3, 4, 5].map(i => (
+									<path
+										key={i}
+										d={`M${9 + i * 5} 8v14`}
+										stroke="#40648f"
+										strokeWidth="2"
+									/>
+								))}
+								<rect
+									x="6"
+									y="31"
+									width="12"
+									height="3"
+									rx="1"
+									fill={
+										(drive + layer) % 3 === 0
+											? "#95bdf9"
+											: "#60ffd4"
+									}
+								/>
+							</g>
+						))}
+						<circle
+							cx="224"
+							cy="25"
+							r="13"
+							stroke="#598ed2"
+							strokeWidth="2"
 							fill="none"
-							stroke={ink}
-							strokeWidth="4"
+						/>
+						<circle cx="224" cy="25" r="6" fill="#87f6d5" />
+					</g>
+					{Array.from({ length: 13 }, (_, i) => (
+						<path
+							key={i}
+							d={`M${297 + i * 7} ${179 - i * 3.85}v36`}
+							stroke="#112651"
+							strokeWidth="3"
+						/>
+					))}
+					{Array.from({ length: 10 }, (_, i) => (
+						<path
+							key={i}
+							d={`M${159 + i * 9} ${42 + i * 2.55}l-62 34`}
+							stroke="#4177cb"
+							strokeWidth="3"
 						/>
 					))}
 				</g>
-			</svg>
-			<div
-				style={{
-					position: "absolute",
-					top: 6,
-					left: 21,
-					fontSize: 78,
-					fontWeight: 800,
-					letterSpacing: -3,
-					color: ink
-				}}
-			>
-				Plinth
-			</div>
-		</div>
+			))}
+		</svg>
 	);
 }
 
 export async function GET() {
-	const font = (weight: number) =>
-		readFile(
-			join(
-				process.cwd(),
-				"node_modules/@fontsource/outfit/files/outfit-latin-" +
-					weight +
-					"-normal.woff"
-			)
-		);
-	const [regular, bold] = await Promise.all([font(500), font(800)]);
-	return new ImageResponse(
-		(
+	return shareCard(
+		<CardLayout accent={blue}>
 			<div
 				style={{
 					display: "flex",
-					flexDirection: "column",
-					alignItems: "flex-start",
-					width: "100%",
-					height: "100%",
-					padding: "50px 64px",
-					background: "#050506",
-					color: "#fff",
-					fontFamily: "Outfit",
-					fontWeight: 500
+					marginTop: 105,
+					fontSize: 26,
+					letterSpacing: 1,
+					color: "#a9a9b5"
 				}}
 			>
-				<div
-					style={{
-						display: "flex",
-						fontSize: 42,
-						fontWeight: 800,
-						letterSpacing: -1.5
-					}}
-				>
-					nigol<span style={{ color: blue }}>.ee</span>
-				</div>
-				<div
-					style={{
-						display: "flex",
-						marginTop: 105,
-						fontSize: 26,
-						letterSpacing: 1,
-						color: "#a9a9b5"
-					}}
-				>
-					<span style={{ color: blue, marginRight: 12 }}>~ $</span>{" "}
-					whoami
-				</div>
-				<div
-					style={{
-						display: "flex",
-						fontSize: 126,
-						fontWeight: 800,
-						letterSpacing: -5,
-						lineHeight: 1.15
-					}}
-				>
-					Rait Nigol
-					<div
-						style={{
-							marginLeft: 14,
-							marginTop: 112,
-							width: 56,
-							height: 11,
-							background: blue
-						}}
-					/>
-				</div>
-				<div
-					style={{ fontSize: 42, marginTop: 32, letterSpacing: -1.3 }}
-				>
-					CISO &amp; System Administrator
-				</div>
-				<div style={{ fontSize: 34, color: blue, letterSpacing: -0.8 }}>
-					Estonian Internet Foundation
-				</div>
-				<Sleeve />
+				<span style={{ color: blue, marginRight: 12 }}>~ $</span> whoami
 			</div>
-		),
-		{
-			width: 1200,
-			height: 630,
-			fonts: [
-				{ name: "Outfit", data: regular, weight: 500 },
-				{ name: "Outfit", data: bold, weight: 800 }
-			]
-		}
+			<div
+				style={{
+					display: "flex",
+					fontSize: 126,
+					fontWeight: 800,
+					letterSpacing: -5,
+					lineHeight: 1.15
+				}}
+			>
+				Rait Nigol
+				<div
+					style={{
+						marginLeft: 14,
+						marginTop: 112,
+						width: 56,
+						height: 11,
+						background: blue
+					}}
+				/>
+			</div>
+			<div style={{ fontSize: 42, marginTop: 32, letterSpacing: -1.3 }}>
+				CISO &amp; System Administrator
+			</div>
+			<div style={{ fontSize: 34, color: blue, letterSpacing: -0.8 }}>
+				Estonian Internet Foundation
+			</div>
+			<ServerStack />
+		</CardLayout>
 	);
 }

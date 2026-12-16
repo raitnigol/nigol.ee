@@ -34,12 +34,25 @@ test("the collection, index and release use the collection preview on both netwo
 		]);
 		assert.deepEqual(metadata.twitter?.images, [image]);
 	}
-	assert.deepEqual(pageMetadata("Home", "Welcome", "/").openGraph?.images, [
-		{
-			url: "https://www.nigol.ee/profile.png",
-			alt: "Rait Nigol, CISO & System Administrator at the Estonian Internet Foundation, with the blue Plinth record sleeve",
-			width: 1200,
-			height: 630
-		}
-	]);
+});
+
+test("each landing page has its own large share card on both networks", () => {
+	for (const [path, file] of Object.entries({
+		"/": "profile.png",
+		"/music": "music.png",
+		"/digital-art": "digital-art.png",
+		"/physical-media": "collection.png"
+	})) {
+		const meta = pageMetadata("Title", "Description", path);
+		const url = "https://www.nigol.ee/" + file;
+		assert.ok(Array.isArray(meta.openGraph?.images));
+		const [card] = meta.openGraph.images;
+		assert.ok(typeof card === "object" && "alt" in card && card.alt);
+		assert.doesNotMatch(card.alt, /Plinth/);
+		assert.deepEqual(meta.openGraph.images, [
+			{ url, alt: card.alt, width: 1200, height: 630 }
+		]);
+		assert.deepEqual(meta.twitter?.images, [{ url, alt: card.alt }]);
+		assert.equal(meta.twitter?.card, "summary_large_image");
+	}
 });

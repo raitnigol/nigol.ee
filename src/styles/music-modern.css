@@ -49,10 +49,13 @@
 	line-height: 0.89;
 	letter-spacing: -0.07em;
 }
-.collective-motto {
-	color: #f6f1ff;
-	font-size: clamp(1.125rem, 2vw, 1.6rem);
-	line-height: 1.15;
+.collective .collective-motto {
+	margin-top: 0.18em;
+	color: #efe9ff;
+	font: italic 580 clamp(1.65rem, 3.8vw, 3.6rem) / 1.08
+		var(--site-font-heading);
+	letter-spacing: -0.035em;
+	text-wrap: balance;
 }
 @keyframes collective-wordmark-in {
 	from {
@@ -137,8 +140,7 @@
 	text-underline-offset: 0.2em;
 }
 .collective figcaption a:hover,
-.collective-index a:hover,
-.collective-release:hover h4 {
+.collective-index a:hover {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 }
@@ -298,15 +300,13 @@
 }
 .collective-releases {
 	display: grid;
-	gap: 0.9rem 1.1rem;
+	column-gap: clamp(1rem, 2vw, 1.65rem);
 }
 .collective-release {
+	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
-	gap: 0.8rem 1rem;
-	align-items: center;
-	text-decoration: none;
-	color: inherit;
+	grid-template-rows: auto auto 1fr auto auto;
+	padding-bottom: 1.15rem;
 }
 .collective-release img {
 	display: block;
@@ -314,17 +314,66 @@
 	height: auto;
 	aspect-ratio: 1;
 	object-fit: cover;
+	border-radius: 0.38rem;
 }
-.collective-release p {
-	font-size: var(--site-type-body);
+.collective-release__artists {
+	padding: 0.85rem 0 0.25rem;
 	color: var(--music-ink);
-	line-height: 1.35;
-	margin-top: 0.25rem;
+	font-size: 0.975rem;
+	line-height: 1.3;
 }
-.collective-release .collective-meta {
-	color: var(--music-muted);
+.collective-release h4 {
+	font-size: clamp(1.35rem, 1rem + 0.85vw, 1.9rem);
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+}
+.collective-release__edition,
+.collective-release__links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	column-gap: 0.5rem;
+}
+.collective-release__edition {
+	margin-top: 0.85rem;
+	padding-block: 0.65rem;
+	border-block: 1px solid var(--music-rule);
 	font-size: var(--site-type-caption);
-	margin-top: 0.4rem;
+	line-height: 1.45;
+	font-variant-numeric: tabular-nums;
+}
+.collective-release__edition time {
+	color: var(--music-muted);
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.collective-release__edition strong {
+	color: #ded6fa;
+}
+.collective-release__links svg {
+	width: 1em;
+	height: 1em;
+	margin-left: 0.3em;
+}
+.collective-release__links .collective-link {
+	position: relative;
+	font-size: var(--site-type-caption);
+	color: var(--music-ink);
+	text-decoration: none;
+}
+.collective-release__links .collective-link:hover,
+.collective-release__links .music-details-link:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.24em;
+}
+/* Expand the details target across the cover while keeping Spotify independent. */
+.collective-release__links .music-details-link::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 1.15rem;
+}
+.collective-release:has(.music-details-link:hover) h4 {
+	color: #c4b5fd;
 }
 .collective-release-note {
 	grid-column: 1 / -1;
@@ -489,16 +538,17 @@
 	border: 0;
 	max-width: 100%;
 }
-@container chapters (min-width: 29rem) {
+@container chapters (min-width: 31rem) {
 	.collective-releases {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+	/* Share the title and pressing rows even when one release wraps. */
 	.collective-release {
-		display: block;
+		grid-row: span 5;
+		grid-template-rows: subgrid;
 	}
-	.collective-release > div {
-		margin-top: 0.8rem;
-	}
+}
+@container chapters (min-width: 29rem) {
 	.collective-artist {
 		grid-template-columns: minmax(8rem, 0.82fr) minmax(0, 1.85fr);
 	}
@@ -527,9 +577,9 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
-@container chapters (min-width: 47rem) {
+@container chapters (min-width: 50rem) {
 	.collective-discography {
-		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
 	}
 }
 @media (min-width: 44rem) {
@@ -622,49 +672,18 @@ html:has(.pohhu-photo-dialog[open]) {
 	text-align: center;
 }
 
-.music-feature {
-	margin-top: 1.55rem;
-	padding-block: 1.3rem 0.2rem;
-	border-top: 1px solid var(--music-rule);
-	max-width: 29rem;
-}
-.music-feature__release,
 .music-next {
 	display: flex;
 	gap: 1.1rem;
 	align-items: center;
 }
-.music-feature__release img,
 .music-next img {
 	border-radius: 0.32rem;
 }
-.music-feature__release img {
-	width: 5.5rem;
-	height: auto;
-}
-.music-feature__release strong {
-	display: block;
-	font: 700 clamp(1.5rem, 2.4vw, 2rem) / 1.12 var(--site-font-heading);
-	margin-top: 0.4rem;
-	letter-spacing: -0.03em;
-}
-.music-feature__release p {
-	color: var(--music-ink);
-	font-size: 1rem;
-}
 .music-kicker,
-.music-feature__release span,
 .music-next small {
 	font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
 	color: #c4b5fd;
-}
-.music-feature .pohhu-spotify-player {
-	padding: 0;
-	margin: 0;
-	border: 0;
-}
-.music-feature .pohhu-spotify-player__actions {
-	margin-top: 1rem;
 }
 .music-details-link,
 .music-subnav > a,
@@ -678,11 +697,9 @@ html:has(.pohhu-photo-dialog[open]) {
 	font-size: 0.95rem;
 	font-weight: 550;
 }
-.music-feature a:hover,
 .music-subnav a:hover,
 .music-next:hover strong,
-.music-subnav button:hover,
-.collective-release:hover .music-details-link {
+.music-subnav button:hover {
 	text-decoration: underline;
 	text-underline-offset: 0.25em;
 }
@@ -736,14 +753,14 @@ html:has(.pohhu-photo-dialog[open]) {
 	height: auto;
 	border-radius: 0.45rem;
 }
-.release-cover span {
+.release-cover > span {
 	display: block;
 	margin-top: 0.6rem;
 	text-align: right;
 	color: var(--music-muted);
 	font-size: 0.9375rem;
 }
-.release-cover:hover span {
+.release-cover:hover > span {
 	color: var(--music-paper);
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
@@ -752,6 +769,10 @@ html:has(.pohhu-photo-dialog[open]) {
 	font-size: clamp(1.15rem, 2vw, 1.6rem);
 	color: var(--music-ink);
 }
+.release-layout .release-artists {
+	color: #c4b5fd;
+	font-weight: 700;
+}
 .release-layout .pohhu-spotify-player {
 	margin: 1.6rem 0;
 	border: none;
@@ -759,6 +780,9 @@ html:has(.pohhu-photo-dialog[open]) {
 }
 .release-layout .collective-specs {
 	margin: 0;
+}
+.release-layout .collective-specs > div {
+	grid-template-columns: minmax(5rem, 1fr) minmax(0, 1.8fr);
 }
 .music-next,
 .kivi-notes {

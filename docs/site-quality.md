@@ -1,0 +1,53 @@
+# nigol.ee release checklist
+
+For each change, record the commit, URLs, browser and viewport, what passed, and anything still untested in the pull request. Include before and after screenshots for layout changes. A reproducible failure is more useful than a score alone.
+
+## Before merging
+
+-   [ ] Compare the branch with the latest `main`. Review overlapping edits, especially the shared navigation, collection and Plinth links. Retest the combined version if the base changed.
+-   [ ] On Node 22, run `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Review the production build with `npm start` and the Vercel preview. Check the console and network panel for errors.
+-   [ ] Check the actual copy, permissions and credits. Verify names, punctuation, prices, dates, press runs and destinations against the original sources. Confirm each card names the performers and identifies who paid for the physical edition.
+
+## Exercise real journeys
+
+| Page              | What to try                                                                                                         | What should happen                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Home              | Search with Ctrl/Cmd+K, dismiss with Escape, follow each linked shelf count.                                        | Focus returns to Search. Each link opens the right format. Totals count physical copies.                                                |
+| Music             | Follow both covers, then the separate Spotify links. Try the full-size artwork and the Kevilnius profile.           | The right edition, credits and quantities appear. Spotify links are independent of the cover. Disabled playlists stay hidden.           |
+| Physical media    | Filter, sort, switch views, copy a shelf link, load a second batch, open a record and use Back. Reload midway down. | The shared URL restores the filters. The current tab keeps the loaded records and reading position without a blank screen or jump.      |
+| Listening history | Swipe, drag with a mouse, click a track, use the arrows and Home/End. Test slow, empty and failed responses.        | A drag never opens Spotify. The range, disabled arrows and time period match the visible cards. Retry recovers without moving the page. |
+| Digital art       | Follow a detail link, zoom, sample a colour, download the original and close the viewer.                            | The link selects the right detail. Escape restores focus. The poem stays readable when text wraps.                                      |
+| Integrations      | Try the catalogue with the room on and off, missing artwork and an unavailable feed.                                | Record links still work without Plinth. Empty results, missing records and service failures each have a clear next step.                |
+
+## Accessibility and compatibility
+
+-   [ ] Check [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) with an automated scan and [manual testing](https://www.w3.org/WAI/test-evaluate/). Include open menus, search results, modals, empty states and errors. Review any checks the scanner could not decide.
+-   [ ] Use only the keyboard, then try VoiceOver with Safari or NVDA with Firefox. Check skip navigation, headings, link names, meaningful alt text, visible focus, tab order, status announcements and focus restoration. Ensure the sticky header never hides focused controls.
+-   [ ] Check contrast against the actual background. Aim for at least 4.5:1 for normal text and 3:1 for large text and essential control graphics. Check muted copy, hover states, reduced motion, colour-independent cues and sufficiently spaced touch targets.
+-   [ ] Try narrow screens down to 320 CSS pixels, 200% text resizing, 400% browser zoom, portrait and landscape. Check Safari, Firefox and Chromium plus a real touch device. Long names and large record counts should wrap without clipping or page-wide scrolling.
+
+## Performance and search
+
+-   [ ] Run [PageSpeed Insights](https://pagespeed.web.dev/) on each public page and a representative record. Compare mobile and desktop separately. Use the lab trace to investigate images, fonts, JavaScript and layout shifts. Confirm the room and embeds do not slow unrelated pages.
+-   [ ] Track [Core Web Vitals](https://web.dev/articles/vitals) at the 75th percentile of real visits where data exists. Target LCP at most 2.5 seconds, INP at most 200 ms and CLS at most 0.1. Record missing field data as unknown.
+-   [ ] Check HTTPS redirects, final status codes, canonical URLs, titles, descriptions, headings and internal links. Verify a missing release returns 404. Look for broken images, redirect loops, duplicate filtered URLs and accidental indexing of previews.
+-   [ ] Check [robots.txt](https://www.nigol.ee/robots.txt), the [main sitemap](https://www.nigol.ee/sitemap.xml) and [record sitemap](https://www.nigol.ee/records/sitemap.xml). Use [Search Console](https://search.google.com/search-console/) to check indexing and selected canonicals. Validate [HTML](https://validator.w3.org/nu/) and any eligible [structured data](https://search.google.com/test/rich-results).
+
+## Link previews
+
+Check the initial HTML without JavaScript. Verify the [Open Graph](https://ogp.me/) and X card title, description, public absolute image URL and image alt text. Fetch each image anonymously and check its content type, size, legibility and crop.
+
+| Public page                                           | Expected 1200 × 630 image                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| [Home](https://www.nigol.ee/)                         | [Profile and servers](https://www.nigol.ee/profile.png)     |
+| [Music](https://www.nigol.ee/music)                   | [$.pohhu¥ at Kivi Baar](https://www.nigol.ee/music.png)     |
+| [Physical media](https://www.nigol.ee/physical-media) | [Record and CD](https://www.nigol.ee/collection.png)        |
+| [Digital art](https://www.nigol.ee/digital-art)       | [Artwork and palette](https://www.nigol.ee/digital-art.png) |
+
+Release pages should use their own covers. Check a public URL in [Meta Tags](https://metatags.io/) and the intended platform, such as [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/). If the deployed image is correct but an old preview persists, refresh the platform cache where supported. Keep protected previews and private URLs out of public checkers.
+
+## Privacy, reliability and release
+
+-   [ ] Review HTTPS, security headers with [MDN HTTP Observatory](https://developer.mozilla.org/en-US/observatory), dependency advisories, permissions and third-party requests. Check what analytics, embeds, cookies and storage collect, how long data is retained, and whether consent and disclosures match actual behaviour.
+-   [ ] Inspect public responses, browser bundles and logs for accidental disclosure of secrets, drafts, acquisition details or private collection notes. Check that removing an item also withdraws access to private artwork. Verify cache behaviour for both mutable data and versioned assets.
+-   [ ] Confirm the production commit in the footer. Check key links, live data and share images on the canonical domain after deployment. Review errors, latency and availability. Keep the previous working deployment available for rollback and verify data backups and restore procedures separately.

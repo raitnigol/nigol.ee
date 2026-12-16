@@ -284,22 +284,15 @@
 		#e1e1de 67%
 	);
 }
-.rr-tools,
 .rr-listening-tools {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.55rem;
 }
-.rr-tools {
-	row-gap: 0.7rem;
-}
 .rr-tools label,
 .rr-listening-tools label {
 	min-width: 0;
-}
-.rr-search {
-	margin-left: auto;
 }
 .rr-room :is(input[type="search"], select) {
 	font-size: 1rem;
@@ -352,9 +345,6 @@
 .rr-tab-group button:hover {
 	border-color: var(--rr-text);
 }
-.rr-view-group button {
-	min-width: 44px;
-}
 .rr-results {
 	display: flex;
 	gap: 0.4rem 0.85rem;
@@ -393,6 +383,7 @@
 	width: 100%;
 }
 .rr-record-cover {
+	border-radius: 0.35rem;
 	width: 100%;
 	overflow: hidden;
 	display: block;
@@ -403,6 +394,9 @@
 	background: var(--rr-surface);
 }
 @media (hover: hover) {
+	.rr-record:hover strong {
+		color: var(--rr-accent);
+	}
 	.rr-record:hover .rr-record-cover img {
 		transform: scale(1.025);
 	}
@@ -451,7 +445,7 @@
 }
 .rr-list .rr-record {
 	display: grid;
-	grid-template-columns: 48px minmax(0, 1.5fr) minmax(0, 1fr) 6rem;
+	grid-template-columns: 48px minmax(0, 1.5fr) minmax(0, 1fr) 8.5rem;
 	gap: 0.75rem;
 	align-items: center;
 	padding: 0.55rem 0;
@@ -463,6 +457,213 @@
 }
 .rr-list .rr-record-artist {
 	margin: 0;
+}
+.rr-shelf-head,
+.rr-shelf-actions,
+.rr-shelf-actions button,
+.rr-shelf-results .rr-reset,
+.rr-formats,
+.rr-view-group {
+	display: flex;
+	align-items: center;
+}
+.rr-shelf-head {
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	flex-wrap: wrap;
+	margin-bottom: 1.25rem;
+}
+.rr-shelf-actions {
+	flex-wrap: wrap;
+	gap: 0.5rem 1.35rem;
+	font-size: 0.9375rem;
+}
+.rr-shelf-actions button,
+.rr-shelf-results .rr-reset {
+	gap: 0.42rem;
+	min-height: 44px;
+}
+.rr-shelf-actions .rr-shelf-share {
+	color: var(--rr-muted);
+}
+.rr-shelf-actions .rr-shuffle {
+	border: 1px solid #46786d;
+	color: #77e7c7;
+	background: #10211c;
+	padding: 0.45rem 0.9rem;
+	border-radius: 0.5rem;
+	font-weight: 600;
+}
+.rr-shelf-actions .rr-shuffle:hover {
+	background: #77e7c7;
+	color: var(--rr-ink);
+}
+.rr-shelf-actions .rr-shelf-share:hover,
+.rr-shelf-results .rr-reset:hover {
+	color: white;
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+.rr-shelf-actions .manual-share {
+	max-width: 100%;
+	min-width: 0;
+}
+.rr-tools {
+	display: grid;
+	grid-template-columns: auto minmax(12rem, 1fr) auto auto;
+	align-items: center;
+	gap: 0.75rem;
+}
+.rr-tools .rr-formats {
+	flex-wrap: wrap;
+	gap: 0 1.35rem;
+	margin-right: clamp(0rem, 2vw, 2.25rem);
+}
+.rr-formats button {
+	display: inline-flex;
+	gap: 0.45rem;
+	align-items: center;
+	border-block: 2px solid transparent;
+	min-height: 44px;
+	color: var(--rr-muted);
+	font-weight: 600;
+}
+.rr-formats button span {
+	font: 0.8125rem var(--rr-mono);
+}
+.rr-formats button[aria-pressed="true"] {
+	border-bottom-color: #57dfb7;
+	color: #77e7c7;
+}
+.rr-formats button:hover {
+	color: white;
+}
+.rr-tools .rr-search {
+	position: relative;
+}
+.rr-search svg {
+	position: absolute;
+	left: 0.85rem;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--rr-muted);
+	pointer-events: none;
+}
+.rr-tools .rr-search input[type="search"] {
+	width: 100%;
+	padding-left: 2.5rem;
+}
+.rr-tools .rr-search input[type="search"],
+.rr-room .rr-tools select {
+	background: var(--rr-surface);
+	border-color: #64646b;
+	border-radius: 0.5rem;
+	width: 100%;
+}
+.rr-view-group {
+	background: var(--rr-surface);
+	border-radius: 0.5rem;
+}
+.rr-view-group button {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: inherit;
+	color: var(--rr-muted);
+}
+.rr-view-group button[aria-pressed="true"] {
+	background: #303034;
+	color: white;
+	box-shadow: inset 0 0 0 1px #73737d;
+}
+.rr-view-group button:hover {
+	color: #77e7c7;
+}
+.rr-shelf-results {
+	font-size: 0.875rem;
+	color: var(--rr-muted);
+	min-height: 44px;
+}
+.rr-shelf-results .rr-reset {
+	margin-left: auto;
+	color: var(--rr-accent);
+}
+.rr-catalogue .rr-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0;
+	border: 0;
+	color: #77e7c7;
+	font-size: 0.75rem;
+	font-weight: bold;
+}
+.rr-catalogue .rr-tag::before {
+	content: "";
+	width: 0.95rem;
+	height: 0.95rem;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		transparent 11%,
+		currentColor 13% 24%,
+		transparent 26% 32%,
+		currentColor 34%
+	);
+}
+.rr-catalogue .rr-tag-vinyl {
+	color: var(--rr-accent);
+}
+.rr-catalogue .rr-tag-vinyl::before {
+	background: radial-gradient(
+		circle,
+		currentColor 24%,
+		transparent 27% 44%,
+		currentColor 47% 54%,
+		transparent 57% 63%,
+		currentColor 66%
+	);
+}
+.rr-catalogue .rr-tag-mixed {
+	color: #ffcb91;
+}
+.rr-grid .rr-record-meta {
+	margin-block: 0.8rem 0.45rem;
+}
+.rr-grid .rr-record strong {
+	letter-spacing: -0.02em;
+}
+.rr-grid .rr-record-artist {
+	font-size: 0.9375rem;
+	line-height: 1.35;
+}
+@media (max-width: 62rem) {
+	.rr-tools {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.rr-tools .rr-formats {
+		grid-column: 1 / -1;
+		margin-right: 0;
+	}
+}
+@media (max-width: 38rem) {
+	.rr-shelf-head {
+		margin-bottom: 0.5rem;
+	}
+	.rr-shelf-actions {
+		width: 100%;
+		justify-content: space-between;
+	}
+	.rr-tools {
+		grid-template-columns: 1fr auto;
+	}
+	.rr-tools .rr-search {
+		grid-column: 1 / -1;
+	}
+	.rr-tools .rr-formats {
+		gap: 0 1rem;
+	}
 }
 .rr-empty {
 	margin: 2rem 0;
@@ -715,9 +916,6 @@ body:has(.rr-dialog[open]) {
 	.rr-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
-	.rr-search {
-		margin-left: 0;
-	}
 }
 @media (max-width: 44rem) {
 	.rr-hero-main,
@@ -739,20 +937,6 @@ body:has(.rr-dialog[open]) {
 	}
 	.rr-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.rr-search {
-		flex: 1 1 100%;
-		order: 1;
-	}
-	.rr-search input {
-		width: 100%;
-	}
-	.rr-tools > .rr-tab-group:first-child {
-		flex: 1 0 100%;
-	}
-	.rr-tools > label:not(.rr-search),
-	.rr-view-group {
-		order: 2;
 	}
 	.rr-list .rr-record {
 		grid-template-columns: 46px minmax(0, 1fr) auto;
@@ -1122,11 +1306,6 @@ body:has(.rr-dialog[open]) {
 @media (min-width: 35rem) {
 	.rr-chart {
 		--columns: 3;
-	}
-	.rr-chart-heading h3 {
-		align-items: baseline;
-		flex-direction: row;
-		gap: 0.9rem;
 	}
 	.rr-chart-heading h3 span {
 		font-size: 1rem;

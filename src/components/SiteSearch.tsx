@@ -33,7 +33,6 @@ export function SiteSearch() {
 			<button
 				className="search-trigger"
 				type="button"
-				aria-label="Search site"
 				aria-haspopup="dialog"
 				aria-keyshortcuts="Control+k Meta+k"
 				onClick={() => setOpen(true)}

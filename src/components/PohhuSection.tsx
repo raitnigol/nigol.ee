@@ -1,3 +1,4 @@
+import { ArrowRightIcon, ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -5,7 +6,6 @@ import {
 	aleksandriPub,
 	certifiedArtists,
 	fundedReleases,
-	physicalReleases,
 	releasePath,
 	kiviArtShow,
 	kevilniusMerch,
@@ -149,44 +149,57 @@ function PhysicalReleases() {
 									)}
 								</li>
 							) : (
-								<li key={release.title}>
-									<a
-										href={releasePath(release)}
-										className="collective-release"
-									>
-										{release.coverImage && (
-											<Image
-												src={release.coverImage}
-												width={660}
-												height={660}
-												alt={`${release.title} cover art`}
-												sizes="auto, (min-width: 80rem) 18rem, (min-width: 60rem) 26vw, (min-width: 43rem) 28vw, (min-width: 30rem) 44vw, 6.5rem"
-											/>
-										)}
-										<div>
-											<h4>{release.title}</h4>
-											<p>{release.artists}</p>
-											<p className="collective-meta">
-												{[
-													release.releaseYear,
-													release.pressRun
-												]
-													.filter(Boolean)
-													.join(" · ")}
-											</p>
-											<span className="music-details-link">
-												Release details →
+								<li
+									key={release.slug}
+									className="collective-release"
+								>
+									<Image
+										src={release.coverImage}
+										width={660}
+										height={660}
+										alt=""
+										sizes="auto, (min-width: 80rem) 19rem, (min-width: 60rem) 24vw, (min-width: 51rem) 29vw, (min-width: 34rem) 45vw, 94vw"
+									/>
+									<p className="collective-release__artists">
+										{release.artists}
+									</p>
+									<h4>{release.title}</h4>
+									<p className="collective-release__edition">
+										<time
+											dateTime={String(
+												release.releaseYear
+											)}
+										>
+											{release.releaseYear}
+										</time>
+										<strong>{release.pressRun}</strong>
+									</p>
+									<div className="collective-release__links">
+										<a
+											href={releasePath(release)}
+											className="music-details-link"
+										>
+											Release details
+											<span className="sr-only">
+												{" "}
+												for {release.title}
 											</span>
-										</div>
-									</a>
-									<a
-										className="collective-link"
-										href={release.spotifyUrl}
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										Spotify ↗
-									</a>
+											<ArrowRightIcon aria-hidden="true" />
+										</a>
+										<a
+											className="collective-link"
+											href={release.spotifyUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											Spotify
+											<span className="sr-only">
+												{" "}
+												for {release.title}
+											</span>
+											<ArrowUpRightIcon aria-hidden="true" />
+										</a>
+									</div>
 								</li>
 							)
 						)}
@@ -308,6 +321,7 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 		<Chapter id="pohhu-lineup" title={pohhuLineupDivider}>
 			{certifiedArtists.map(profile => {
 				const artist = artistMeta.artists[profile.spotifyId];
+				const name = artist?.name || profile.name;
 				const url =
 					artist?.spotifyUrl ??
 					`https://open.spotify.com/artist/${profile.spotifyId}`;
@@ -319,14 +333,12 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 						<PohhuImage
 							src={profile.profileImage}
 							fallback={artist?.imageUrl}
-							alt={artist?.name ?? "Artist portrait"}
+							alt={name}
 							sizes="auto, (min-width: 60rem) 16rem, (min-width: 40rem) 30vw, 66vw"
 							className="collective-artist__portrait"
 						/>
 						<div>
-							<h3 className="collective-subhead">
-								{artist?.name ?? "Artist"}
-							</h3>
+							<h3 className="collective-subhead">{name}</h3>
 							{artist?.genres.length > 0 && (
 								<p className="collective-meta">
 									{artist.genres.slice(0, 3).join(", ")}
@@ -336,9 +348,9 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 								<p>{profile.bio}</p>
 							</div>
 							<a className="collective-link" href={url}>
-								Artist on Spotify
+								Listen to {name} on Spotify
 							</a>
-							{profile.playlist && (
+							{profile.playlist?.enabled && (
 								<PohhuSpotifyPlayer
 									title={profile.playlist.title}
 									url={
@@ -360,7 +372,6 @@ export default function PohhuSection({
 }: {
 	artistMeta: SpotifyArtistsMetaFile;
 }) {
-	const featured = physicalReleases[0];
 	return (
 		<article className="collective" aria-labelledby="pohhu-heading">
 			<header className="collective-intro">
@@ -372,36 +383,6 @@ export default function PohhuSection({
 					<p className="collective-lede">
 						<FormattedText text={pohhuManifestoBeforeCore[0]} />
 					</p>
-					<div className="music-feature">
-						<a
-							href={releasePath(featured)}
-							className="music-feature__release"
-						>
-							<Image
-								src={featured.coverImage}
-								width={110}
-								height={110}
-								alt=""
-								sizes="6rem"
-							/>
-							<div>
-								<span>$.pohhu¥ × 963 Records</span>
-								<strong>{featured.title}</strong>
-								<p>{featured.artists}</p>
-							</div>
-						</a>
-						<PohhuSpotifyPlayer
-							title={featured.title}
-							url={featured.spotifyUrl}
-							compact
-						/>
-						<a
-							className="music-details-link"
-							href={releasePath(featured)}
-						>
-							Release details →
-						</a>
-					</div>
 				</div>
 				<figure className="collective-opening-photo">
 					<div>

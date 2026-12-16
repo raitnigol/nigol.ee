@@ -1,17 +1,19 @@
 "use client";
 
+import { ClockIcon } from "@heroicons/react/20/solid";
 import { useEffect, useState } from "react";
 
-const formatter = new Intl.DateTimeFormat("en-US", {
-	day: "numeric",
-	weekday: "long",
-	year: "numeric",
-	month: "long",
+const timeZone = "Europe/Tallinn";
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+	dateStyle: "full",
+	timeZone
+});
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
 	hour: "2-digit",
 	minute: "2-digit",
 	second: "2-digit",
 	hourCycle: "h23",
-	timeZone: "Europe/Tallinn",
+	timeZone,
 	timeZoneName: "short"
 });
 
@@ -35,13 +37,19 @@ export function Clock() {
 	}, []);
 
 	if (now === null) return <span>Tallinn time</span>;
-	const displayTime = formatter.format(now).replace(" at ", " · ");
+	const date = dateFormatter.format(now);
+	const time = timeFormatter.format(now);
 	return (
-		<time
-			dateTime={new Date(now).toISOString()}
-			aria-label={`Current time in Tallinn: ${displayTime}`}
-		>
-			{displayTime}
+		<time dateTime={new Date(now).toISOString()}>
+			<span>
+				<span className="sr-only">Current time in Tallinn, </span>
+				{date}
+			</span>{" "}
+			<span>
+				<ClockIcon aria-hidden="true" />
+				<span className="sr-only">at </span>
+				{time}
+			</span>
 		</time>
 	);
 }

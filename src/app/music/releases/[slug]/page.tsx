@@ -69,7 +69,7 @@ export default async function ReleasePage(props: Props) {
 	return (
 		<article className="site-shell site-main collective music-release-page">
 			<nav className="music-subnav">
-				<a href="/music#pohhu-physical-media">← $.pohhu¥ releases</a>
+				<a href="/music#pohhu-physical-media">← Physical media</a>
 				<CopyLink
 					href={releasePath(release)}
 					label="Copy link"
@@ -81,7 +81,6 @@ export default async function ReleasePage(props: Props) {
 					href={release.coverImage}
 					target="_blank"
 					rel="noopener noreferrer"
-					aria-label="View original cover in a new tab"
 					className="release-cover"
 				>
 					<Image
@@ -92,12 +91,14 @@ export default async function ReleasePage(props: Props) {
 						sizes="(min-width: 48rem) 46vw, 95vw"
 						loading="eager"
 					/>
-					<span>View full-size artwork →</span>
+					<span>
+						View full-size artwork <span aria-hidden="true">→</span>
+						<span className="sr-only"> (opens in a new tab)</span>
+					</span>
 				</a>
 				<div>
-					<p className="music-kicker">$.pohhu¥ × 963 Records</p>
-					<h1>{release.title}</h1>
 					<p className="release-artists">{release.artists}</p>
+					<h1>{release.title}</h1>
 					<PohhuSpotifyPlayer
 						title={release.title}
 						url={release.spotifyUrl}
@@ -118,10 +119,14 @@ export default async function ReleasePage(props: Props) {
 						</div>
 						{release.producer && (
 							<div>
-								<dt>Production</dt>
+								<dt>Producer</dt>
 								<dd>{release.producer}</dd>
 							</div>
 						)}
+						<div>
+							<dt>Physical release funding</dt>
+							<dd>$.pohhu¥ × 963 Records</dd>
+						</div>
 					</dl>
 					<ShelfLinks release={release} />
 				</div>

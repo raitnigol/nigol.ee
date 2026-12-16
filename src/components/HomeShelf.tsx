@@ -37,30 +37,35 @@ export function HomeShelf() {
 		>
 			<div className="home-section__heading">
 				<h2 id="shelf-heading">Latest on my shelf</h2>
+				<p className="home-command" aria-hidden="true">
+					<b>$</b> cat shelf.txt
+				</p>
 				{counts && (
-					<p className="home-shelf__counts">
-						<IntentLink href="/physical-media#cds">
+					<nav
+						className="home-shelf__counts"
+						aria-label="Collection by format"
+					>
+						<IntentLink href="/physical-media?format=cd#collection">
 							{counts.cd} {counts.cd === 1 ? "CD" : "CDs"}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
-						<span aria-hidden="true"> · </span>
-						<IntentLink href="/physical-media#vinyl">
+						<IntentLink href="/physical-media?format=vinyl#collection">
 							{counts.vinyl}{" "}
 							{counts.vinyl === 1
 								? "vinyl record"
 								: "vinyl records"}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 						{counts.mixed > 0 && (
-							<>
-								<span aria-hidden="true"> · </span>
-								<IntentLink href="/physical-media#mixed">
-									{counts.mixed}{" "}
-									{counts.mixed === 1
-										? "mixed set"
-										: "mixed sets"}
-								</IntentLink>
-							</>
+							<IntentLink href="/physical-media?format=mixed#collection">
+								{counts.mixed}{" "}
+								{counts.mixed === 1
+									? "mixed set"
+									: "mixed sets"}
+								<span aria-hidden="true">→</span>
+							</IntentLink>
 						)}
-					</p>
+					</nav>
 				)}
 			</div>
 			{error ? (
@@ -84,16 +89,18 @@ export function HomeShelf() {
 									<IntentLink
 										className="focus-ring"
 										href={recordPath(record.id)}
-										aria-label={`${record.title} by ${
-											record.artist
-										} · ${formatNames[record.format]}`}
 									>
 										<RecordArt
 											record={record}
 											slot="preview"
 										/>
 										<strong>{record.title}</strong>
-										<span>{record.artist}</span>
+										<span>
+											{record.artist}{" "}
+											<span className="sr-only">
+												{formatNames[record.format]}
+											</span>
+										</span>
 									</IntentLink>
 								</li>
 						  ))
