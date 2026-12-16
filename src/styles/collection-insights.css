@@ -1,0 +1,157 @@
+.rr-insights {
+	margin-top: 1.25rem;
+	border-top: 1px solid var(--rr-line);
+}
+.rr-insights dl {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1.35rem;
+	margin: 1.8rem 0 1.45rem;
+}
+.rr-insights dl > div {
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 0.28rem;
+}
+.rr-insights dt,
+.rr-insights p {
+	color: var(--rr-muted);
+	font-size: 0.95rem;
+}
+.rr-insights dd {
+	font: 800 clamp(2.15rem, 4vw, 3.55rem) / 0.95 var(--site-font-heading);
+	letter-spacing: -0.045em;
+	font-variant-numeric: tabular-nums;
+}
+.rr-insights .insight-switch {
+	display: flex;
+	gap: 0.1rem clamp(0.9rem, 3vw, 2.1rem);
+	flex-wrap: wrap;
+	color: var(--rr-muted);
+	border-bottom: 1px solid var(--rr-line);
+}
+.rr-insights .insight-switch button {
+	min-height: 44px;
+	border-bottom: 2px solid transparent;
+	font-size: 0.98rem;
+}
+.rr-insights .insight-switch button[aria-pressed="true"] {
+	border-color: currentColor;
+	color: var(--plot-accent);
+}
+.rr-insights .insight-switch button:hover,
+.rr-insights p strong {
+	color: white;
+}
+.insight-body {
+	margin-top: 1.15rem;
+}
+.rr-insights table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.98rem;
+}
+.rr-insights th,
+.rr-insights td {
+	text-align: left;
+	padding: 0.65rem 0;
+	border-bottom: 1px solid var(--rr-line);
+	font-weight: 500;
+}
+.rr-insights thead th {
+	color: var(--rr-muted);
+	font-size: 0.875rem;
+}
+.rr-insights th:last-child,
+.rr-insights td:last-child,
+.insight-growth tr > :not(:first-child) {
+	text-align: right;
+}
+.rr-insights tbody tr > td,
+.insight-growth time {
+	font: 0.9rem var(--rr-mono);
+}
+.insight-bars tbody th {
+	width: 32%;
+}
+.insight-bars td:nth-child(2) {
+	padding-inline: 0.9rem 2rem;
+}
+.insight-bars td:last-child {
+	width: 6rem;
+	color: var(--plot-accent);
+}
+.insight-bars svg {
+	width: 100%;
+	height: 0.37rem;
+	border-radius: 4px;
+	background: #1b1b20;
+	fill: var(--plot-accent);
+}
+.rr-insights p {
+	margin-top: 1rem;
+	line-height: 1.55;
+}
+.rr-insights a {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	text-decoration-color: #55555c;
+}
+.rr-insights a:hover,
+.rr-insights p a {
+	color: var(--plot-accent);
+}
+.insight-growth {
+	display: grid;
+	grid-template-columns: 1.3fr 1fr;
+	gap: 2rem 5%;
+}
+.insight-growth h4 {
+	font: 700 1.45rem/44px var(--site-font-heading);
+	border-bottom: 1px solid var(--rr-line);
+}
+.insight-growth li {
+	list-style: none;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--rr-line);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.45rem;
+	flex-wrap: wrap;
+}
+.insight-growth time {
+	color: var(--rr-muted);
+}
+.insight-growth strong {
+	color: var(--plot-accent);
+	margin-left: 0.5rem;
+}
+@media (max-width: 44rem) {
+	.rr-insights dl {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.insight-growth {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.insight-bars tbody th {
+		width: 45%;
+	}
+	.insight-bars td:nth-child(2) {
+		padding-inline: 0.6rem;
+	}
+	.insight-bars td:last-child {
+		width: 4rem;
+	}
+	.rr-insights .insight-switch {
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.rr-insights .insight-switch button {
+		font-size: clamp(0.83rem, 3.7vw, 0.97rem);
+	}
+	.insight-growth .insight-switch {
+		justify-content: flex-start;
+		gap: 1.2rem;
+	}
+}

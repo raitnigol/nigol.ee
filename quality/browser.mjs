@@ -414,6 +414,23 @@ async function shelf(page, columns) {
 	await slider.press("ArrowRight");
 	assert.match(await chart.locator("output").innerText(), /129 CDs/);
 	await scan(page, "/physical-media#collection-history");
+	const stats = chart.locator(".rr-insights");
+	const breakdown = stats.getByRole("group", {
+		name: "Collection breakdown"
+	});
+	await chart.getByRole("button", { name: /All records/ }).click();
+	assert.equal(
+		await stats.locator("dd").first().innerText(),
+		await page.locator(".rr-formats button span").first().innerText()
+	);
+	await breakdown.getByRole("button", { name: "Decades" }).click();
+	await stats.getByText("Album release decade", { exact: true }).waitFor();
+	await breakdown.getByRole("button", { name: "Territories" }).click();
+	await stats.getByText(/known release territory/).waitFor();
+	await breakdown.getByRole("button", { name: "Changes" }).click();
+	await stats.getByRole("button", { name: "Yearly" }).click();
+	await stats.getByText("First count", { exact: false }).first().waitFor();
+	await scan(page, "Collection changes");
 	await page.locator("#spotify-listening").scrollIntoViewIfNeeded();
 	await page.locator(".rr-chart-card").first().waitFor();
 	await scan(page, "/physical-media#spotify-listening");

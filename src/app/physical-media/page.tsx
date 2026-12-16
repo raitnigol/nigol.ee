@@ -5,6 +5,7 @@ import { getPublishedCollection } from "../../lib/publishedCollection";
 import { shelfPayload } from "../../lib/shelfRecord";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
+import "../../styles/collection-insights.css";
 
 export const metadata = pageMetadata(
 	"Rait Nigol’s CD and Vinyl Collection · $.pohhu¥",

@@ -884,7 +884,7 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
-			<CollectionHistory counts={counts} />
+			<CollectionHistory counts={counts} records={records} />
 			{showListeningRoom && (
 				<LazyListeningRoom
 					records={records}
