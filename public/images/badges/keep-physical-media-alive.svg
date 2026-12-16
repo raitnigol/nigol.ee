@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31" shape-rendering="crispEdges">
+  <title>Keep physical media alive</title>
+  <path fill="#edfff8" d="M0 0h88v31H0z"/>
+  <path fill="#155c55" d="M88 0v31H0l2-2h84V2z"/>
+  <path fill="#93ffe1" d="M2 2h84v27H2z"/>
+  <path fill="#092123" d="M2 2h21v27H2zM23 15h63v14H23z"/>
+  <!-- Holographic compact disc -->
+  <path fill="#edfffc" d="M10 6h5v1h2v1h2v2h1v2h1v7h-1v2h-1v2h-2v1h-2v1h-5v-1H8v-1H6v-2H5v-2H4v-7h1v-2h1V8h2V7h2z"/>
+  <path fill="#abb1ff" d="M5 10h1V8h2V7h2l2 8zM13 16l7 5h-1v2h-2v1h-2z"/>
+  <path fill="#88f8df" d="M4 13h8v3l-8 3zM13 15l6-6v1h1v2h1v3z"/>
+  <path fill="#ffb6dd" d="M5 19l7-3-4 7H6v-2H5zM13 15l2-8h2v1h2z"/>
+  <path fill="#16787b" d="M11 12h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1H9v-3h1v-1h1z"/>
+  <path fill="#092123" d="M11 14h3v3h-3z"/>
+  <path fill="#fff" d="M19 3h1v2h2v1h-2v2h-1V6h-2V5h2zM5 23h1v2h2v1H6v2H5v-2H3v-1h2z"/>
+  <!-- KEEP PHYSICAL -->
+  <g fill="#071919" transform="translate(25 5)">
+    <path d="M0 0h1v3h1V2h1V0h1v3H3v1h1v3H3V5H2V4H1v3H0z"/>
+    <path id="e" d="M5 0h4v1H6v2h2v1H6v2h3v1H5z"/>
+    <use href="#e" x="5"/>
+    <path id="p" fill-rule="evenodd" d="M15 0h3v1h1v3h-1v1h-2v2h-1zM16 1v3h2V1z"/>
+    <use href="#p" x="7"/>
+    <path d="M27 0h1v3h2V0h1v7h-1V4h-2v3h-1zM32 0h1v3h1v1h1V3h1V0h1v3h-1v1h-1v3h-1V4h-1V3h-1zM39 0h3v1h-3v2h2v1h1v2h-1v1h-3V6h3V4h-2V3h-1V1h1zM43 0h1v7h-1zM46 0h3v1h-3v5h3v1h-3V6h-1V1h1zM50 1h1V0h2v1h1v6h-1V4h-2v3h-1zM51 1v2h2V1zM55 0h1v6h3v1h-4z" fill-rule="evenodd"/>
+  </g>
+  <!-- MEDIA ALIVE -->
+  <g fill="#f3fffd" transform="translate(26 18)" fill-rule="evenodd">
+    <path d="M0 0h2v1h1v2h1V1h1V0h2v8H5V4H4v1H3V4H2v4H0zM8 0h5v1h-3v2h3v2h-3v2h3v1H8zM14 0h4v1h1v6h-1v1h-4zM16 1v6h1V1zM20 0h2v8h-2z"/>
+    <path id="a" d="M23 1h1V0h3v1h1v7h-2V5h-1v3h-2zM25 1v3h1V1z"/>
+    <use href="#a" x="9"/>
+    <path d="M38 0h2v6h3v2h-5zM44 0h2v8h-2zM47 0h2v5h1V0h2v6h-1v1h-1v1h-1V7h-1V6h-1zM53 0h5v1h-3v2h3v2h-3v2h3v1h-5z"/>
+  </g>
+</svg>

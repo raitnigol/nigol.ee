@@ -757,11 +757,17 @@
 		}
 	}
 
-	.site-footer__badges {
+	.site-footer__badges,
+	.site-footer__pair {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
+	}
+
+	.site-footer__pair a:hover {
+		outline: 1px solid var(--text-muted);
+		outline-offset: 2px;
 	}
 
 	.site-footer__badge {

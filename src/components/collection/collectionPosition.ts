@@ -1,4 +1,10 @@
-import { formats, sorts, type Format, type Sort } from "../../lib/catalogue";
+import {
+	formats,
+	sorts,
+	type Format,
+	type Sort,
+	type ShelfFilters
+} from "../../lib/catalogue";
 export { formats, type Format, type Sort };
 
 export type RoomState = {
@@ -9,20 +15,16 @@ export type RoomState = {
 	playerOpen?: boolean;
 };
 
-type Shelf = {
-	listening?: RoomState;
-	format: Format;
-	sort: Sort;
-	view: "grid" | "list";
-	query: string;
-	limit: number;
-};
+type Shelf = ShelfFilters & { listening?: RoomState };
 
 type Copy = { copyId: string };
 type ShelfAnchor = Copy & { offset: number };
-export type Position = { y: number; card?: { index: number; offset: number } };
+export type Position = {
+	y: number;
+	below?: number;
+	card?: { index: number; offset: number };
+};
 
-export const pageSize = 24;
 export const formatAnchors = { cd: "cds", vinyl: "vinyl", mixed: "mixed" };
 
 export function syncFormatLink(format: Format) {
@@ -48,7 +50,7 @@ function validRoom(value: RoomState) {
 	);
 }
 
-export const storageKey = "nigol:physical-media:reload";
+export const storageKey = "nigol:physical-media:reload:v2";
 
 // Keep the anchor shareable at its destination. Once the reader moves away,
 // retire only our section links, never a record permalink or another fragment.
@@ -82,7 +84,7 @@ function clearStaleAnchor() {
 
 // Save the dimensions that can change when web fonts replace the fallback
 // font. Custom shelves need neutral placeholders until React applies filters.
-function measureLayout(shelf: Shelf) {
+function measureLayout(shelf: Shelf, pageStart: number) {
 	if (!window.scrollY) return;
 	const room = document.getElementById("physical-media");
 	const section = document.getElementById("collection");
@@ -130,7 +132,7 @@ function measureLayout(shelf: Shelf) {
 			!!shelf.query ||
 			shelf.view !== "grid" ||
 			shelf.sort !== "shelf" ||
-			shelf.limit > pageSize,
+			pageStart > 0,
 		left: box.left - view.left,
 		top: box.top - view.top,
 		tiles
@@ -165,7 +167,7 @@ function visibleCopy(records: Copy[]): ShelfAnchor | undefined {
 	return closest;
 }
 
-export function trackShelf(shelf: Shelf, records: Copy[] = []) {
+export function trackShelf(shelf: Shelf, records: Copy[] = [], pageStart = 0) {
 	// Wheel scrolling can omit scrollend even in browsers that expose it.
 	// Wait for a quiet frame so a pause mid-navigation keeps the link.
 	let timer: number;
@@ -186,14 +188,27 @@ export function trackShelf(shelf: Shelf, records: Copy[] = []) {
 	}
 	function save() {
 		try {
+			const section = document.getElementById("collection");
+			const box = section?.getBoundingClientRect();
+			const restart =
+				pageStart > 0 && box && box.top < 0 && box.bottom > 0;
+			const margin = section
+				? parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+				: 0;
+			// A later page may end after only one row. Preserve the charts'
+			// offset from the end of the shelf when page one replaces it.
+			const below = box && box.bottom <= 0 ? box.bottom : undefined;
 			sessionStorage.setItem(
 				storageKey,
 				JSON.stringify({
 					...shelf,
-					layout: measureLayout(shelf),
-					anchor: visibleCopy(records),
+					layout: measureLayout(shelf, pageStart),
+					anchor: pageStart ? undefined : visibleCopy(records),
+					below,
 					url: location.href,
-					y: window.scrollY
+					y: restart
+						? Math.max(0, window.scrollY + box.top - margin)
+						: window.scrollY
 				})
 			);
 		} catch {
@@ -213,7 +228,7 @@ export function trackShelf(shelf: Shelf, records: Copy[] = []) {
 
 // Consume the snapshot once. Opening a shared URL must still follow its link.
 export function takeReloadPosition():
-	| (Shelf & { y: number; anchor?: ShelfAnchor })
+	| (Shelf & { y: number; below?: number; anchor?: ShelfAnchor })
 	| undefined {
 	try {
 		const raw = sessionStorage.getItem(storageKey);
@@ -239,8 +254,8 @@ export function takeReloadPosition():
 			sorts.includes(saved.sort) &&
 			(saved.view === "grid" || saved.view === "list") &&
 			typeof saved.query === "string" &&
-			Number.isSafeInteger(saved.limit) &&
-			saved.limit > 0 &&
+			(saved.below === undefined ||
+				(Number.isFinite(saved.below) && saved.below <= 0)) &&
 			(saved.listening === undefined || validRoom(saved.listening))
 		)
 			return saved;
@@ -326,9 +341,14 @@ function holdNativeRestore() {
 	return release;
 }
 
-export function restorePosition(y: number, card?: Position["card"]) {
+export function restorePosition(
+	y: number,
+	card?: Position["card"],
+	below?: number
+) {
 	const controller = cancelOnInteraction();
-	const release = card && holdNativeRestore();
+	const release =
+		card || below !== undefined ? holdNativeRestore() : undefined;
 	const sheet =
 		document.querySelector<HTMLStyleElement>("#shelf-preview")?.sheet;
 	const stop = () => controller.abort();
@@ -339,8 +359,15 @@ export function restorePosition(y: number, card?: Position["card"]) {
 		const element =
 			card &&
 			document.querySelectorAll(".rr-catalogue .rr-record")[card.index];
+		const bottom =
+			below !== undefined
+				? document.getElementById("collection")?.getBoundingClientRect()
+						.bottom
+				: undefined;
 		const target =
-			card && element
+			below !== undefined && bottom !== undefined
+				? window.scrollY + bottom - below
+				: card && element
 				? window.scrollY +
 				  element.getBoundingClientRect().top -
 				  card.offset
@@ -348,8 +375,7 @@ export function restorePosition(y: number, card?: Position["card"]) {
 		if (Math.abs(window.scrollY - target) >= 1)
 			window.scrollTo({ top: target, behavior: "instant" });
 	};
-	// A moved copy may still be clipped to the old batch height. Wait for
-	// the preview to release before jumping to its new row.
+	// A moved copy may be clipped to the previous height until the preview releases.
 	if (!card || !sheet || sheet.disabled) align();
 	document.fonts.ready.then(() => {
 		if (controller.signal.aborted) return;

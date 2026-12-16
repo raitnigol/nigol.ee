@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31" shape-rendering="crispEdges">
+  <title>Support the open web</title>
+  <path fill="#f3f1ff" d="M0 0h88v31H0z"/>
+  <path fill="#52418a" d="M88 0v31H0l2-2h84V2z"/>
+  <path fill="#c6b6ff" d="M2 2h84v27H2z"/>
+  <path fill="#171133" d="M2 2h21v27H2zM23 15h63v14H23z"/>
+  <!-- Wireframe globe and cursor -->
+  <g stroke="#c6b6ff" fill="none">
+    <circle cx="12.5" cy="14.5" r="9"/>
+    <ellipse cx="12.5" cy="14.5" rx="4" ry="9"/>
+    <path d="M12.5 5v18M4 14.5h17M5 9.5h15M5 19.5h15"/>
+  </g>
+  <path fill="#171133" d="M13 13l10 10h-4l2 4-3 2-3-5-2 2z"/>
+  <path fill="#faff91" d="M14 16l6 6h-3l3 5h-2l-2-5-2 2z"/>
+  <!-- SUPPORT THE -->
+  <g fill="#171133" transform="translate(25 5)" fill-rule="evenodd">
+    <path d="M1 0h4v1H1v2h3v1h1v2H4v1H0V6h4V4H1V3H0V1h1zM6 0h1v6h3V0h1v6h-1v1H7V6H6z"/>
+    <path id="p" d="M12 0h4v1h1v3h-1v1h-3v2h-1zM13 1v3h3V1z"/>
+    <use href="#p" x="6"/>
+    <path d="M25 0h3v1h1v5h-1v1h-3V6h-1V1h1zM25 1v5h3V1zM30 0h4v1h1v2h-1v1h-1v1h1v1h1v1h-2V6h-1V5h-1v2h-1zM31 1v2h3V1z"/>
+    <path id="t" d="M36 0h5v1h-2v6h-1V1h-2z"/>
+    <use href="#t" x="8"/>
+    <path d="M50 0h1v3h2V0h1v7h-1V4h-2v3h-1zM55 0h4v1h-3v2h2v1h-2v2h3v1h-4z"/>
+  </g>
+  <!-- OPEN WEB -->
+  <g fill="#f8f6ff" transform="translate(26 18)" fill-rule="evenodd">
+    <path d="M1 0h5v1h1v6H6v1H1V7H0V1h1zM2 2v4h3V2zM8 0h6v1h1v4h-1v1h-4v2H8zM10 2v2h3V2z"/>
+    <path id="e" d="M16 0h6v2h-4v1h3v2h-3v1h4v2h-6z"/>
+    <path d="M23 0h2v1h1v1h1v1h1V0h2v8h-2V6h-1V5h-1V4h-1v4h-2zM34 0h2v6h1V3h2v3h1V0h2v7h-1v1h-3V7h-1v1h-2V7h-1z"/>
+    <use href="#e" x="27"/>
+    <path d="M50 0h7v1h1v2h-1v2h1v2h-1v1h-7zM52 2v1h4V2zM52 5v1h4V5z"/>
+  </g>
+</svg>

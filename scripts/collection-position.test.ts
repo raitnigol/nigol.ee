@@ -18,8 +18,7 @@ const shelf = {
 	format: "cd",
 	query: "jazz",
 	sort: "artist",
-	view: "list",
-	limit: 48
+	view: "list"
 } as const;
 
 function collection(t: TestContext) {
@@ -199,7 +198,7 @@ test("reload retains the listening room independently of the shelf", t => {
 	const saved = takeReloadPosition();
 	assert.deepEqual(saved?.listening, listening);
 	assert.equal(saved?.query, "jazz");
-	assert.equal(saved?.limit, 48);
+	assert.ok(saved && !("limit" in saved));
 	finish();
 });
 
@@ -321,7 +320,7 @@ test("a wheel event before hydration cancels the reload preview and the pending 
 		new AbortController().signal
 	);
 	assert.equal(interrupted, true);
-	assert.equal(saved?.limit, 48);
+	assert.ok(saved && !("limit" in saved));
 	assert.equal(saved?.sort, "artist");
 	assert.equal(saved?.query, "jazz");
 	assert.equal(finishPreviewWatch(), false);
@@ -347,14 +346,14 @@ test("an uninterrupted reload hands over to the shelf without releasing its styl
 	assert.equal(sheet.disabled, false);
 });
 
-test("an interaction after hydration also preserves the saved batch and filters", t => {
+test("an interaction after hydration also preserves the saved filters", t => {
 	const { window, stop } = collection(t);
 	window.dispatchEvent(new Event("pagehide"));
 	const controller = new AbortController();
 	controller.abort();
 	const { saved, interrupted } = takeShelfReload(controller.signal);
 	assert.equal(interrupted, true);
-	assert.equal(saved?.limit, 48);
+	assert.ok(saved && !("limit" in saved));
 	assert.equal(saved?.query, "jazz");
 	assert.equal(saved?.sort, "artist");
 	assert.equal(saved?.view, "list");
@@ -362,7 +361,7 @@ test("an interaction after hydration also preserves the saved batch and filters"
 	stop();
 });
 
-test("an early touch keeps a deep shelf tall until its saved batch renders", t => {
+test("an early touch keeps the previous shelf height until hydration", t => {
 	const { window, sheet } = preparePreview(t, 1363);
 	window.dispatchEvent(new Event("touchstart"));
 	assert.equal(sheet.disabled, false);
@@ -372,7 +371,7 @@ test("an early touch keeps a deep shelf tall until its saved batch renders", t =
 	const { saved, interrupted } = takeShelfReload(
 		new AbortController().signal
 	);
-	assert.equal(saved?.limit, 48);
+	assert.ok(saved && !("limit" in saved));
 	assert.equal(interrupted, true);
 	releasePreview();
 	assert.ok(sheet.disabled);
@@ -385,4 +384,48 @@ test("a withheld shelf keeps the preview until the saved row is ready", t => {
 	check();
 	assert.equal(sheet.disabled, false);
 	assert.ok(sheet.cssRules.includes("#shelf-reflow{display:grid}"));
+});
+
+test("refreshing from a later page returns to the start of the shelf", t => {
+	const { window, stop } = collection(t);
+	stop();
+	const original = document.getElementById.bind(document);
+	t.mock.method(document, "getElementById", (id: string) =>
+		id === "collection"
+			? { getBoundingClientRect: () => ({ top: -600, bottom: 200 }) }
+			: original(id)
+	);
+	const finish = trackShelf(shelf, [], 15);
+	window.dispatchEvent(new Event("pagehide"));
+	const saved = takeReloadPosition();
+	assert.equal(saved?.y, 2316);
+	assert.equal(saved?.anchor, undefined);
+	assert.equal(saved?.query, "jazz");
+	finish();
+});
+
+test("refreshing below a short final page preserves the position in listening history", async t => {
+	const { window, stop } = collection(t);
+	stop();
+	let bottom = 2700;
+	const original = document.getElementById.bind(document);
+	t.mock.method(document, "getElementById", (id: string) =>
+		id === "collection"
+			? {
+					getBoundingClientRect: () => ({
+						top: -900,
+						bottom: bottom - window.scrollY
+					})
+			  }
+			: original(id)
+	);
+	const finish = trackShelf(shelf, [], 150);
+	window.dispatchEvent(new Event("pagehide"));
+	const saved = takeReloadPosition();
+	assert.equal(saved?.below, -300);
+	bottom += 700;
+	restorePosition(saved!.y, undefined, saved?.below);
+	await document.fonts.ready;
+	assert.equal(window.scrollY, 3700);
+	finish();
 });
