@@ -640,6 +640,11 @@
 	line-height: 1.35;
 }
 @media (max-width: 62rem) {
+	.rr-index {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, max-content));
+		gap: 0.1rem 1.5rem;
+	}
 	.rr-tools {
 		grid-template-columns: minmax(0, 1fr) auto auto;
 	}
@@ -760,11 +765,6 @@
 @media (max-width: 42rem) {
 	.rr-shelf-results {
 		scroll-margin-top: 0.75rem;
-	}
-	.rr-index {
-		display: grid;
-		grid-template-columns: max-content max-content;
-		gap: 0.1rem 1.5rem;
 	}
 	.rr-inventory {
 		gap: 0 1.25rem;
@@ -1109,11 +1109,11 @@ body:has(.rr-dialog[open]) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.rr-index a,
-	.rr-index .rr-shelf-link {
+	.rr-room .rr-index .rr-shelf-link {
 		font-size: 0.875rem;
 		gap: 0.25rem;
 	}
-	.rr-index .rr-shelf-link {
+	.rr-room .rr-index .rr-shelf-link {
 		padding-inline: 0.45rem;
 	}
 	.rr-list .rr-record-meta {
