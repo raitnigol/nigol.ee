@@ -289,13 +289,14 @@ test("site and shelf match literal titles, public notes and the same edition fie
 });
 
 test("copies of a release share one link without combining unrelated copy details", () => {
+	const blueCopy = {
+		...record,
+		description: "Blue sleeve",
+		copyId: "copy-private",
+		privateNote: "Do not publish"
+	};
 	const index = collectionHits([
-		{
-			...record,
-			description: "Blue sleeve",
-			copyId: "copy-private",
-			...{ privateNote: "Do not publish" }
-		},
+		blueCopy,
 		{ ...record, description: "Orange insert", copyId: "copy-other" }
 	]);
 	for (const query of ["blue", "insert", "xyz001"]) {

@@ -181,7 +181,7 @@ async function search(page) {
 		"/records/cd-xxxtentacion-question-mark"
 	);
 	await input.fill("XXXTENTACION");
-	const artist = dialog.getByRole("group", { name: "Elsewhere on nigol.ee" });
+	const artist = dialog.getByRole("group", { name: "Artists" });
 	const records = dialog.getByRole("group", { name: "Records" });
 	await records.waitFor();
 	assert.equal(await artist.getByRole("option").count(), 1);

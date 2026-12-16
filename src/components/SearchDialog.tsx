@@ -161,7 +161,13 @@ function groupHits(hits: SearchHit[]) {
 	const others = hits.filter(hit => hit.kind !== "Record");
 	const groups = [
 		{ label: "Records", hits: records },
-		{ label: "Elsewhere on nigol.ee", hits: others }
+		{
+			label:
+				others.length && others.every(hit => hit.kind === "Artist")
+					? "Artists"
+					: "Site results",
+			hits: others
+		}
 	];
 	if (hits[0]?.kind !== "Record") groups.reverse();
 	return groups.filter(group => group.hits.length);
@@ -305,7 +311,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 								className="site-finder__group"
 								aria-hidden="true"
 							>
-								{group.label} <span>{group.hits.length}</span>
+								{group.label} <span>({group.hits.length})</span>
 							</div>
 						)}
 						{group.hits.map((hit, position) => {
