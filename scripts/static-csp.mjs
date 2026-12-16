@@ -1,4 +1,5 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { contentSecurityPolicy, cspHash } from "../src/lib/contentSecurity.mjs";
@@ -9,27 +10,36 @@ const { parse } = createRequire(import.meta.url)(
 const root = ".next";
 const manifest = join(root, "routes-manifest.json");
 const routes = JSON.parse(await readFile(manifest, "utf8"));
+const prerender = JSON.parse(
+	await readFile(join(root, "prerender-manifest.json"), "utf8")
+);
+// The Vercel adapter has already exported both HTML and routing by this point.
+const output = join(root, "output");
+const config = join(output, "config.json");
+const vercel = existsSync(config)
+	? JSON.parse(await readFile(config, "utf8"))
+	: null;
+const header = "Content-Security-Policy";
 
 // Next emits its inline bootstrap and RSC payload only after headers() runs.
 // Add hashes to the generated header rules, leaving the HTML and CDN caching intact.
 // Fail the build if a framework update changes this output contract.
-const pages = {
-	"/(.*)": "_not-found",
-	"/": "index",
-	"/music": "music",
-	"/music/kivi-baar": "music/kivi-baar",
-	"/digital-art": "digital-art"
-};
-const app = join(root, "server/app");
-for (const name of await readdir(app, { recursive: true })) {
-	if (
-		name.endsWith(".html") &&
-		!Object.values(pages).includes(name.replaceAll("\\", "/").slice(0, -5))
-	)
-		throw new Error("Missing static CSP mapping for " + name);
-}
-for (const [path, file] of Object.entries(pages)) {
-	const html = await readFile(join(app, file + ".html"), "utf8");
+const pages = Object.entries(prerender.routes)
+	.filter(([, entry]) => entry.dataRoute?.endsWith(".rsc"))
+	.map(([path]) => path);
+if (!pages.includes("/") || !pages.includes("/_not-found"))
+	throw new Error("Missing static home or error page");
+
+for (const path of pages) {
+	const file = path === "/" ? "index" : path.slice(1);
+	const missing = path === "/_not-found";
+	const source = missing ? "/(.*)" : path;
+	const filename = !vercel
+		? join(root, "server/app", file + ".html")
+		: missing
+		? join(output, "static/404.html")
+		: join(output, "functions", file + ".prerender-fallback.html");
+	const html = await readFile(filename, "utf8");
 	const document = parse(html);
 	for (const script of document.querySelectorAll("script[src]")) {
 		if (!/^\/(?![\/\\])/.test(script.getAttribute("src")))
@@ -38,9 +48,8 @@ for (const [path, file] of Object.entries(pages)) {
 	const hashes = selector =>
 		document.querySelectorAll(selector).map(node => cspHash(node.rawText));
 	const scripts = hashes("script:not([src])");
-	const rule = routes.headers
-		.find(entry => entry.source === path)
-		?.headers.find(header => header.key === "Content-Security-Policy");
+	const route = routes.headers.find(entry => entry.source === source);
+	const rule = route?.headers.find(item => item.key === header);
 	if (
 		!rule ||
 		!scripts.length ||
@@ -57,6 +66,18 @@ for (const [path, file] of Object.entries(pages)) {
 			.map(node => node.getAttribute("style"))
 	});
 	rule.value = value;
+	if (vercel) {
+		const pattern = new RegExp(route.regex).source;
+		const matches = vercel.routes.filter(
+			item =>
+				item.headers?.[header] &&
+				new RegExp(item.src).source === pattern
+		);
+		if (matches.length !== 1)
+			throw new Error("Missing or ambiguous Vercel header for " + path);
+		matches[0].headers[header] = value;
+	}
 	console.log("Prepared CSP for", path, scripts.length, "inline scripts");
 }
 await writeFile(manifest, JSON.stringify(routes, null, 2));
+if (vercel) await writeFile(config, JSON.stringify(vercel, null, 2));
