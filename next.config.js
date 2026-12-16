@@ -1,8 +1,6 @@
+const basePolicy = "base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'";
 const securityHeaders = [
-	{
-		key: "Content-Security-Policy",
-		value: "base-uri 'self'; frame-ancestors 'none'; object-src 'none';"
-	},
+	{ key: "Content-Security-Policy", value: basePolicy },
 	{
 		key: "Permissions-Policy",
 		value: "camera=(), geolocation=(), microphone=()"
@@ -51,6 +49,19 @@ const config = {
 			{
 				source: "/(.*)",
 				headers: securityHeaders
+			},
+			// scripts/static-csp.mjs adds per-document hashes after Next renders these pages.
+			...["/", "/music", "/music/kivi-baar", "/digital-art"].map(source => ({
+				source,
+				headers: [{ key: "Content-Security-Policy", value: basePolicy }]
+			})),
+			// Only the standalone AR viewer needs WebAssembly to decode its models.
+			{
+				source: "/plinth/ar/:path*",
+				headers: [{
+					key: "Content-Security-Policy",
+					value: basePolicy + "; default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' blob:; worker-src 'self'; font-src 'self'"
+				}]
 			},
 			// Native AR viewers fetch each static model without the page session.
 			...[

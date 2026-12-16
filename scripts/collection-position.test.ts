@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
-import CollectionLayout from "../src/app/physical-media/layout";
+import { ShelfPreview } from "../src/components/collection/ShelfPreview";
 import {
 	finishPreviewWatch,
 	releasePreview,
@@ -293,7 +293,7 @@ function preparePreview(t: TestContext, innerWidth = 390) {
 			anchor: { copyId: "one", offset: 94 }
 		})
 	);
-	const html = renderToStaticMarkup(CollectionLayout({ children: null }));
+	const html = renderToStaticMarkup(ShelfPreview({}));
 	const source = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 	assert.ok(source);
 	runInNewContext(source, {

@@ -1284,7 +1284,7 @@ body:has(.rr-dialog[open]) {
 	gap: 0.2rem;
 }
 .rr-chart-heading h3 span {
-	font: 500 0.95rem/1.3 "Outfit", sans-serif;
+	font: 500 0.95rem/1.3 "Outfit", var(--outfit), sans-serif;
 	color: var(--rr-muted);
 	letter-spacing: 0;
 }
@@ -1388,7 +1388,7 @@ body:has(.rr-dialog[open]) {
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	overflow: hidden;
-	font: 700 1rem/1.25 "Outfit", sans-serif;
+	font: 700 1rem/1.25 "Outfit", var(--outfit), sans-serif;
 	letter-spacing: -0.015em;
 }
 .rr-chart-meta {

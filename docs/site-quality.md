@@ -8,6 +8,14 @@ For each change, record the commit, URLs, browser and viewport, what passed, and
 -   [ ] On Node 22, run `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Review the production build with `npm start` and the Vercel preview. Check the console and network panel for errors.
 -   [ ] Check the actual copy, permissions and credits. Verify names, punctuation, prices, dates, press runs and destinations against the original sources. Confirm each card names the performers and identifies who paid for the physical edition.
 
+## Deployment checks
+
+Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
+
+Use `npm run build` on every host. It calculates SHA-256 hashes from the final static HTML and updates the rules in `.next/routes-manifest.json` and the Vercel adapter’s `.next/output/config.json` when present. Check the generated manifests and deployed headers after Next.js upgrades. Add a header rule for each new static page in `next.config.js`. For new request-rendered pages, review the matcher in `src/proxy.ts`. Never share a cached HTML response containing a nonce across visitors.
+
+Test a hard reload and a client-side navigation. The latter keeps the first page’s policy. Look for console violations while using search, opening Spotify, paging through the shelf and entering the room. Check the standalone AR viewer separately. Verify Speed Insights and Analytics each load once and check real visits in Vercel.
+
 ## Exercise real journeys
 
 | Page              | What to try                                                                                                  | What should happen                                                                                                                                     |
@@ -20,6 +28,8 @@ For each change, record the commit, URLs, browser and viewport, what passed, and
 | Integrations      | Try the catalogue with the room on and off, missing artwork and an unavailable feed.                         | Record links still work without Plinth. Empty results, missing records and service failures each have a clear next step.                               |
 
 ## Accessibility and compatibility
+
+Use [Accessibility Insights](https://accessibilityinsights.io/docs/web/overview/) to trace keyboard focus through the menu, search and shelf dialogs. Use [WAVE](https://wave.webaim.org/) to review heading structure and labels in context.
 
 -   [ ] Check [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) with an automated scan and [manual testing](https://www.w3.org/WAI/test-evaluate/). Include open menus, search results, modals, empty states and errors. Review any checks the scanner could not decide.
 -   [ ] Use only the keyboard, then try VoiceOver with Safari or NVDA with Firefox. Check skip navigation, headings, link names, meaningful alt text, visible focus, tab order, status announcements and focus restoration. Ensure the sticky header never hides focused controls.

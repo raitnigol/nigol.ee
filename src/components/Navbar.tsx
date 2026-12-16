@@ -40,7 +40,6 @@ export default function SiteHeader() {
 						alt=""
 						width={38}
 						height={38}
-						unoptimized
 						loading="eager"
 					/>
 					<span>

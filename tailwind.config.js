@@ -14,7 +14,7 @@ module.exports = {
 		extend: {
 			fontFamily: {
 				heading: ["Inter", ...defaultTheme.fontFamily.sans],
-				sans: ["Outfit", ...defaultTheme.fontFamily.sans]
+				sans: ["Outfit", "var(--outfit)", ...defaultTheme.fontFamily.sans]
 			}
 		}
 	},
