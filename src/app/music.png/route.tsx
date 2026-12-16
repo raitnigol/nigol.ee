@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import sharp from "sharp";
 import hero from "../../../data/generated/musicHero.json";
 import { CardLayout, shareCard } from "../../lib/shareCard";
@@ -7,7 +7,10 @@ export const dynamic = "force-static";
 
 export async function GET() {
 	const photo = hero.webp[hero.webp.length - 1];
-	const image = await sharp(join(process.cwd(), "public", photo.src))
+	// Limit file tracing to the photo variants so the card never bundles Plinth.
+	const image = await sharp(
+		join(process.cwd(), "public/images/pohhu/opening", basename(photo.src))
+	)
 		.jpeg({ quality: 92 })
 		.toBuffer();
 	const lilac = "#b89bff";
