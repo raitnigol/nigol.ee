@@ -1,0 +1,50 @@
+name: Site availability
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/availability.yml]
+
+permissions: {}
+
+jobs:
+  public-pages:
+    if: github.repository == 'raitnigol/nigol.ee'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # No checkout, dependencies, tokens or access to the collection backend.
+      - name: Check public pages and the rendered shelf
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_page() {
+            local path="$1"
+            local expected="$2"
+            local status
+            for attempt in 1 2 3; do
+              if status=$(curl --silent --show-error --max-time 25 --connect-timeout 8 \
+                  --dump-header headers --output page --write-out '%{http_code}' \
+                  "https://www.nigol.ee$path") &&
+                  [[ "$status" == 200 ]] &&
+                  grep -qi '^content-type: text/html' headers &&
+                  grep -qi "^content-security-policy: .*script-src 'self' '\(nonce-\|sha256-\)" headers &&
+                  grep -q '<h1[ >]' page && grep -qF "$expected" page; then
+                echo "OK $path on attempt $attempt"
+                return 0
+              fi
+              echo "Attempt $attempt failed for $path (HTTP $status)"
+              if [[ "$attempt" != 3 ]]; then sleep 10; fi
+            done
+            echo "::error::Failed to load the expected page at https://www.nigol.ee$path"
+            return 1
+          }
+          result=0
+          check_page / 'Rait Nigol' || result=1
+          check_page /music '/music/releases/' || result=1
+          check_page /digital-art '/digital-art.png' || result=1
+          check_page /physical-media 'class="rr-record"' || result=1
+          exit "$result"
