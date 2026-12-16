@@ -256,3 +256,30 @@ body:has(.site-finder[open]) {
 		display: none;
 	}
 }
+
+.nav-wide {
+	white-space: pre;
+}
+@media (max-width: 47rem) {
+	.primary-nav {
+		column-gap: clamp(0.5rem, 2.7vw, 1.15rem);
+	}
+	.nav-wide {
+		display: none;
+	}
+}
+@media (max-width: 42rem) {
+	.primary-nav {
+		justify-content: space-between;
+	}
+}
+@media (max-width: 22rem) {
+	.primary-nav {
+		font-size: 0.8125rem;
+		column-gap: 0.38rem;
+	}
+}
+.site-footer__pair a:hover img,
+.site-footer__pair a:focus-visible img {
+	filter: brightness(1.16);
+}

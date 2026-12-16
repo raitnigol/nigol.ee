@@ -1,4 +1,5 @@
 import "server-only";
+import { parseCountHistory } from "./collectionHistory";
 import { unstable_cache } from "next/cache";
 import snapshot from "../../data/generated/publishedCollection.json";
 import { httpsUrl, parsePublishedRecords } from "./publishedRecord";
@@ -130,4 +131,20 @@ export async function getPublishedArtwork(id: string): Promise<Response> {
 	} catch {
 		return new Response(null, { status: 503, headers: noStore });
 	}
+}
+
+export async function readCountHistory() {
+	const token = process.env.RECORD_ROOM_READ_TOKEN;
+	if (!token) throw new Error("History unavailable");
+	const response = await fetch(
+		recordRoom + "/api/collection/history",
+		requestOptions(token, "application/json")
+	);
+	if (
+		!response.ok ||
+		response.headers.get("content-type")?.split(";")[0] !==
+			"application/json"
+	)
+		throw new Error("History unavailable");
+	return parseCountHistory(await response.json());
 }

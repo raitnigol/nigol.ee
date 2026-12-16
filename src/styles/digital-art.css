@@ -284,24 +284,6 @@
 .art-index {
 	margin-top: var(--site-section-space);
 }
-.art-poem {
-	margin-top: var(--site-section-space);
-	text-align: left;
-	font: italic clamp(0.9375rem, 2vw, 1rem) / 1.7 var(--art-mono);
-	color: var(--text-muted);
-	overflow-wrap: anywhere;
-}
-.art-poem::before {
-	content: "";
-	display: block;
-	width: 2rem;
-	height: 0.25rem;
-	background: var(--art-accent);
-	margin-bottom: var(--art-gap);
-}
-.art-poem p + p {
-	margin-top: 1.35rem;
-}
 @media (max-width: 52rem) {
 	.art-notice {
 		top: auto;

@@ -164,3 +164,49 @@ test("the music archive, releases and artist directory are discoverable", () => 
 		);
 	}
 });
+
+test("signed, autographed and RSD work on the shelf and in public search", () => {
+	const signed = {
+		...record,
+		description:
+			"Autographed gold edition, limited to 50 hand-numbered copies."
+	};
+	const other = {
+		...record,
+		title: "Other",
+		id: "other",
+		description: "Record Store Day 2025 edition."
+	};
+	const rows = [
+		signed,
+		other,
+		{
+			...record,
+			id: "unsigned",
+			title: "Unsigned",
+			description: "Not autographed. Designed in Tallinn."
+		}
+	];
+	const index = collectionHits(rows);
+	for (const [query, target] of [
+		["signed", signed],
+		["autographed", signed],
+		["autograph", signed],
+		["RSD", other],
+		["record store day", other]
+	] as const) {
+		assert.deepEqual(filterRecords(rows, "all", query, "shelf"), [target]);
+		assert.deepEqual(
+			searchHits(query, index).map(hit => hit.name),
+			[target.title]
+		);
+	}
+	assert.doesNotMatch(JSON.stringify(index), /hand-numbered/);
+	assert.equal(
+		searchHits(
+			"autographed",
+			collectionHits([{ ...record, description: "Unsigned copy" }])
+		).length,
+		0
+	);
+});

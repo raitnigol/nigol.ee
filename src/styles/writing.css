@@ -1,0 +1,223 @@
+.writing,
+.lost-page {
+	--ink: #ffa6b7;
+	--mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+	color: #f6f6f8;
+}
+.writing {
+	max-width: 62rem;
+	overflow-wrap: anywhere;
+	line-height: 1.55;
+}
+.writing :is(h1, h2),
+.lost-page h1 {
+	font-family: var(--site-font-heading);
+	font-weight: 780;
+	letter-spacing: -0.04em;
+	line-height: 1.02;
+}
+.writing h1 {
+	font-size: clamp(2.9rem, 6.3vw, 5.75rem);
+	margin-block: 1.35rem;
+}
+.writing h2 {
+	font-size: clamp(1.7rem, 2.9vw, 2.5rem);
+}
+.writing .shell-path,
+.writing .byline,
+.writing time,
+.writing code {
+	font: 0.94rem/1.6 var(--mono);
+	letter-spacing: 0;
+}
+.writing .shell-path,
+.writing code {
+	color: var(--ink);
+}
+.writing time,
+.writing .byline {
+	color: #b6b6bf;
+}
+.writing :is(a, button),
+.lost-page a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--ink) 50%, transparent);
+	text-underline-offset: 0.2em;
+}
+.writing :is(a, button):hover,
+.lost-page a:hover {
+	color: white;
+	text-decoration-color: currentColor;
+}
+.writing nav,
+.writing .byline,
+.lost-page nav {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem 1.5rem;
+	flex-wrap: wrap;
+}
+.writing nav {
+	justify-content: space-between;
+	font-size: 1rem;
+}
+.writing nav :is(a, button),
+.lost-page a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+.blog-index article {
+	display: grid;
+	grid-template-columns: 12rem 1fr;
+	border-top: 1px solid #37373c;
+	margin-top: 3rem;
+	padding-block: 2rem;
+	gap: 1.25rem;
+}
+.blog-index article p {
+	margin-top: 1rem;
+	color: #cfcfd6;
+	max-width: 53ch;
+}
+.blog-index h2 a {
+	text-decoration: none;
+}
+.blog-index h2 a:hover {
+	text-decoration: underline;
+}
+.post {
+	max-width: 49rem;
+}
+.post h1 {
+	font-size: clamp(2.7rem, 5.4vw, 4.7rem);
+	margin: 2.4rem 0 1.4rem;
+	text-wrap: balance;
+}
+.post-copy {
+	font-size: clamp(1.12rem, 1rem + 0.38vw, 1.3rem);
+	color: #dedee5;
+	line-height: 1.62;
+	margin-top: 2.25rem;
+	max-width: 62ch;
+}
+.post-copy p + p,
+.post-copy h2 + p {
+	margin-top: 1.25em;
+}
+.post-copy h2 {
+	color: white;
+	margin-top: 1.8em;
+}
+.lost-page {
+	--ink: #70eabb;
+	max-width: 48rem;
+	margin: clamp(1rem, 7vw, 7.5rem) auto;
+}
+.lost-page .home-terminal__body {
+	padding: clamp(1rem, 3vw, 2.25rem);
+	font: 1rem/1.55 var(--mono);
+}
+.lost-page h1 {
+	font-size: clamp(2.4rem, 4.9vw, 4.25rem);
+	margin: 1.25rem 0 0.45rem;
+	color: white;
+}
+.lost-page h1 span {
+	color: #ffa785;
+}
+.lost-page .home-terminal__block + .home-terminal__block {
+	margin-top: 1.75rem;
+}
+.lost-page nav {
+	column-gap: 1.2rem;
+}
+@media (max-width: 44rem) {
+	.blog-index article {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5rem;
+	}
+	.writing .byline {
+		font-size: 0.875rem;
+		gap: 0.4rem 1rem;
+	}
+}
+.colophon {
+	--ink: #70eabb;
+}
+.colophon p:not(.shell-path) {
+	color: #d1d1d8;
+	max-width: 62ch;
+}
+.build-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: clamp(2rem, 4vw, 4rem);
+	margin-block: 3rem;
+}
+.build-grid h2,
+.build-note h2 {
+	margin-bottom: 1.15rem;
+}
+.build-grid table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+.build-grid :is(table, dl) {
+	font-size: 1rem;
+}
+.build-grid :is(th, td) {
+	padding-block: 0.65rem;
+	text-align: right;
+	font-weight: 500;
+}
+.build-grid :is(thead, dt) {
+	color: #bbbcc7;
+}
+.build-grid th:first-child {
+	text-align: left;
+}
+.build-grid dl div {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 1rem;
+	padding-block: 0.65rem;
+	flex-wrap: wrap;
+}
+.build-grid :is(tr, dl div) {
+	border-bottom: 1px solid #33333b;
+}
+.build-grid :is(td, dd) {
+	font: 0.9375rem var(--mono);
+	color: var(--ink);
+	text-align: right;
+}
+.build-grid p {
+	margin-top: 1.15rem;
+	font-size: 1rem;
+}
+.build-note {
+	max-width: 63ch;
+}
+.build-note p + p {
+	margin-top: 1rem;
+}
+@media (max-width: 52rem) {
+	.build-grid {
+		grid-template-columns: 1fr;
+	}
+}
+@media (max-width: 25rem) {
+	.build-grid :is(table, dl) {
+		font-size: 0.875rem;
+	}
+	.build-grid dl div {
+		gap: 0.15rem 0.5rem;
+	}
+	.build-grid time {
+		font-size: 0.84rem;
+	}
+}

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import {
 	LinkIcon,
+	ChartBarIcon,
 	MagnifyingGlassIcon,
 	ArrowPathIcon,
 	ChevronDownIcon,
 	ArrowUpRightIcon,
 	ArrowDownIcon
 } from "@heroicons/react/24/outline";
+import { CollectionHistory } from "./CollectionHistory";
 import { CopyLink } from "../CopyLink";
 import {
 	editions,
@@ -252,9 +254,12 @@ export function CollectionShowcase({
 			// The section may arrive after the browser's initial fragment jump
 			// when the catalogue streams from the server.
 			if (
-				["#collection", "#listening", "#spotify-listening"].includes(
-					hash
-				)
+				[
+					"#collection",
+					"#collection-history",
+					"#listening",
+					"#spotify-listening"
+				].includes(hash)
 			)
 				document.getElementById(hash.slice(1))?.scrollIntoView();
 		}
@@ -391,6 +396,18 @@ export function CollectionShowcase({
 									</a>
 								);
 							})}
+							<a
+								href="#collection-history"
+								className="rr-count-history"
+								aria-label="Collection history"
+							>
+								<ChartBarIcon
+									aria-hidden="true"
+									width={18}
+									height={18}
+								/>
+								History
+							</a>
 						</p>
 						<nav
 							aria-label="Collection sections"
@@ -711,6 +728,7 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
+			<CollectionHistory counts={counts} />
 			{showListeningRoom && (
 				<LazyListeningRoom
 					records={records}

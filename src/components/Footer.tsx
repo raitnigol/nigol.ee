@@ -4,7 +4,7 @@ import freePalestine from "../../public/images/badges/free-palestine.gif";
 import slavaUkraini from "../../public/images/badges/slava-ukraini.gif";
 import { IntentLink } from "./IntentLink";
 
-const SITE_SOURCE_URL = "https://github.com/raitnigol/nigol.ee";
+import { GAZA_REPORT, UKRAINE_REPORT, SITE_SOURCE_URL } from "../lib/site";
 
 function BuildBadge() {
 	const sha = process.env.NEXT_PUBLIC_COMMIT_SHA;
@@ -48,29 +48,53 @@ export default function Footer() {
 						Source code
 					</a>
 					<BuildBadge />
+					<IntentLink
+						className="site-footer__source focus-ring"
+						href="/colophon"
+					>
+						Colophon
+					</IntentLink>
 				</span>
 			</p>
 
 			<div className="site-footer__badges">
 				<div className="site-footer__pair">
-					<Image
-						unoptimized
-						src={freePalestine}
-						alt="Free Palestine"
-						width={88}
-						height={31}
-						className="site-footer__badge"
-						decoding="async"
-					/>
-					<Image
-						unoptimized
-						src={slavaUkraini}
-						alt="Slava Ukraini"
-						width={88}
-						height={31}
-						className="site-footer__badge"
-						decoding="async"
-					/>
+					<a
+						href={GAZA_REPORT}
+						className="focus-ring"
+						title="Free Palestine — UN inquiry into Israeli actions in Gaza and the 7 October attacks"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Free Palestine — UN inquiry into Israeli actions in Gaza and the 7 October attacks (opens in a new tab)"
+					>
+						<Image
+							unoptimized
+							src={freePalestine}
+							alt="Free Palestine"
+							width={88}
+							height={31}
+							className="site-footer__badge"
+							decoding="async"
+						/>
+					</a>
+					<a
+						href={UKRAINE_REPORT}
+						className="focus-ring"
+						title="Slava Ukraini — UN report on Russia’s invasion of Ukraine and its impact on civilians"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Slava Ukraini — UN report on Russia’s invasion of Ukraine and its impact on civilians (opens in a new tab)"
+					>
+						<Image
+							unoptimized
+							src={slavaUkraini}
+							alt="Slava Ukraini"
+							width={88}
+							height={31}
+							className="site-footer__badge"
+							decoding="async"
+						/>
+					</a>
 				</div>
 				<div className="site-footer__pair">
 					<IntentLink

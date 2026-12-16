@@ -22,7 +22,8 @@ const pages = [
 		href: "/digital-art",
 		title: "Digital Art",
 		color: "text-sky-300 signature"
-	}
+	},
+	{ href: "/blog", title: "Blog", color: "text-rose-300" }
 ];
 
 export default function SiteHeader() {
@@ -61,7 +62,14 @@ export default function SiteHeader() {
 								aria-current={active ? "page" : undefined}
 								className={`site-nav__link focus-ring ${color}`}
 							>
-								{title}
+								{href === "/physical-media" ? (
+									<>
+										<span className="nav-wide">Media </span>
+										Collection
+									</>
+								) : (
+									title
+								)}
 							</IntentLink>
 						);
 					})}
