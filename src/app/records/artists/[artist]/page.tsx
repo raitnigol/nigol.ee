@@ -96,7 +96,7 @@ export default async function ArtistPage({ params }: Props) {
 					);
 					return (
 						<li key={r.copyId}>
-							<a className="rr-record" href={recordPath(r.id)}>
+							<a className="rr-record" href={recordPath(r)}>
 								<span className="rr-record-cover">
 									<RecordArt
 										record={{ image: r.image }}
@@ -134,7 +134,7 @@ export default async function ArtistPage({ params }: Props) {
 							{versions.length > 1 && (
 								<a
 									className="rr-link-button"
-									href={recordPath(r.id) + "#editions"}
+									href={recordPath(r) + "#editions"}
 								>
 									Compare {versions.length} editions →
 								</a>

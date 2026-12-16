@@ -301,7 +301,7 @@ export function RecordContent({
 					{record.spotifyUrl && <SpotifyLink record={record} />}
 					<CopyLink
 						className="rr-link-button"
-						href={recordPath(record.id)}
+						href={recordPath(record)}
 						label="Copy link"
 					/>
 					{versions.length > 1 && (

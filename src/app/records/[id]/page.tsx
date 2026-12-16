@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { RecordContent } from "../../../components/collection/RecordDetail";
 import { JsonLd } from "../../../components/JsonLd";
 import { getPublishedCollection } from "../../../lib/publishedCollection";
 import { editions } from "../../../lib/catalogue";
-import { artworkMetadata, pageMetadata } from "../../../lib/metadata";
+import { recordMetadata } from "../../../lib/metadata";
 import { recordSchema } from "../../../lib/musicSchema";
-import { formatNames, recordPath } from "../../../lib/recordPath";
+import { findRelease, recordPath, recordSlug } from "../../../lib/recordPath";
 import "../../../styles/collection-modern.css";
 
 type Props = { params: Promise<{ id: string }> };
@@ -17,31 +17,15 @@ type Props = { params: Promise<{ id: string }> };
 const getRecord = cache(async (id: string) => {
 	await connection();
 	const records = await getPublishedCollection();
-	const record = records.find(item => item.id === id);
+	const record = findRelease(records, id);
 	if (!record) notFound();
+	if (recordSlug(record) !== id) permanentRedirect(recordPath(record));
 	return { record, versions: editions(records, record) };
 });
 
 export async function generateMetadata({ params }: Props) {
 	const { record } = await getRecord((await params).id);
-	const format = formatNames[record.format];
-	const edition = [format, record.year, record.label, record.catalogNumber]
-		.filter(Boolean)
-		.join(" · ");
-	return artworkMetadata(
-		pageMetadata(
-			record.title + " by " + record.artist + " · " + format,
-			record.artist +
-				" — " +
-				record.title +
-				" (" +
-				edition +
-				") from Rait Nigol’s collection.",
-			recordPath(record.id)
-		),
-		record.image,
-		record.artist + " — " + record.title + " (" + format + ")"
-	);
+	return recordMetadata(record);
 }
 
 export default async function RecordPage({ params }: Props) {

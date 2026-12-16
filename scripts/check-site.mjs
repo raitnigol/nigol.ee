@@ -119,6 +119,23 @@ async function checkPage(path, image) {
 	}
 }
 
+const oldRecord =
+	"/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd";
+const record = "/records/lana-del-rey-ocean-blvd-vinyl-5553396";
+
+async function checkEdition() {
+	const response = await fetch(new URL(oldRecord, target), {
+		redirect: "manual",
+		signal: AbortSignal.timeout(15000)
+	});
+	assert.equal(response.status, 308);
+	assert.equal(
+		new URL(response.headers.get("location"), target).pathname,
+		record
+	);
+	await checkPage(record, record + "/share.png");
+}
+
 async function checkDiscovery() {
 	const retired = await fetch(
 		new URL("/digital-art/tell-your-mother-you-love-her", target),
@@ -137,7 +154,10 @@ async function checkDiscovery() {
 		);
 		const sitemap = await (await get(path, "application/xml")).text();
 		assert(sitemap.includes("<urlset"), "Invalid " + path);
-		if (path === "/sitemap.xml") {
+		if (path === "/records/sitemap.xml") {
+			assert(!sitemap.includes(`<loc>${origin}${oldRecord}</loc>`));
+			assert(sitemap.includes(`<loc>${origin}${record}</loc>`));
+		} else {
 			for (const route of Object.keys(cards))
 				assert(
 					sitemap.includes(`<loc>${origin}${route}</loc>`),
@@ -151,6 +171,7 @@ const checks = Object.entries(cards).map(([path, image]) => [
 	path,
 	checkPage(path, image)
 ]);
+checks.push(["record alias and share card", checkEdition()]);
 checks.push(["robots and sitemaps", checkDiscovery()]);
 const results = await Promise.allSettled(checks.map(([, check]) => check));
 for (const [i, result] of results.entries()) {

@@ -709,7 +709,7 @@ export function CollectionShowcase({
 						{visible.map(record => (
 							<li key={record.copyId}>
 								<a
-									href={recordPath(record.id)}
+									href={recordPath(record)}
 									className="rr-record"
 									onClick={event => {
 										if (

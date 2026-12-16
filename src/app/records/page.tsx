@@ -49,7 +49,7 @@ export default async function RecordIndex() {
 							<a href={artistPath(record.artist)}>
 								<strong>{record.artist}</strong>
 							</a>
-							<a href={recordPath(record.id)}>
+							<a href={recordPath(record)}>
 								<span>
 									{record.title}
 									<span className="rr-sr">
