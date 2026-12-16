@@ -6,7 +6,13 @@ import { mergeHistory, type ListeningHistory } from "../lib/listeningHistory";
 import { focusRecoveredContent, ListeningRetry } from "./ListeningRetry";
 import { ListeningHistoryCharts } from "./ListeningHistoryCharts";
 
-export function SpotifyListeningSection() {
+import type { ShelfRecord } from "../lib/shelfRecord";
+
+export function SpotifyListeningSection({
+	records
+}: {
+	records: ShelfRecord[];
+}) {
 	const { ref: rootRef, inView: shouldFetch } = useInView({
 		rootMargin: "320px 0px",
 		triggerOnce: true,
@@ -108,6 +114,7 @@ export function SpotifyListeningSection() {
 				>
 					<ListeningHistoryCharts
 						history={topMusic}
+						records={records}
 						recovery={{ retry, pending }}
 					/>
 				</div>

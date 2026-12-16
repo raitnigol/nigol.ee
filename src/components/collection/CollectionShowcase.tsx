@@ -901,7 +901,7 @@ export function CollectionShowcase({
 				className="rr-section rr-rankings"
 				aria-labelledby="spotify-listening-heading"
 			>
-				<SpotifyListeningSection />
+				<SpotifyListeningSection records={records} />
 			</section>
 			<section
 				className="rr-manifesto rr-section"

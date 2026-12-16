@@ -15,7 +15,15 @@ const rankings = kind =>
 		name: `${kind} ${i + 1}`,
 		url: `https://open.spotify.com/${kind}/${i}`,
 		image: null,
-		...(kind === "track" && { artists: "Test artist", year: "2024" })
+		...(kind === "track" && {
+			artists: "Test artist",
+			year: "2024",
+			album: {
+				id: i === 0 ? "1cCAb1vN8uUsdfEylVmTLs" : "unknown",
+				name: i < 2 ? "The Infamous" : "Uncollected album",
+				artists: ["Mobb Deep"]
+			}
+		})
 	}));
 const periods = items => ({ short: items, medium: items, long: items });
 const fixtures = new Map([
@@ -148,6 +156,16 @@ async function search(page) {
 		);
 	await page.locator(".spotify-root").scrollIntoViewIfNeeded();
 	await page.getByText("Not on my shelf", { exact: true }).waitFor();
+	const mark = page.locator("link[data-playback-icon]");
+	await mark.waitFor({ state: "attached" });
+	await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+	assert.equal(await mark.count(), 0);
+	assert.equal(
+		await page.locator('link[rel="icon"][href="/favicon.ico"]').count(),
+		1
+	);
+	await page.evaluate(() => window.dispatchEvent(new Event("online")));
+	await mark.waitFor({ state: "attached" });
 	await scan(page, "/");
 	const trigger = page.getByRole("button", { name: /^Search/ });
 	if (page.viewportSize().width < 600) await trigger.tap();
@@ -433,6 +451,14 @@ async function shelf(page, columns) {
 	await scan(page, "Collection changes");
 	await page.locator("#spotify-listening").scrollIntoViewIfNeeded();
 	await page.locator(".rr-chart-card").first().waitFor();
+	const shelfMatches = page.locator(".rr-track-shelf").first();
+	await shelfMatches.locator("summary").click();
+	assert.match(await shelfMatches.locator("summary").innerText(), /1 of 10/);
+	assert.equal(await shelfMatches.locator(".match-maybe a").count(), 1);
+	await shelfMatches.locator("a").first().click();
+	await page.locator(".rr-dialog[open]").waitFor();
+	await page.keyboard.press("Escape");
+	await page.locator(".rr-dialog[open]").waitFor({ state: "detached" });
 	await scan(page, "/physical-media#spotify-listening");
 }
 

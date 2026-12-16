@@ -155,3 +155,112 @@
 		gap: 1.2rem;
 	}
 }
+
+.rr-track-shelf,
+.rr-track-empty {
+	margin-top: 0.9rem;
+	color: var(--rr-muted);
+	font-size: 1rem;
+}
+.rr-track-shelf summary,
+.rr-track-empty {
+	display: flex;
+	gap: 0.1rem 1rem;
+	flex-wrap: wrap;
+	align-items: center;
+	min-height: 44px;
+}
+.rr-track-shelf summary {
+	cursor: pointer;
+	list-style: none;
+	padding-right: 2rem;
+	position: relative;
+	width: fit-content;
+}
+.rr-track-shelf summary::-webkit-details-marker {
+	display: none;
+}
+.rr-track-shelf summary:focus-visible {
+	outline: 2px solid var(--rr-accent);
+	outline-offset: 3px;
+}
+.rr-track-shelf summary strong,
+.match-rank,
+.match-expand,
+.match-links a {
+	color: #77e7c7;
+}
+.rr-track-shelf summary:hover,
+.rr-track-shelf li strong {
+	color: var(--rr-text);
+}
+.match-expand {
+	font: 1.55rem/1 var(--rr-mono);
+	position: absolute;
+	right: 0;
+}
+.rr-track-shelf[open] .match-expand {
+	transform: rotate(45deg);
+}
+.match-possible,
+.match-maybe :is(h4, .match-rank, a) {
+	color: var(--rr-accent);
+}
+.rr-track-shelf ul {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.rr-track-shelf li {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	column-gap: 1.15rem;
+	align-items: center;
+	border-top: 1px solid var(--rr-line);
+	padding: 0.6rem 0;
+}
+.match-rank {
+	font: 0.9rem/1.5 var(--rr-mono);
+}
+.match-credit {
+	margin-left: 0.5rem;
+}
+.match-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.2rem;
+}
+.match-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	gap: 0.45rem;
+}
+.match-links a:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.match-maybe h4 {
+	font-weight: 700;
+	font-size: 1.15rem;
+	margin-top: 1.1rem;
+}
+.match-maybe p {
+	margin-bottom: 1rem;
+}
+@media (max-width: 57rem) {
+	.rr-track-shelf li {
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 0.7rem;
+		align-items: start;
+		padding-top: 1rem;
+	}
+	.match-links {
+		grid-column: 2;
+		gap: 0 1rem;
+	}
+	.match-credit {
+		margin: 0;
+		display: block;
+	}
+}

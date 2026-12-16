@@ -1,5 +1,11 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+	useEffect,
+	useRef,
+	useState,
+	type PointerEvent,
+	type ReactNode
+} from "react";
 import type { RankedArtist, RankedTrack } from "../lib/listeningHistory";
 import { ChartCard } from "./ChartCard";
 import { ListeningRetry, type Recovery } from "./ListeningRetry";
@@ -9,6 +15,7 @@ interface ChartProps {
 	period: string;
 	items?: RankedTrack[] | RankedArtist[];
 	recovery?: Recovery;
+	footer?: ReactNode;
 	onActivate: () => void;
 }
 
@@ -46,6 +53,7 @@ export function ChartCarousel({
 	kind,
 	period,
 	items,
+	footer,
 	recovery,
 	onActivate
 }: ChartProps) {
@@ -247,6 +255,7 @@ export function ChartCarousel({
 					</div>
 				)}
 			</div>
+			{footer}
 		</section>
 	);
 }
