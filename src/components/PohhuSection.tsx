@@ -163,7 +163,7 @@ function PhysicalReleases() {
 										/>
 									</div>
 									<p className="collective-release__artists">
-										{release.artists}
+										{release.artists.join(", ")}
 									</p>
 									<h4>{release.title}</h4>
 									<p className="collective-release__edition">

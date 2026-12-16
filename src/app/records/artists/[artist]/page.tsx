@@ -3,14 +3,17 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { CopyLink } from "../../../../components/CopyLink";
+import { JsonLd } from "../../../../components/JsonLd";
 import {
 	PlinthHost,
 	ShelfLink
 } from "../../../../components/collection/Plinth";
 import { RecordArt } from "../../../../components/collection/RecordArt";
+import { physicalReleases, releasePath } from "../../../../data/pohhu";
 import { getPublishedCollection } from "../../../../lib/publishedCollection";
 import { artistPath, editions } from "../../../../lib/catalogue";
 import { artworkMetadata, pageMetadata } from "../../../../lib/metadata";
+import { artistSchema } from "../../../../lib/musicSchema";
 import { formatNames, recordPath } from "../../../../lib/recordPath";
 import "../../../../styles/collection-modern.css";
 
@@ -65,6 +68,7 @@ export default async function ArtistPage({ params }: Props) {
 		.filter(Boolean);
 	return (
 		<article className="rr-room site-shell site-main rr-artists">
+			<JsonLd data={artistSchema(artist, records)} />
 			<PlinthHost />
 			<Link prefetch={false} className="rr-back" href="/records/artists">
 				← All artists
@@ -87,6 +91,9 @@ export default async function ArtistPage({ params }: Props) {
 			<ul className="rr-catalogue rr-grid">
 				{records.map(r => {
 					const versions = editions(records, r);
+					const release = physicalReleases.find(
+						item => item.recordId === r.id
+					);
 					return (
 						<li key={r.copyId}>
 							<a className="rr-record" href={recordPath(r.id)}>
@@ -111,6 +118,19 @@ export default async function ArtistPage({ params }: Props) {
 									</span>
 								)}
 							</a>
+							{release && (
+								<a
+									className="rr-link-button"
+									href={releasePath(release)}
+								>
+									Release credits
+									<span className="rr-sr">
+										{" "}
+										for {r.title}
+									</span>
+									<span aria-hidden="true">→</span>
+								</a>
+							)}
 							{versions.length > 1 && (
 								<a
 									className="rr-link-button"

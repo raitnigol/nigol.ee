@@ -103,7 +103,7 @@ const shortcuts: SearchHit[] = [
 		kind: "Release" as const,
 		name: release.title,
 		href: releasePath(release),
-		detail: release.artists,
+		detail: release.artists.join(", "),
 		tags: release.pressRun
 	})),
 	...digitalArt.flatMap(work => [

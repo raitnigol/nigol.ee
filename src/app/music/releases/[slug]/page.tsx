@@ -2,6 +2,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { CopyLink } from "../../../../components/CopyLink";
+import { JsonLd } from "../../../../components/JsonLd";
 import { PohhuSpotifyPlayer } from "../../../../components/PohhuSpotifyPlayer";
 import {
 	physicalReleases,
@@ -9,6 +10,12 @@ import {
 	type PhysicalRelease
 } from "../../../../data/pohhu";
 import { artworkMetadata, pageMetadata } from "../../../../lib/metadata";
+import { artistPath } from "../../../../lib/catalogue";
+import {
+	releaseDescription,
+	releaseSchema,
+	releaseTitle
+} from "../../../../lib/musicSchema";
 import { plinthHref } from "../../../../lib/plinthLink";
 import { getPublishedCollection } from "../../../../lib/publishedCollection";
 import { recordPath } from "../../../../lib/recordPath";
@@ -25,13 +32,8 @@ export async function generateMetadata(props: Props) {
 	const release = await getRelease(props);
 	return artworkMetadata(
 		pageMetadata(
-			release.title + " · $.pohhu¥",
-			[
-				release.artists,
-				release.releaseYear,
-				release.pressRun,
-				"963 Records"
-			].join(" · "),
+			releaseTitle(release),
+			releaseDescription(release),
 			releasePath(release)
 		),
 		release.coverImage,
@@ -54,6 +56,9 @@ async function ShelfLinks({ release }: { release: PhysicalRelease }) {
 			<a className="collective-link" href={recordPath(copy.id)}>
 				View my CD →
 			</a>
+			<a className="collective-link" href={artistPath(copy.artist)}>
+				Artist page <span className="sr-only">for {copy.artist}</span> →
+			</a>
 			{room && (
 				<a className="collective-link" href={room}>
 					Show in Plinth →
@@ -68,6 +73,7 @@ export default async function ReleasePage(props: Props) {
 	const other = physicalReleases.find(r => r.slug !== release.slug);
 	return (
 		<article className="site-shell site-main collective music-release-page">
+			<JsonLd data={releaseSchema(release)} />
 			<nav className="music-subnav">
 				<a href="/music#pohhu-physical-media">← Physical media</a>
 				<CopyLink
@@ -97,7 +103,9 @@ export default async function ReleasePage(props: Props) {
 					</span>
 				</a>
 				<div>
-					<p className="release-artists">{release.artists}</p>
+					<p className="release-artists">
+						{release.artists.join(", ")}
+					</p>
 					<h1>{release.title}</h1>
 					<PohhuSpotifyPlayer
 						title={release.title}
@@ -141,7 +149,8 @@ export default async function ReleasePage(props: Props) {
 					/>
 					<span>
 						<small>
-							{other.releaseYear} · {other.pressRun}
+							{other.artists.join(", ")} · {other.releaseYear} ·{" "}
+							{other.pressRun}
 						</small>
 						<strong>{other.title} →</strong>
 					</span>

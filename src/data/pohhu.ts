@@ -1,8 +1,8 @@
 export interface PhysicalRelease {
 	slug: string;
 	title: string;
-	artists: string;
-	format: string;
+	artists: readonly string[];
+	format: "CD" | "Cassette";
 	pressRun: string;
 	releaseYear: number;
 	spotifyUrl: string;
@@ -212,7 +212,7 @@ export const fundedReleases: FundedRelease[] = [
 		slug: "12-liitrit",
 		recordId: "cd-benakanister-12-liitrit",
 		producer: "mehkel",
-		artists: "Benakanister, mehkel",
+		artists: ["Benakanister", "mehkel"],
 		title: "12 LIITRIT",
 		format: "CD",
 		releaseYear: 2024,
@@ -222,9 +222,9 @@ export const fundedReleases: FundedRelease[] = [
 	},
 	{
 		slug: "parnu-tartu-mixtape",
-		artists: "SKIZØ, Benakanister",
-		title: "PÄRNU - TARTU MIXTAPE",
-		format: "Cassette with stickers",
+		artists: ["SKIZØ", "Benakanister"],
+		title: "PÄRNU–TARTU MIXTAPE",
+		format: "Cassette",
 		releaseYear: 2025,
 		spotifyUrl: "https://open.spotify.com/track/77cu8RLW53G43WYXdFLm78",
 		coverImage: "/images/pohhu/releases/parnu-tartu-mixtape.jpg",

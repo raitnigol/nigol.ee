@@ -4,6 +4,7 @@ import { Clock } from "../components/Clock";
 import { HomeDetails, HomeProfile } from "../components/HomeProfile";
 import { HomeShelf } from "../components/HomeShelf";
 import { HomeTerminals } from "../components/HomeTerminals";
+import { JsonLd } from "../components/JsonLd";
 import { profileSchema } from "../lib/profileSchema";
 import { pageMetadata } from "../lib/metadata";
 
@@ -16,15 +17,7 @@ export const metadata = pageMetadata(
 export default function Home() {
 	return (
 		<div className="site-shell site-main">
-			<script
-				type="application/ld+json"
-				dangerouslySetInnerHTML={{
-					__html: JSON.stringify(profileSchema).replace(
-						/</g,
-						"\\u003c"
-					)
-				}}
-			/>
+			<JsonLd data={profileSchema} />
 
 			<div className="home">
 				<HomeProfile />

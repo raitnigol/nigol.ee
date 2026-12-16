@@ -382,7 +382,8 @@
 	padding: 0;
 	margin: 0;
 }
-#collection {
+#collection,
+.rr-artists {
 	--rr-columns: 4;
 }
 .rr-grid {
@@ -1019,29 +1020,31 @@ body:has(.rr-dialog[open]) {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
-/* Only show the first three rows of the server markup before hydration. */
+/* Limit only the paginated shelf to three rows before hydration. */
 @media (width < 78rem) {
-	.rr-catalogue > li:nth-child(n + 13) {
+	#shelf-records > li:nth-child(n + 13) {
 		display: none;
 	}
 }
 @media (max-width: 58rem) {
-	.rr-catalogue > li:nth-child(n + 10) {
+	#shelf-records > li:nth-child(n + 10) {
 		display: none;
 	}
 }
 @media (max-width: 44rem) {
-	.rr-catalogue > li:nth-child(n + 7) {
+	#shelf-records > li:nth-child(n + 7) {
 		display: none;
 	}
 }
 @media (min-width: 78rem) {
-	#collection {
+	#collection,
+	.rr-artists {
 		--rr-columns: 5;
 	}
 }
 @media (max-width: 58rem) {
-	#collection {
+	#collection,
+	.rr-artists {
 		--rr-columns: 3;
 	}
 }
@@ -1063,7 +1066,8 @@ body:has(.rr-dialog[open]) {
 		justify-self: start;
 		width: min(82%, 18rem);
 	}
-	#collection {
+	#collection,
+	.rr-artists {
 		--rr-columns: 2;
 	}
 	.rr-list .rr-record {
@@ -1228,16 +1232,38 @@ body:has(.rr-dialog[open]) {
 	margin-top: 1.5rem;
 	list-style: none;
 }
-.rr-index-page li > a:first-child {
+.rr-index-entry {
 	flex: 1;
 	min-width: 0;
-	overflow-wrap: anywhere;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+	column-gap: 1rem;
+	padding-block: 0.35rem;
+}
+.rr-index-entry a {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: 0.25rem 1rem;
-	padding-block: 0.8rem;
+	min-height: 44px;
+	padding-block: 0.25rem;
+}
+.rr-index-entry a:first-child {
+	color: var(--rr-accent);
+}
+.rr-index-entry a:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+@media (max-width: 44rem) {
+	.rr-index-entry {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.rr-index-entry a:last-child {
+		flex-direction: column;
+		align-items: flex-start;
+	}
 }
 .rr-index-page li {
 	display: flex;
@@ -1713,6 +1739,12 @@ body:has(.rr-plinth[open]) {
 	}
 }
 
+.rr-directory-nav {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0 1rem;
+}
 .rr-artist-link,
 .rr-back,
 .rr-artists .rr-catalogue .rr-link-button {

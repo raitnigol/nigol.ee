@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { getPublishedCollection } from "../../../lib/publishedCollection";
 import { artistCounts, artistPath } from "../../../lib/catalogue";
@@ -24,9 +25,14 @@ export default async function ArtistDirectory() {
 	}
 	return (
 		<div className="rr-room site-shell site-main rr-artists">
-			<a className="rr-back" href="/physical-media#collection">
-				← Media collection
-			</a>
+			<nav className="rr-directory-nav" aria-label="Collection">
+				<a className="rr-back" href="/physical-media#collection">
+					← Media collection
+				</a>
+				<Link prefetch={false} className="rr-back" href="/records">
+					Record index →
+				</Link>
+			</nav>
 			<h1 className="rr-heading">Artists</h1>
 			<p className="rr-credit">
 				{artists.length} artists · {records.length} records

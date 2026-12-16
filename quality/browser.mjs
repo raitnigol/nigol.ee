@@ -159,6 +159,44 @@ async function shelf(page, columns) {
 	await scan(page, "/physical-media#spotify-listening");
 }
 
+async function checkArtistLinks(page) {
+	// Use the most represented artist so the mobile grid spans several rows.
+	const entries = await page
+		.locator(".rr-index-entry")
+		.evaluateAll(rows =>
+			rows.map(row =>
+				Array.from(row.querySelectorAll("a"), a => a.pathname)
+			)
+		);
+	assert(entries.length, "Empty record index");
+	for (const [artist, record] of entries) {
+		assert(artist?.startsWith("/records/artists/"), "Missing artist link");
+		assert(record?.startsWith("/records/"), "Missing pressing link");
+	}
+	const [artist, records] = Object.entries(
+		Object.groupBy(entries, ([path]) => path)
+	).sort((a, b) => b[1].length - a[1].length)[0];
+	const response = await page.goto(artist);
+	assert.equal(response.status(), 200, artist);
+	const visible = await page
+		.locator(".rr-grid .rr-record:visible")
+		.evaluateAll(links => links.map(a => a.pathname));
+	assert.deepEqual(
+		new Set(visible),
+		new Set(records.map(([, path]) => path))
+	);
+	const data = await page
+		.locator('script[type="application/ld+json"]')
+		.textContent();
+	const items = JSON.parse(data).mainEntity.itemListElement;
+	assert.deepEqual(
+		new Set(items.map(item => new URL(item.url).pathname)),
+		new Set(visible)
+	);
+	await page.evaluate(axe.source);
+	await scan(page, artist);
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -176,6 +214,7 @@ async function check(browser, origin, viewport, columns) {
 		"/music",
 		"/digital-art",
 		"/physical-media",
+		"/records",
 		"/music/releases/12-liitrit",
 		"/music/releases/parnu-tartu-mixtape"
 	]) {
@@ -185,6 +224,7 @@ async function check(browser, origin, viewport, columns) {
 		if (path === "/") await search(page);
 		else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);
+		if (path === "/records") await checkArtistLinks(page);
 		assert.deepEqual(errors, [], path);
 	}
 	await page.close();

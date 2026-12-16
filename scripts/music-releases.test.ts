@@ -23,7 +23,7 @@ test("the collective credits the artists and physical runs outside the introduct
 		const card = editions[index].split("</li>")[0];
 		for (const value of [
 			release.title,
-			release.artists,
+			release.artists.join(", "),
 			String(release.releaseYear),
 			release.pressRun,
 			releasePath(release),
