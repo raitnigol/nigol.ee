@@ -2,6 +2,31 @@
 
 For each change, record the commit, URLs, browser and viewport, what passed, and anything still untested in the pull request. Include before and after screenshots for layout changes. A reproducible failure is more useful than a score alone.
 
+## Automated checks
+
+The Site quality workflow tests the proposed merge into `main` without production credentials. It runs types, lint, unit tests, the production build and the deployment checks below. It runs Chromium at 390 and 1366 pixels wide, checking keyboard and touch search, shelf pagination, axe findings, horizontal overflow, page exceptions and blocked resources. A failed check is visible on the PR. Review the results before merging.
+
+The job summary shows mobile and desktop Lighthouse scores for the homepage. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic Spotify responses and placeholder images for external artwork.
+
+For pull requests the runner builds both revisions and compares the initial viewport of each main page. Open the `site-quality` artifact within seven days to review Lighthouse reports and any before, after and highlighted difference images. Changed pixels trigger a warning so intentional changes can be reviewed. A manual run checks the selected revision without a comparison.
+
+To reproduce from a clean checkout, use Node 22.19 or newer in the 22.x line and Chrome. Leave integration credentials unset. Set `CHROME_PATH` if Chrome is outside the usual Linux path. For a comparison, set `BASE_DIR` to the absolute path of a second checkout built with the same flags.
+
+```sh
+export PLINTH_SHELVES_ENABLED=1
+npm ci
+npm ci --prefix quality --ignore-scripts
+npm run typecheck && npm run lint && npm test && npm run build
+bash quality/run.sh
+```
+
+### Production monitoring
+
+-   Site availability requests the four public pages at minutes 17 and 47 each hour. It verifies successful HTML, a heading, the script policy and page content, including a rendered shelf record. It retries twice before reporting a failure. A deliberately empty shelf will trigger a review. The check cannot establish freshness of cached records or detect every brief outage.
+-   GitHub schedules can be delayed and public repository schedules can pause after 60 days without activity. Check [Actions notification preferences](https://github.com/settings/notifications) for failure notifications. See [GitHub schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+-   In Vercel Runtime Logs, search for `client-error` to find sampled uncaught exceptions and rejected promises from first-party bundles. Look at the route group and error category, reproduce on that deployment and inspect the console locally. Reports contain a fixed code only. The client sends each code once per document. Each warm instance logs a code at most once per minute. Reports can be spoofed, blocked or dropped. Vercel may also retain standard request metadata.
+-   Dependabot checks npm packages and pinned GitHub Actions weekly. Review release notes and CI results before merging updates. Keep the two lockfiles in their respective directories.
+
 ## Before merging
 
 -   [ ] Compare the branch with the latest `main`. Review overlapping edits, especially the shared navigation, collection and Plinth links. Retest the combined version if the base changed.

@@ -32,3 +32,6 @@ yarn-error.log*
 
 # Rebuilt by plinth:verify from the pinned meshes
 /public/plinth/*/*-model.bin
+
+/quality/node_modules/
+/quality/results/

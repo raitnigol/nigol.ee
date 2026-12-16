@@ -241,7 +241,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 				<button
 					type="button"
 					onClick={dismiss}
-					aria-label="Close search"
+					aria-label="Esc — Close search"
 				>
 					Esc
 				</button>
@@ -276,7 +276,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 					</a>
 				))}
 			</div>
-			<footer>
+			<div className="site-finder__status">
 				<span role="status">
 					{unavailable
 						? "Record search unavailable"
@@ -291,7 +291,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 						: "Shortcuts"}
 				</span>
 				<span>↑ ↓ Navigate · Enter to open</span>
-			</footer>
+			</div>
 		</dialog>
 	);
 }

@@ -141,7 +141,7 @@ body:has(.site-finder[open]) {
 	backdrop-filter: blur(5px);
 }
 .site-finder__head,
-.site-finder footer,
+.site-finder__status,
 .site-finder__list a {
 	display: flex;
 	gap: 0.85rem;
@@ -196,12 +196,12 @@ body:has(.site-finder[open]) {
 	margin-top: 0.115rem;
 }
 .site-finder__kind,
-.site-finder footer {
+.site-finder__status {
 	color: #98bdf0;
 	font: 0.8rem/1.45 ui-monospace, Menlo, Consolas, monospace;
 	white-space: nowrap;
 }
-.site-finder footer {
+.site-finder__status {
 	padding: 0.75rem 1rem;
 	border-top: 1px solid #ffffff20;
 	color: var(--text-subtle);
@@ -237,7 +237,7 @@ body:has(.site-finder[open]) {
 	.site-finder__head input {
 		font-size: 1rem;
 	}
-	.site-finder footer span + span {
+	.site-finder__status span + span {
 		display: none;
 	}
 	.site-finder__list {
