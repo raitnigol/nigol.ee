@@ -3,9 +3,11 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { RecordContent } from "../../../components/collection/RecordDetail";
+import { JsonLd } from "../../../components/JsonLd";
 import { getPublishedCollection } from "../../../lib/publishedCollection";
 import { editions } from "../../../lib/catalogue";
 import { artworkMetadata, pageMetadata } from "../../../lib/metadata";
+import { recordSchema } from "../../../lib/musicSchema";
 import { formatNames, recordPath } from "../../../lib/recordPath";
 import "../../../styles/collection-modern.css";
 
@@ -46,6 +48,7 @@ export default async function RecordPage({ params }: Props) {
 	const { record, versions } = await getRecord((await params).id);
 	return (
 		<article className="rr-room site-shell rr-index-page">
+			<JsonLd data={recordSchema(record)} />
 			<nav aria-label="Collection" className="rr-index">
 				<Link prefetch={false} href="/physical-media">
 					Browse the shelves

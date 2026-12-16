@@ -1,6 +1,8 @@
 import artistMetadata from "../../../data/generated/spotifyArtistsMeta.json";
+import { JsonLd } from "../../components/JsonLd";
 import PohhuSection from "../../components/PohhuSection";
 import { pageMetadata } from "../../lib/metadata";
+import { musicSchema } from "../../lib/musicSchema";
 import "../../styles/music-modern.css";
 import { isSpotifyArtistsMetaFile } from "../../lib/spotifyArtistMeta";
 
@@ -16,6 +18,7 @@ export default function MusicPage() {
 	}
 	return (
 		<div className="site-shell site-main">
+			<JsonLd data={musicSchema} />
 			<PohhuSection artistMeta={artistMetadata} />
 		</div>
 	);

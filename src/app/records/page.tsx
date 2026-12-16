@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { PlinthHost, ShelfLink } from "../../components/collection/Plinth";
+import { artistPath } from "../../lib/catalogue";
 import { getPublishedCollection } from "../../lib/publishedCollection";
 import { pageMetadata } from "../../lib/metadata";
 import { formatNames, recordPath } from "../../lib/recordPath";
@@ -44,21 +45,29 @@ export default async function RecordIndex() {
 			<ul>
 				{releases.map(record => (
 					<li key={record.id}>
-						<a href={recordPath(record.id)}>
-							<span>
-								<strong>{record.artist}</strong> ·{" "}
-								{record.title}
-							</span>
-							<small>
-								{[
-									formatNames[record.format],
-									record.year,
-									record.catalogNumber
-								]
-									.filter(Boolean)
-									.join(" · ")}
-							</small>
-						</a>
+						<div className="rr-index-entry">
+							<a href={artistPath(record.artist)}>
+								<strong>{record.artist}</strong>
+							</a>
+							<a href={recordPath(record.id)}>
+								<span>
+									{record.title}
+									<span className="rr-sr">
+										{" "}
+										by {record.artist}
+									</span>
+								</span>
+								<small>
+									{[
+										formatNames[record.format],
+										record.year,
+										record.catalogNumber
+									]
+										.filter(Boolean)
+										.join(" · ")}
+								</small>
+							</a>
+						</div>
 						<ShelfLink record={record} />
 					</li>
 				))}
