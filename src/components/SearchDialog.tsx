@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { poem, openingLine, firstPost } from "../data/writing";
 import { digitalArt } from "../data/digitalArt";
 import { physicalReleases, releasePath } from "../data/pohhu";
 import { socials } from "../data/socials";
@@ -98,6 +99,39 @@ const shortcuts: SearchHit[] = [
 		name: "Cowsay",
 		href: "/#cowsay",
 		tags: "copypasta terminal"
+	},
+	{
+		kind: "Page",
+		name: "Blog",
+		href: "/blog",
+		tags: "writing posts music tech collecting"
+	},
+	{
+		kind: "Post",
+		name: firstPost.title,
+		detail: firstPost.dateLabel,
+		href: firstPost.path,
+		tags: "blog website records catalogue pressing " + firstPost.summary
+	},
+	{
+		kind: "Poem",
+		name: openingLine,
+		detail: "Rait Nigol",
+		href: poem.path,
+		tags: "poetry mother " + poem.stanzas.flat().join(" ")
+	},
+	{
+		kind: "Page",
+		name: "Colophon",
+		detail: "How nigol.ee is built",
+		href: "/colophon",
+		tags: "technology stack site source code github tests lighthouse security next.js"
+	},
+	{
+		kind: "Page",
+		name: "Collection history",
+		href: "/physical-media#collection-history",
+		tags: "CD vinyl counts graph timeline statistics shelf growth"
 	},
 	...physicalReleases.map(release => ({
 		kind: "Release" as const,
@@ -210,7 +244,7 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 					aria-activedescendant={
 						active >= 0 ? "finder-" + active : undefined
 					}
-					placeholder="Search records, artists, pages…"
+					placeholder="Records, artists, posts, poems…"
 					onChange={event => {
 						setQuery(event.target.value);
 						setCursor(0);

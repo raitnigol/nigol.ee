@@ -1,3 +1,4 @@
+import { editionTitle } from "./catalogue";
 import type { PublishedRecord } from "./publishedRecord";
 
 type PreviewRecord = Pick<
@@ -14,19 +15,23 @@ export function collectionPreview(records: PublishedRecord[]) {
 	// purchase dates. Count copies above, but show an album only once.
 	const covers: PreviewRecord[] = [];
 	const seen = new Set<string>();
+	const titles = new Set<string>();
 	for (
 		let i = records.length - 1;
 		i >= 0 && covers.length < previewSize;
 		i--
 	) {
 		const { id, collectionId, title, artist, format, image } = records[i];
+		const album = JSON.stringify([artist, editionTitle(title)]);
 		if (
 			!image ||
 			image.endsWith("/placeholder.jpg") ||
-			seen.has(collectionId)
+			seen.has(collectionId) ||
+			titles.has(album)
 		)
 			continue;
 		seen.add(collectionId);
+		titles.add(album);
 		covers.push({ id, title, artist, format, image });
 	}
 	return { counts, covers };

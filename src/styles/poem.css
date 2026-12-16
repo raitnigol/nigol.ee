@@ -1,0 +1,72 @@
+.verse {
+	--verse-ink: #f4ede7;
+	max-width: 52rem;
+	scroll-margin-top: 6rem;
+	text-align: left;
+}
+.verse-inline {
+	margin-top: var(--site-section-space);
+	border-top: 1px solid #323238;
+	padding-top: 1.75rem;
+}
+.verse header,
+.verse nav {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem 1.4rem;
+	flex-wrap: wrap;
+}
+.verse header {
+	justify-content: space-between;
+	font-size: 1rem;
+	color: #b9b9c3;
+	margin-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+.verse :is(button, a) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: #a6dbff;
+	text-underline-offset: 0.26em;
+	text-decoration: underline;
+	text-decoration-color: #557283;
+}
+.verse :is(button, a):hover {
+	color: white;
+}
+.verse-lines {
+	font: clamp(1.12rem, 1rem + 0.55vw, 1.42rem) / 1.58 Georgia,
+		"Times New Roman", serif;
+	color: var(--verse-ink);
+}
+.verse-lines :is(h1, h2) {
+	font: inherit;
+	color: #ffe1e7;
+	letter-spacing: inherit;
+}
+.verse-lines p {
+	white-space: pre-line;
+	overflow-wrap: break-word;
+}
+.verse-lines p + p {
+	margin-top: 1.32em;
+}
+.verse footer {
+	font: italic 1.12rem Georgia, serif;
+	color: #d4bdc8;
+	margin-top: 2rem;
+}
+@media print {
+	body:has(.verse) :is(.site-header, .site-footer-wrap, .verse header) {
+		display: none;
+	}
+	.verse-lines,
+	.verse-lines :is(h1, h2),
+	.verse footer {
+		font-size: 13pt;
+		color: black;
+	}
+	.verse-lines p {
+		break-inside: avoid;
+	}
+}

@@ -40,10 +40,14 @@ jobs:
           npm ci --prefix quality --ignore-scripts --no-fund --no-audit
 
       - name: Types, lint and tests
+        id: tests
         run: |
           npm run typecheck
           npm run lint
-          npm test
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/nigol-tests.tap"
+          passed=$(awk '/^# pass [0-9]+$/ {print $3}' "$RUNNER_TEMP/nigol-tests.tap" | tail -1)
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
       - name: Build candidate
         run: npm run build
@@ -63,13 +67,15 @@ jobs:
           echo "BASE_DIR=$baseline" >> "$GITHUB_ENV"
 
       - name: Verify pages, accessibility, Lighthouse and screenshots
+        id: audit
         run: bash quality/run.sh
 
       - name: Save audit reports and changed screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: site-quality
+          # A public, read-only summary for the matching deployment's colophon.
+          name: site-quality-${{ steps.tests.outputs.passed }}-${{ steps.audit.outputs.mobile }}-${{ steps.audit.outputs.desktop }}
           path: quality/results/
           if-no-files-found: ignore
           retention-days: 7

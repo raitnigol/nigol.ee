@@ -34,6 +34,11 @@ for (const mode of ["mobile", "desktop"]) {
 		}
 		return score;
 	});
+	if (process.env.GITHUB_OUTPUT)
+		await appendFile(
+			process.env.GITHUB_OUTPUT,
+			mode + "=" + scores.join("-") + "\n"
+		);
 	const lcp = audits["largest-contentful-paint"].displayValue;
 	const cls = audits["cumulative-layout-shift"].displayValue;
 	report.push(`| ${mode} | ${scores.join(" | ")} | ${lcp} | ${cls} |`);

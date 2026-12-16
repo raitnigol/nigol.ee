@@ -60,7 +60,15 @@ function clearStaleAnchor() {
 	let id = hash.slice(1);
 	if (["cds", "vinyl", "mixed"].includes(id)) id = "collection";
 	if (id === "holy-grail") id = "grail";
-	if (!["collection", "listening", "spotify-listening", "grail"].includes(id))
+	if (
+		![
+			"collection",
+			"collection-history",
+			"listening",
+			"spotify-listening",
+			"grail"
+		].includes(id)
+	)
 		return;
 
 	const target = document.getElementById(id);

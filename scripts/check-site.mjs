@@ -13,6 +13,8 @@ const cards = {
 	"/": "/profile.png",
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
+	"/digital-art/tell-your-mother-you-love-her": "/poem.png",
+	"/blog/building-nigol-ee": "/blog.png",
 	"/physical-media": "/collection.png"
 };
 

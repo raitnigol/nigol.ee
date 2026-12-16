@@ -50,6 +50,7 @@ test("the shelf counts public copies but only shows the last four distinct relea
 			...Array.from({ length: 4 }, (_, i) => ({
 				...record,
 				id: "cd-" + i,
+				title: "Record " + i,
 				copyId: "disc-" + i,
 				sortOrder: i
 			}))
@@ -114,4 +115,25 @@ test("Plinth opens at the entrance or a particular Spotify match, without losing
 	for (const copyId of ["", "a&b", "~", "x".repeat(257)]) {
 		assert.equal(plinthHref({ ...record, copyId }), null);
 	}
+});
+
+test("the homepage groups CD and vinyl editions even when their source IDs differ", () => {
+	const rows = parsePublishedRecords(
+		[
+			record,
+			{
+				...record,
+				id: "new",
+				copyId: "new",
+				format: "vinyl",
+				title: "TITLE",
+				sortOrder: 2
+			}
+		],
+		String
+	);
+	const { counts, covers } = collectionPreview(rows);
+	assert.equal(covers.length, 1);
+	assert.equal(covers[0].id, "new");
+	assert.deepEqual(counts, { cd: 1, vinyl: 1, mixed: 0 });
 });

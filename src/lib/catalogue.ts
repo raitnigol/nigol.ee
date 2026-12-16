@@ -72,11 +72,39 @@ export function normalizeSearch(text: string) {
 		.replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
+// Only expand claims made in public edition notes. A label like "Unsigned"
+// or a name containing "signed" should never mark a pressing as autographed.
+export function pressingKeywords(description: string) {
+	const signed =
+		/\b(?:signed|autograph(?:s|ed)?)\b/i.test(description) &&
+		!/\b(?:not|never|no)\s+(?:signed|autograph(?:s|ed)?)\b/i.test(
+			description
+		);
+	const rsd = /\b(?:record store day|rsd)\b/i.test(description);
+	return [
+		signed && "signed autograph autographed",
+		rsd && "rsd record store day"
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
 // Keep field boundaries so searching "Nas" doesn't match across unrelated fields.
 export function matcher(query: string) {
 	const words = query.split(/\s+/).map(normalizeSearch).filter(Boolean);
+	const signing = words.some(word =>
+		["signed", "autographed", "autograph"].includes(word)
+	);
 	return (...fields: (string | null | undefined)[]) => {
 		if (!words.length) return true;
+		// Substring matching alone would also find "unsigned" or "designed".
+		if (
+			signing &&
+			!fields.some(
+				field => field && pressingKeywords(field).includes("signed")
+			)
+		)
+			return false;
 		const text = fields
 			.map(field => normalizeSearch(field ?? ""))
 			.join(" ");
@@ -110,7 +138,8 @@ export function filterRecords(
 				r.color,
 				r.editionDate,
 				formatNames[r.format],
-				r.description
+				r.description,
+				pressingKeywords(r.description)
 			)
 	);
 	if (sort === "artist" || sort === "title")
@@ -143,26 +172,27 @@ export function artistCounts(records: Pick<ShelfRecord, "artist">[]) {
 	);
 }
 
+export const editionTitle = (name: string) =>
+	name
+		.normalize("NFC")
+		.trim()
+		.replace(/\s+/g, " ")
+		.replaceAll("’", "'")
+		.toLowerCase();
+
 // Use deliberately stricter matching than free text. Alternate case and curly
 // apostrophes describe the same title, but a deluxe edition keeps its subtitle.
 export function editions<
 	T extends Pick<ShelfRecord, "artist" | "title" | "id">
 >(records: T[], work: T) {
-	const title = (name: string) =>
-		name
-			.normalize("NFC")
-			.trim()
-			.replace(/\s+/g, " ")
-			.replaceAll("’", "'")
-			.toLowerCase();
-	const key = title(work.title);
+	const key = editionTitle(work.title);
 	// The selected copy belongs in the first visible column, even on a phone.
 	const versions = new Map([[work.id, work]]);
 	for (const item of records) {
 		if (
 			item.artist === work.artist &&
 			!versions.has(item.id) &&
-			title(item.title) === key
+			editionTitle(item.title) === key
 		)
 			versions.set(item.id, item);
 	}

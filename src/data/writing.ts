@@ -1,0 +1,39 @@
+export const poem = {
+	path: "/digital-art/tell-your-mother-you-love-her",
+	stanzas: [
+		[
+			"Tell your mother you love her",
+			"while her voice is still close enough to answer."
+		],
+		[
+			"She gave you more than she had,",
+			"carried you through days you were too young to understand,",
+			"and looked at you",
+			"with the quiet grace of someone",
+			"who had already suffered,",
+			"yet still chose love."
+		],
+		[
+			"Because one day, without warning,",
+			"you may search for those eyes",
+			"and find only the memory of them looking back."
+		],
+		[
+			"And when she is no longer here to hold you,",
+			"may you feel her still —",
+			"somewhere beyond the clouds,",
+			"watching over the life",
+			"she gave everything to protect."
+		]
+	]
+};
+export const openingLine = poem.stanzas[0][0];
+
+export const firstPost = {
+	path: "/blog/building-nigol-ee",
+	title: "Building nigol.ee, one record at a time",
+	published: "2026-12-16",
+	dateLabel: "16 December 2026",
+	summary:
+		"Why one Lana Del Rey album gets one cover on my homepage and three entries on my shelf."
+};

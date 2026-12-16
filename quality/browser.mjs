@@ -20,6 +20,17 @@ const rankings = kind =>
 const periods = items => ({ short: items, medium: items, long: items });
 const fixtures = new Map([
 	["/api/visitor", {}],
+	[
+		"/api/collection-history",
+		{
+			asOf: 4000,
+			points: [
+				{ at: 1000, cd: 129, vinyl: 26, mixed: 0 },
+				{ at: 2000, cd: 130, vinyl: 26, mixed: 0 },
+				{ at: 3000, cd: 129, vinyl: 26, mixed: 0 }
+			]
+		}
+	],
 	["/api/nowPlaying", { isPlayingNow: false, track: null }],
 	[
 		"/api/topMusic",
@@ -118,6 +129,21 @@ async function search(page) {
 	const hit = dialog.getByRole("option", { name: /Digital art/ }).first();
 	assert.equal(await hit.getAttribute("href"), "/digital-art");
 	await scan(page, "Site search");
+	for (const [query, href] of [
+		[
+			"quiet grace of someone",
+			"/digital-art/tell-your-mother-you-love-her"
+		],
+		["building nigol", "/blog/building-nigol-ee"],
+		["colophon", "/colophon"],
+		["collection history", "/physical-media#collection-history"]
+	]) {
+		await dialog.getByRole("combobox").fill(query);
+		assert.equal(
+			await dialog.getByRole("option").first().getAttribute("href"),
+			href
+		);
+	}
 	await page.keyboard.press("Escape");
 	await dialog.waitFor({ state: "detached" });
 	assert(
@@ -154,6 +180,15 @@ async function shelf(page, columns) {
 	// Two physical copies of one release can legitimately share a URL.
 	assert.notDeepEqual(pages[0], pages[1], "Shelf page did not advance");
 	await scan(page, "/physical-media#collection");
+	const chart = page.locator("#collection-history");
+	await chart.scrollIntoViewIfNeeded();
+	await chart.getByRole("button", { name: /CDs/ }).click();
+	const slider = chart.getByRole("slider", { name: "Explore changes" });
+	await slider.press("ArrowLeft");
+	assert.match(await chart.locator("output").innerText(), /130 CDs/);
+	await slider.press("ArrowRight");
+	assert.match(await chart.locator("output").innerText(), /129 CDs/);
+	await scan(page, "/physical-media#collection-history");
 	await page.locator("#spotify-listening").scrollIntoViewIfNeeded();
 	await page.locator(".rr-chart-card").first().waitFor();
 	await scan(page, "/physical-media#spotify-listening");
@@ -213,6 +248,10 @@ async function check(browser, origin, viewport, columns) {
 		"/",
 		"/music",
 		"/digital-art",
+		"/digital-art/tell-your-mother-you-love-her",
+		"/blog",
+		"/blog/building-nigol-ee",
+		"/colophon",
 		"/physical-media",
 		"/records",
 		"/music/releases/12-liitrit",
@@ -227,6 +266,12 @@ async function check(browser, origin, viewport, columns) {
 		if (path === "/records") await checkArtistLinks(page);
 		assert.deepEqual(errors, [], path);
 	}
+	const missing = await page.goto("/missing-page-test");
+	assert.equal(missing.status(), 404);
+	await page.getByRole("navigation", { name: "Available pages" }).waitFor();
+	await page.evaluate(axe.source);
+	await scan(page, "404");
+	assert.deepEqual(errors, [], "404");
 	await page.close();
 }
 

@@ -1,27 +1,47 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink } from "../components/IntentLink";
+import {
+	TerminalCommand,
+	TerminalWindow,
+	IdlePrompt
+} from "../components/TerminalWindow";
+import "../styles/home-terminal.scss";
+import "../styles/writing.css";
 
 export const metadata: Metadata = {
-	title: { absolute: "Page not found · nigol.ee" },
-	robots: { index: false, follow: false }
+	title: { absolute: "404 — Page not found · nigol.ee" },
+	robots: { index: false, follow: true }
 };
-
 export default function NotFound() {
 	return (
 		<div className="site-shell site-main">
-			<h1 className="mb-2 heading text-amber-400">
-				404 &ndash; page not found...
-			</h1>
-			<p>
-				Seems like this page doesn&apos;t exist. Let&apos;s{" "}
-				<Link
-					href="/"
-					className="border-b border-[#fff4] hover:border-white transition focus-ring"
+			<div className="lost-page">
+				<TerminalWindow
+					title="guest@nigol.ee — ssh"
+					ariaLabel="Page not found"
 				>
-					go back
-				</Link>
-				!
-			</p>
+					<TerminalCommand command="cd requested-page">
+						<h1>
+							<span>404</span> Page not found
+						</h1>
+						<p>No such file or directory.</p>
+					</TerminalCommand>
+					<TerminalCommand command="ls ~/">
+						<nav aria-label="Available pages">
+							<IntentLink href="/">home/</IntentLink>
+							<IntentLink href="/blog">blog/</IntentLink>
+							<IntentLink href="/music">music/</IntentLink>
+							<IntentLink href="/physical-media">
+								physical-media/
+							</IntentLink>
+							<IntentLink href="/digital-art">
+								digital-art/
+							</IntentLink>
+						</nav>
+					</TerminalCommand>
+					<IdlePrompt />
+				</TerminalWindow>
+			</div>
 		</div>
 	);
 }

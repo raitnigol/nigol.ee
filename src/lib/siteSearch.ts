@@ -1,5 +1,6 @@
 import {
 	artistCounts,
+	pressingKeywords,
 	artistPath,
 	matcher,
 	normalizeSearch
@@ -16,7 +17,9 @@ export interface SearchHit {
 		| "Record"
 		| "Art"
 		| "Profile"
-		| "Photo";
+		| "Photo"
+		| "Post"
+		| "Poem";
 	name: string;
 	href: string;
 	detail?: string;
@@ -40,7 +43,13 @@ export function collectionHits(rows: PublishedRecord[]): SearchHit[] {
 			detail: [r.artist, formatNames[r.format], r.year, r.catalogNumber]
 				.filter(Boolean)
 				.join(" · "),
-			tags: [r.country, r.color, r.packaging, r.label]
+			tags: [
+				r.country,
+				r.color,
+				r.packaging,
+				r.label,
+				pressingKeywords(r.description)
+			]
 				.filter(Boolean)
 				.join(" ")
 		}))

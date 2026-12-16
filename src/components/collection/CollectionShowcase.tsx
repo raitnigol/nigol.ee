@@ -9,6 +9,7 @@ import {
 	ArrowUpRightIcon,
 	ArrowDownIcon
 } from "@heroicons/react/24/outline";
+import { CollectionHistory } from "./CollectionHistory";
 import { CopyLink } from "../CopyLink";
 import {
 	editions,
@@ -252,9 +253,12 @@ export function CollectionShowcase({
 			// The section may arrive after the browser's initial fragment jump
 			// when the catalogue streams from the server.
 			if (
-				["#collection", "#listening", "#spotify-listening"].includes(
-					hash
-				)
+				[
+					"#collection",
+					"#collection-history",
+					"#listening",
+					"#spotify-listening"
+				].includes(hash)
 			)
 				document.getElementById(hash.slice(1))?.scrollIntoView();
 		}
@@ -416,6 +420,14 @@ export function CollectionShowcase({
 							{showListeningRoom && (
 								<a href="#listening">Listening room</a>
 							)}
+							<a href="#collection-history">
+								Collection history
+								<ArrowDownIcon
+									aria-hidden="true"
+									width={16}
+									height={16}
+								/>
+							</a>
 							<a href="#spotify-listening">
 								Listening history
 								<ArrowDownIcon
@@ -711,6 +723,7 @@ export function CollectionShowcase({
 					</div>
 				)}
 			</section>
+			<CollectionHistory counts={counts} />
 			{showListeningRoom && (
 				<LazyListeningRoom
 					records={records}

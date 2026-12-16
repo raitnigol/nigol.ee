@@ -45,26 +45,40 @@ export function HomeShelf() {
 						className="home-shelf__counts"
 						aria-label="Collection by format"
 					>
-						<IntentLink href="/physical-media?format=cd#collection">
-							{counts.cd} {counts.cd === 1 ? "CD" : "CDs"}
-							<span aria-hidden="true">→</span>
-						</IntentLink>
-						<IntentLink href="/physical-media?format=vinyl#collection">
-							{counts.vinyl}{" "}
-							{counts.vinyl === 1
-								? "vinyl record"
-								: "vinyl records"}
-							<span aria-hidden="true">→</span>
-						</IntentLink>
-						{counts.mixed > 0 && (
-							<IntentLink href="/physical-media?format=mixed#collection">
-								{counts.mixed}{" "}
-								{counts.mixed === 1
+						{(["cd", "vinyl", "mixed"] as const).map(format => {
+							const amount = counts[format];
+							if (format === "mixed" && !amount) return null;
+							const name =
+								format === "cd"
+									? "CD"
+									: format === "mixed"
 									? "mixed set"
-									: "mixed sets"}
-								<span aria-hidden="true">→</span>
-							</IntentLink>
-						)}
+									: "vinyl record";
+							return (
+								<IntentLink
+									className="focus-ring"
+									href={`/physical-media?format=${format}#collection`}
+									key={format}
+								>
+									<span
+										aria-hidden="true"
+										className="shelf-pipe"
+									>
+										│
+									</span>
+									<strong>{amount}</strong> {name}
+									{amount === 1 ? "" : "s"}
+								</IntentLink>
+							);
+						})}
+						<IntentLink
+							className="focus-ring shelf-log"
+							href="/physical-media#collection-history"
+						>
+							<span aria-hidden="true">$</span>{" "}
+							<span>history</span>
+							<span className="sr-only"> of my collection</span>
+						</IntentLink>
 					</nav>
 				)}
 			</div>
