@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../styles/fonts.scss";
@@ -10,6 +11,27 @@ import Footer from "../components/Footer";
 import { NekoCompanion } from "../components/NekoCompanion";
 import { SITE_URL } from "../lib/site";
 
+// Preload only Latin faces used in the header and first screen. The
+// extended glyphs in fonts.scss still load on demand.
+const bodyFace = localFont({
+	src: [
+		{
+			path: "../../node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2",
+			weight: "500"
+		},
+		{
+			path: "../../node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2",
+			weight: "700"
+		}
+	],
+	variable: "--outfit"
+});
+const spartan = localFont({
+	src: "../../node_modules/@fontsource-variable/league-spartan/files/league-spartan-latin-wght-normal.woff2",
+	weight: "100 900",
+	variable: "--spartan"
+});
+
 export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
 export const viewport: Viewport = {
 	themeColor: "#000000",
@@ -18,7 +40,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
 	return (
-		<html lang="en">
+		<html
+			lang="en"
+			className={[bodyFace.variable, spartan.variable].join(" ")}
+		>
 			<body>
 				<div className="site min-h-screen text-white">
 					<a className="skip-link" href="#main-content">

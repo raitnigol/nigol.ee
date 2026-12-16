@@ -1,6 +1,6 @@
 :root {
 	--pohhu-accent: #a78bfa;
-	--site-font-heading: "League Spartan", Arial, sans-serif;
+	--site-font-heading: "League Spartan", var(--spartan), Arial, sans-serif;
 	--site-type-section: clamp(2.125rem, 1.55rem + 2vw, 3.25rem);
 	--site-type-subhead: clamp(1.375rem, 1.12rem + 1vw, 2rem);
 	--site-type-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
@@ -66,6 +66,12 @@
 }
 #main-content:focus {
 	outline: none;
+}
+/* Leave the focus ring visible when Shift+Tab scrolls under the sticky header. */
+@media (width > 42rem) {
+	:where(main, .site-footer) :focus-visible:not(dialog *) {
+		scroll-margin-top: calc(var(--site-header-bar-height) + 1rem);
+	}
 }
 @media (max-width: 42rem) {
 	.site-header {
@@ -153,7 +159,7 @@ body:has(.site-finder[open]) {
 .site-finder__head input {
 	min-width: 0;
 	flex: 1;
-	font: 500 1.125rem/2.1 "Outfit", sans-serif;
+	font: 500 1.125rem/2.1 "Outfit", var(--outfit), sans-serif;
 	outline: none;
 	background: transparent;
 	color: white;

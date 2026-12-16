@@ -45,3 +45,5 @@ Set `PLINTH_SHELVES_ENABLED=1` at build time and runtime to enable the room entr
 ## Review and deployment
 
 Feature branches receive a Vercel preview through the repository's Git integration. Use the [site quality checklist](docs/site-quality.md) to review the preview before merging and verify the public deployment afterwards.
+
+Run `npm run build` to generate the production HTML and its script hashes. With `npm start` running, check the build using `npm run check:site -- http://127.0.0.1:3000`. After deploying, `npm run check:site` checks the same pages on www.nigol.ee.
