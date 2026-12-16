@@ -1,6 +1,21 @@
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
 
+const sectionCards: Record<string, { url: string; alt: string }> = {
+	"/": {
+		url: SITE_URL + "/profile.png",
+		alt: "Rait Nigol, CISO and System Administrator at the Estonian Internet Foundation, beside a blue server stack"
+	},
+	"/music": {
+		url: SITE_URL + "/music.png",
+		alt: "$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar."
+	},
+	"/digital-art": {
+		url: SITE_URL + "/digital-art.png",
+		alt: "Digital art by Rait Nigol. Pink blossoms and butterflies with the artwork’s colour palette."
+	}
+};
+
 export function pageMetadata(
 	title: string,
 	description: string,
@@ -16,12 +31,7 @@ export function pageMetadata(
 				url: SITE_URL + "/collection.png",
 				alt: "Rait Nigol’s CD and vinyl collection with a record and a compact disc"
 		  }
-		: path === "/"
-		? {
-				url: SITE_URL + "/profile.png",
-				alt: "Rait Nigol, CISO & System Administrator at the Estonian Internet Foundation, with the blue Plinth record sleeve"
-		  }
-		: { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
+		: sectionCards[path] ?? { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
 	const pageTitle = path === "/" ? title : `${title} · ${SITE_NAME}`;
 	return {
 		title: pageTitle,

@@ -16,12 +16,14 @@ type FundedRelease =
 	| { banner: true; title: string; description: string };
 
 export interface CertifiedArtistPlaylist {
+	enabled: boolean;
 	/** Spotify playlist ID for embed (open.spotify.com/playlist/{id}). */
 	id: string;
 	title: string;
 }
 
 export interface CertifiedArtistProfile {
+	name: string;
 	spotifyId: string;
 	/** Local override; falls back to Spotify artist image if missing on disk. */
 	profileImage: string;
@@ -60,7 +62,7 @@ export const pohhuExhibitionsEventsDivider = "Exhibitions & events";
 export const pohhuMerchDivider = "Merch";
 
 export const pohhuFundedReleasesIntro: string[] = [
-	"Our first CD run was *12 LIITRIT* by Benakanister and mehkel, who produced the tracks. Then we helped SKIZØ and Benakanister put the *PÄRNU–TARTU* mixtape on cassette."
+	"The CD edition of *12 LIITRIT* by Benakanister and mehkel was the first release we helped fund. Then we helped SKIZØ and Benakanister put the *PÄRNU–TARTU* mixtape on cassette."
 ];
 
 export const pohhuFundingModel: string[] = [
@@ -212,7 +214,7 @@ export const fundedReleases: FundedRelease[] = [
 		producer: "mehkel",
 		artists: "Benakanister, mehkel",
 		title: "12 LIITRIT",
-		format: "Physical CD release",
+		format: "CD",
 		releaseYear: 2024,
 		spotifyUrl: "https://open.spotify.com/album/4nAQMGAxq1RzdnYUUbtN3J",
 		coverImage: "/images/pohhu/releases/12-liitrit.jpg",
@@ -222,7 +224,7 @@ export const fundedReleases: FundedRelease[] = [
 		slug: "parnu-tartu-mixtape",
 		artists: "SKIZØ, Benakanister",
 		title: "PÄRNU - TARTU MIXTAPE",
-		format: "Cassette + sticker release",
+		format: "Cassette with stickers",
 		releaseYear: 2025,
 		spotifyUrl: "https://open.spotify.com/track/77cu8RLW53G43WYXdFLm78",
 		coverImage: "/images/pohhu/releases/parnu-tartu-mixtape.jpg",
@@ -244,10 +246,12 @@ export const releasePath = (release: PhysicalRelease) =>
 
 export const certifiedArtists: CertifiedArtistProfile[] = [
 	{
+		name: "Kevilnius",
 		spotifyId: "1TP2IwbXVJvlH5acCxmPZL",
 		profileImage: "/images/pohhu/artists/kevilnius.jpg",
 		bio: "Kevilnius has been making music in Estonia since 2018. He puts hazy melodies over trap drums. He joined us in 2023 and makes visual art too, including the pieces he showed at Kivi Baar.",
 		playlist: {
+			enabled: false,
 			id: "1ppZiVsWl1qqWGUkg8HEcd",
 			title: "Kevilnius × $.pohhu¥"
 		}

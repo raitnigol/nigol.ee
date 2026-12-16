@@ -285,8 +285,8 @@
 	margin-top: var(--site-section-space);
 }
 .art-poem {
-	width: fit-content;
-	margin: var(--site-section-space) auto 0;
+	margin-top: var(--site-section-space);
+	text-align: left;
 	font: italic clamp(0.9375rem, 2vw, 1rem) / 1.7 var(--art-mono);
 	color: var(--text-muted);
 	overflow-wrap: anywhere;

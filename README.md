@@ -18,7 +18,9 @@ Visitors can browse exact artist credits at `/records/artists`. Each artist page
 
 Open **Search** or press Ctrl+K or Cmd+K. The dialog loads pages, social links, artwork details and releases on demand. It requests artists and records from `/api/search` when opened. Queries run in the browser.
 
-Edit `fundedReleases` in `src/data/pohhu.ts` to update `/music/releases/[slug]`. Keep published slugs stable. The first release is featured on `/music`. The optional `recordId` connects a CD to its published record and its current Plinth copy. The Kivi Baar archive uses the exhibition photos and poster from the same file. Keep their file stems stable for shared photo links.
+Edit `fundedReleases` in `src/data/pohhu.ts` to update `/music/releases/[slug]`. Keep published slugs stable. Credit the musicians on each card and list funding for the physical edition separately. The optional `recordId` connects a CD to its published record and its current Plinth copy. The Kivi Baar archive uses the exhibition photos and poster from the same file. Keep their file stems stable for shared photo links.
+
+The Kevilnius playlist is hidden while `playlist.enabled` is false. His Spotify profile link stays visible. The separate Listening room on `/physical-media` is opt-in via `NEXT_PUBLIC_SPOTIFY_LISTENING_ROOM=1` at build time.
 
 The homepage sleeve previews `public/images/plinth/room-dusk.jpg`, a still from the room. Refresh it after major layout changes.
 
@@ -42,4 +44,4 @@ Set `PLINTH_SHELVES_ENABLED=1` at build time and runtime to enable the room entr
 
 ## Review and deployment
 
-Feature branches receive a Vercel preview through the repository's Git integration. Review the preview before merging the pull request into the production branch.
+Feature branches receive a Vercel preview through the repository's Git integration. Use the [site quality checklist](docs/site-quality.md) to review the preview before merging and verify the public deployment afterwards.

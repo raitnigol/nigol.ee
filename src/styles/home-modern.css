@@ -329,6 +329,10 @@
 .home-section__links {
 	color: var(--home-blue);
 }
+.home-section__external {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
 .home-section__links {
 	margin-top: 0.5rem;
 	font-size: 0.9375rem;
@@ -344,12 +348,18 @@
 }
 
 .home-shelf__counts {
+	display: flex;
+	flex-wrap: wrap;
+	flex-basis: 100%;
+	column-gap: 1.25rem;
 	margin-top: 0.375rem;
-	color: var(--text-subtle);
-	font: 0.875rem/1.7 var(--home-mono);
+	font: 0.875rem/1.5 var(--home-mono);
 }
 .home-shelf__counts a {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	min-height: 2rem;
 	color: var(--home-mint);
 }
 .home-shelf__covers {
@@ -380,10 +390,10 @@
 	padding-bottom: 2.5rem;
 }
 .home-shelf__covers strong,
-.home-shelf__covers span {
+.home-shelf__covers a > span {
 	display: block;
 }
-.home-shelf__covers span {
+.home-shelf__covers a > span {
 	color: var(--text-muted);
 	font-size: 0.875rem;
 	margin-top: 0.125rem;
@@ -455,10 +465,9 @@
 
 .home__greeting {
 	max-width: var(--site-prose-measure);
-	margin-inline: auto;
 	font: italic 1rem/1.7 var(--home-mono);
 	overflow-wrap: anywhere;
-	color: var(--text-muted);
+	color: #9595a1;
 }
 
 .home__greeting footer,
@@ -473,6 +482,23 @@
 	font-variant-numeric: tabular-nums;
 	text-align: right;
 	margin-top: 2rem;
+}
+.home__clock time {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.25rem 1rem;
+}
+.home__clock time > span:last-child {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	white-space: nowrap;
+}
+.home__clock svg {
+	width: 1.1em;
+	color: var(--home-blue);
 }
 
 @media (scripting: none) {
@@ -549,9 +575,8 @@
 	.home-shelf__covers {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.home-shelf .home-section__heading {
-		display: block;
-		margin-bottom: 1rem;
+	.home-shelf__counts a {
+		min-height: 2.75rem;
 	}
 	.home-cowsay-random {
 		font-size: 0.875rem;
@@ -565,6 +590,9 @@
 	}
 	.home__clock {
 		text-align: left;
+	}
+	.home__clock time {
+		justify-content: flex-start;
 	}
 	.home-terminal__ssh-transcript {
 		font-size: 0.8125rem;

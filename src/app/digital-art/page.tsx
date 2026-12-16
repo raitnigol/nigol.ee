@@ -1,31 +1,14 @@
 import { DigitalArtGallery } from "../../components/art/DigitalArtGallery";
 import { digitalArt } from "../../data/digitalArt";
 import { pageMetadata } from "../../lib/metadata";
-import { SITE_URL } from "../../lib/site";
 import "../../styles/digital-art.css";
 
 const featured = digitalArt[0];
-const meta = pageMetadata(
+export const metadata = pageMetadata(
 	"Digital art by Rait Nigol",
-	featured?.alt ?? "Digital artwork by Rait Nigol.",
+	"Explore Rait Nigol’s digital artwork, zoom in on details, sample colours and read his poetry.",
 	"/digital-art"
 );
-const images = featured && [
-	{
-		url: new URL(featured.image.src, SITE_URL).href,
-		width: featured.image.width,
-		height: featured.image.height,
-		alt: featured.alt
-	}
-];
-
-export const metadata = images
-	? {
-			...meta,
-			openGraph: { ...meta.openGraph, images },
-			twitter: { ...meta.twitter, images }
-	  }
-	: meta;
 
 export default function DigitalArtPage() {
 	return (

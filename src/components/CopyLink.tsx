@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 export function CopyLink({
 	href,
 	label,
+	icon,
 	className
 }: {
 	href: string;
 	label: string;
+	icon?: ReactNode;
 	className: string;
 }) {
 	const [status, setStatus] = useState("");
@@ -32,6 +34,7 @@ export function CopyLink({
 					}
 				}}
 			>
+				{icon}
 				<span aria-live="polite">
 					{status === "copied" ? "Link copied" : label}
 				</span>

@@ -1,3 +1,4 @@
+import { CodeBracketIcon } from "@heroicons/react/20/solid";
 import Image from "next/image";
 import freePalestine from "../../public/images/badges/free-palestine.gif";
 import slavaUkraini from "../../public/images/badges/slava-ukraini.gif";
@@ -12,20 +13,16 @@ function BuildBadge() {
 	const href = `${SITE_SOURCE_URL}/commit/${sha}`;
 
 	return (
-		<>
-			<span className="site-footer__sep" aria-hidden>
-				·
-			</span>
-			<a
-				href={href}
-				target="_blank"
-				rel="noopener noreferrer"
-				className="site-footer__source focus-ring"
-				title={`Build ${sha}`}
-			>
-				{short}
-			</a>
-		</>
+		<a
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			className="site-footer__source focus-ring"
+			title={`Build ${sha}`}
+			aria-label={`View commit @${short} on GitHub`}
+		>
+			<code>@{short}</code>
+		</a>
 	);
 }
 
@@ -33,22 +30,24 @@ export default function Footer() {
 	return (
 		<footer className="site-footer">
 			<p className="site-footer__copy">
-				© 2026 · Nigol Enterprises /{" "}
-				<span className="pohhu-wordmark pohhu-wordmark--inline">
-					$.pohhu¥
+				<span>
+					© 2026 Nigol Enterprises /{" "}
+					<span className="pohhu-wordmark pohhu-wordmark--inline">
+						$.pohhu¥
+					</span>
 				</span>
-				<span className="site-footer__sep" aria-hidden>
-					·
+				<span className="site-footer__links">
+					<a
+						href={SITE_SOURCE_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="site-footer__source focus-ring"
+					>
+						<CodeBracketIcon aria-hidden="true" />
+						Source code
+					</a>
+					<BuildBadge />
 				</span>
-				<a
-					href={SITE_SOURCE_URL}
-					target="_blank"
-					rel="noopener noreferrer"
-					className="site-footer__source focus-ring"
-				>
-					Source code
-				</a>
-				<BuildBadge />
 			</p>
 
 			<div className="site-footer__badges">

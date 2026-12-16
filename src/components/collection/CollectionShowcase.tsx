@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {
+	LinkIcon,
+	MagnifyingGlassIcon,
+	ArrowPathIcon
+} from "@heroicons/react/24/outline";
 import { CopyLink } from "../CopyLink";
 import {
 	editions,
@@ -393,12 +398,51 @@ export function CollectionShowcase({
 						style={{ scrollMarginTop: "inherit" }}
 					/>
 				))}
-				<h2 id="rr-catalogue-title" className="rr-heading">
-					The shelves
-				</h2>
+				<div className="rr-shelf-head">
+					<h2 id="rr-catalogue-title" className="rr-heading">
+						The shelves
+					</h2>
+					<div className="rr-shelf-actions">
+						<CopyLink
+							key={JSON.stringify([format, sort, view, query])}
+							label="Copy shelf link"
+							className="rr-shelf-share"
+							icon={
+								<LinkIcon
+									width={18}
+									height={18}
+									aria-hidden="true"
+								/>
+							}
+							href={shelfPath({ format, sort, view, query })}
+						/>
+						{filtered.length > 0 && (
+							<button
+								type="button"
+								className="rr-shuffle"
+								onClick={() => pick(filtered)}
+							>
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.8"
+									width="19"
+									height="19"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								>
+									<path d="M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1.6-2 2.8-3 4-3h3m-3-3 3 3-3 3" />
+								</svg>
+								Lucky dip
+							</button>
+						)}
+					</div>
+				</div>
 				<div className="rr-tools">
 					<div
-						className="rr-tab-group"
+						className="rr-formats"
 						role="group"
 						aria-label="Filter by format"
 					>
@@ -421,10 +465,15 @@ export function CollectionShowcase({
 							))}
 					</div>
 					<label className="rr-search">
+						<MagnifyingGlassIcon
+							width={19}
+							height={19}
+							aria-hidden="true"
+						/>
 						<span className="rr-sr">Find an artist or record</span>
 						<input
 							type="search"
-							placeholder="Artist, title, pressing, country…"
+							placeholder="Artist, title, pressing or country"
 							maxLength={160}
 							value={query}
 							onChange={event => {
@@ -450,7 +499,7 @@ export function CollectionShowcase({
 						</select>
 					</label>
 					<div
-						className="rr-tab-group rr-view-group"
+						className="rr-view-group"
 						role="group"
 						aria-label="Collection display"
 					>
@@ -458,6 +507,11 @@ export function CollectionShowcase({
 							<button
 								type="button"
 								key={mode}
+								title={
+									mode === "grid"
+										? "Cover gallery"
+										: "Compact index"
+								}
 								aria-label={
 									mode === "grid"
 										? "Cover gallery"
@@ -485,14 +539,11 @@ export function CollectionShowcase({
 						))}
 					</div>
 				</div>
-				<div className="rr-results">
+				<div className="rr-results rr-shelf-results">
 					<p role="status">
+						{filtered.length > limit && <>Showing {limit} of </>}
 						{filtered.length}{" "}
-						{filtered.length === 1 ? "record" : "records"} on the
-						shelf
-						<span className="rr-sr">
-							. Showing {Math.min(limit, filtered.length)}.
-						</span>
+						{filtered.length === 1 ? "record" : "records"}
 					</p>
 					{(query ||
 						format !== "all" ||
@@ -500,25 +551,15 @@ export function CollectionShowcase({
 						view !== "grid") && (
 						<button
 							type="button"
-							className="rr-link-button"
+							className="rr-reset"
 							onClick={reset}
 						>
+							<ArrowPathIcon
+								width={16}
+								height={16}
+								aria-hidden="true"
+							/>
 							Reset filters
-						</button>
-					)}
-					<CopyLink
-						key={JSON.stringify([format, sort, view, query])}
-						label="Copy shelf link"
-						className="rr-link-button"
-						href={shelfPath({ format, sort, view, query })}
-					/>
-					{filtered.length > 0 && (
-						<button
-							type="button"
-							className="rr-link-button rr-lucky"
-							onClick={() => pick(filtered)}
-						>
-							Lucky dip
 						</button>
 					)}
 				</div>
