@@ -10,7 +10,9 @@ import { observe } from "react-intersection-observer";
 import type { PlaybackState } from "./SpotifyPlayback";
 import type { ShelfRecord } from "../lib/matchOwnedRecords";
 import { plinthHref } from "../lib/plinthLink";
-import { formatNames } from "./collection/RecordArt";
+import { formatName } from "../lib/recordLabels";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 
 const SpotifyPlayback = lazy(() => import("./SpotifyPlayback"));
 
@@ -29,24 +31,35 @@ function copyHref(copyId: string) {
 }
 
 export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	return copies.map(copy => {
 		const sameFormat = copies.filter(
 			record => record.format === copy.format
 		);
-		const format = formatNames[copy.format];
+		const format = formatName(copy.format, locale);
+		const index = sameFormat.indexOf(copy) + 1;
 		const label =
 			sameFormat.length > 1
-				? `${format} (copy ${sameFormat.indexOf(copy) + 1})`
+				? t(
+						`${format} (copy ${index})`,
+						`${format} (${index}. eksemplar)`
+				  )
 				: format;
 		const room = plinthHref(copy);
 		const action =
-			copies.length === 1 ? "Find it on my shelf" : "Show in 3D";
+			copies.length === 1
+				? t("Find it on my shelf", "Näita minu riiulil")
+				: t("Show in 3D", "Näita 3D-vaates");
 		return (
 			<span className="spotify-terminal__copy" key={copy.copyId}>
 				<IntentLink
 					href={copyHref(copy.copyId)}
 					className="home__link home__link--pro focus-ring"
-					aria-label={`${label} of ${copy.title} in the collection`}
+					aria-label={t(
+						`${label} of ${copy.title} in the collection`,
+						`${label} · „${copy.title}“ minu kogus`
+					)}
 				>
 					{label}
 				</IntentLink>
@@ -54,7 +67,10 @@ export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
 					<IntentLink
 						href={room}
 						className="spotify-terminal__find focus-ring"
-						aria-label={`${action} · ${label} of ${copy.title} in Plinth`}
+						aria-label={t(
+							`${action} · ${label} of ${copy.title} in Plinth`,
+							`${action} · „${copy.title}“ (${label}) Plinthis`
+						)}
 					>
 						{action} <span aria-hidden="true">→</span>
 					</IntentLink>
@@ -153,6 +169,7 @@ function SpotifyTerminal({
 		progressMs = 0
 	} = nowPlaying ?? {};
 
+	const t = translator(useLocale());
 	const track = data?.track;
 	const albumArtUrl = track ? getAlbumArtUrl(track) : null;
 	const copies = data?.shelfRecords;
@@ -162,16 +179,17 @@ function SpotifyTerminal({
 		? track.artists.map(artist => artist.name).join(", ")
 		: null;
 
-	let statusText: React.ReactNode = "loading…";
-	if (failed) statusText = "temporarily unavailable";
+	let statusText: React.ReactNode;
+	if (failed)
+		statusText = t("temporarily unavailable", "ajutiselt kättesaamatu");
 	else if (isLoading) statusText = <TerminalSkeleton width="7.5rem" />;
-	else if (!track) statusText = "offline";
+	else if (!track) statusText = t("offline", "ühenduseta");
 	else
 		statusText = isPlayingNow
 			? data?.isPaused
-				? "paused"
-				: "currently playing"
-			: "last played";
+				? t("paused", "pausil")
+				: t("currently playing", "praegu mängib")
+			: t("last played", "viimati kuulatud");
 
 	return (
 		<div
@@ -182,7 +200,7 @@ function SpotifyTerminal({
 				{showArtwork ? (
 					<figure className="spotify-terminal__preview">
 						<figcaption className="spotify-terminal__preview-label">
-							album-art.jpg
+							{t("album-art.jpg", "kaas.jpg")}
 						</figcaption>
 						<div className="spotify-terminal__preview-frame">
 							{albumArtUrl ? (
@@ -208,8 +226,10 @@ function SpotifyTerminal({
 				) : null}
 
 				<div className="spotify-terminal__meta">
-					<TerminalRow label="Status">{statusText}</TerminalRow>
-					<TerminalRow label="Track">
+					<TerminalRow label={t("Status", "Olek")}>
+						{statusText}
+					</TerminalRow>
+					<TerminalRow label={t("Track", "Lugu")}>
 						{track ? (
 							<a
 								className="home__link home__link--pro focus-ring"
@@ -247,23 +267,26 @@ function SpotifyTerminal({
 							"—"
 						)}
 					</TerminalRow>
-					<TerminalRow label="Shelf">
+					<TerminalRow label={t("Shelf", "Riiul")}>
 						{copies?.length ? (
 							<ShelfMatches copies={copies} />
 						) : isLoading ? (
 							<TerminalSkeleton width="3rem" />
 						) : track ? (
 							copies ? (
-								"Not on my shelf"
+								t("Not on my shelf", "Minu riiulil pole")
 							) : (
-								"Shelf unavailable"
+								t(
+									"Shelf unavailable",
+									"Riiuli andmed pole saadaval"
+								)
 							)
 						) : (
 							"—"
 						)}
 					</TerminalRow>
 					{isPlayingNow && track ? (
-						<TerminalRow label="Time">
+						<TerminalRow label={t("Time", "Aeg")}>
 							<span className="spotify-terminal__time">
 								{formatDuration(progressMs)} /{" "}
 								{formatDuration(track.duration_ms)}
@@ -280,15 +303,19 @@ function SpotifyTerminal({
 							</span>
 						</TerminalRow>
 					) : (
-						<TerminalRow label="Played">
+						<TerminalRow label={t("Played", "Aeg")}>
 							{failed ? (
-								"unable to fetch"
+								t(
+									"unable to fetch",
+									"andmeid ei saanud laadida"
+								)
 							) : track ? (
-								playedAgo ?? "recently on Spotify"
+								playedAgo ??
+								t("recently on Spotify", "hiljuti Spotifys")
 							) : isLoading ? (
 								<TerminalSkeleton width="6.5rem" />
 							) : (
-								"no recent activity"
+								t("no recent activity", "pole hiljuti kuulanud")
 							)}
 						</TerminalRow>
 					)}

@@ -11,6 +11,12 @@ const securityHeaders = [
 	{ key: "X-Frame-Options", value: "DENY" }
 ];
 
+const recordFonts = [
+	"./node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff",
+	"./node_modules/@fontsource/outfit/files/outfit-latin-800-normal.woff"
+];
+const staticPages = require("./src/data/staticPages.json");
+
 /** @type {import("next").NextConfig} */
 const config = {
 	env: {
@@ -19,10 +25,8 @@ const config = {
 	},
 	poweredByHeader: false,
 	outputFileTracingIncludes: {
-		"/records/**/share.png": [
-			"./node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff",
-			"./node_modules/@fontsource/outfit/files/outfit-latin-800-normal.woff"
-		],
+		"/records/**/share.png": recordFonts,
+		"/et/records/**/share.png": recordFonts,
 		"/api/shelves/ar/**": ["./node_modules/@fontsource/inter/files/inter-*-600-normal.woff"]
 	},
 	reactStrictMode: true,
@@ -56,7 +60,7 @@ const config = {
 				headers: securityHeaders
 			},
 			// scripts/static-csp.mjs adds per-document hashes after Next renders these pages.
-			...["/", "/music", "/music/kivi-baar", "/digital-art", "/blog", "/blog/building-nigol-ee", "/colophon"].map(source => ({
+			...staticPages.flatMap(path => [path, path === "/" ? "/et" : "/et" + path]).map(source => ({
 				source,
 				headers: [{ key: "Content-Security-Policy", value: basePolicy }]
 			})),
@@ -106,11 +110,11 @@ const config = {
 	},
 	async redirects() {
 		return [
-			...Object.entries(recordSlugs).map(([id, slug]) => ({
-				source: "/records/" + id,
-				destination: "/records/" + slug,
+			...["", "/et"].flatMap(prefix => Object.entries(recordSlugs).map(([id, slug]) => ({
+				source: prefix + "/records/" + id,
+				destination: prefix + "/records/" + slug,
 				permanent: true
-			})),
+			}))),
 			{
 				source: "/digital-art/tell-your-mother-you-love-her",
 				destination: "/digital-art",

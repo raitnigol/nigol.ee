@@ -1,10 +1,13 @@
 "use client";
+import { translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 
 import { useMemo, useState } from "react";
 import { matcher } from "../../lib/catalogue";
 import type { RoomState } from "./collectionPosition";
 import type { ShelfRecord } from "../../lib/shelfRecord";
-import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
+import { formatName } from "../../lib/recordLabels";
+import { RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
 export function ListeningRoom({
 	records,
@@ -15,6 +18,8 @@ export function ListeningRoom({
 	state?: RoomState;
 	onChange: (value: RoomState) => void;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const room = state ?? { format: "all", limit: 5, query: "" };
 	const { format, query, limit, chosen } = room;
 	// Restore the space taken by a player, but never start an embed on reload.
@@ -56,7 +61,7 @@ export function ListeningRoom({
 					<div
 						className="rr-tab-group"
 						role="group"
-						aria-label="Listening format"
+						aria-label={t("Listening format", "Vali formaat")}
 					>
 						{formats.map(value => (
 							<button
@@ -73,17 +78,25 @@ export function ListeningRoom({
 									setPlaying(undefined);
 								}}
 							>
-								{value === "all" ? "All" : formatNames[value]}
+								{value === "all"
+									? t("All", "Kõik")
+									: formatName(value, locale)}
 							</button>
 						))}
 					</div>
 					<label>
 						<span className="rr-sr">
-							Search Spotify releases in the collection
+							{t(
+								"Search Spotify releases in the collection",
+								"Otsi kogust Spotifys saadaolevaid väljaandeid"
+							)}
 						</span>
 						<input
 							type="search"
-							placeholder="Find a release…"
+							placeholder={t(
+								"Find a release…",
+								"Otsi väljaannet…"
+							)}
 							value={query}
 							onChange={event => {
 								onChange({
@@ -98,7 +111,12 @@ export function ListeningRoom({
 					</label>
 				</div>
 				{matches.length === 0 && (
-					<p role="status">No matching Spotify releases.</p>
+					<p role="status">
+						{t(
+							"No matching Spotify releases.",
+							"Spotifyst ei leitud ühtki sobivat väljaannet."
+						)}
+					</p>
 				)}
 				<ul className="rr-play-list">
 					{matches.slice(0, limit).map(record => (
@@ -143,7 +161,7 @@ export function ListeningRoom({
 								);
 						}}
 					>
-						More releases
+						{t("More releases", "Rohkem väljaandeid")}
 					</button>
 				)}
 			</div>
@@ -153,7 +171,7 @@ export function ListeningRoom({
 						<RecordArt record={selected} slot="deck" />
 						<div>
 							<span className="rr-kicker">
-								{formatNames[selected.format]}
+								{formatName(selected.format, locale)}
 								{selected.year && ` · ${selected.year}`}
 							</span>
 							<h3>{selected.title}</h3>
@@ -177,7 +195,7 @@ export function ListeningRoom({
 							}
 							onClick={() => play(selected.copyId)}
 						>
-							Load Spotify player
+							{t("Load Spotify player", "Laadi Spotify pleier")}
 						</button>
 					)}
 					<SpotifyLink record={selected} />

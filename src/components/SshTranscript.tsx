@@ -6,9 +6,10 @@ import {
 	hasSeenHomeTerminalIntro,
 	markHomeTerminalIntroSeen
 } from "../lib/homeTerminal";
-import { formatSshLastLogin, SSH_LOGIN_BANNER } from "../lib/sshTranscript";
+import type { Locale } from "../lib/i18n";
+import { formatSshLastLogin, sshLoginBanner } from "../lib/sshTranscript";
 
-export function SshTranscript() {
+export function SshTranscript({ locale }: { locale: Locale }) {
 	const command = useRef<HTMLSpanElement>(null);
 	const output = useRef<HTMLDivElement>(null);
 	const [lastLogin, setLastLogin] = useState("");
@@ -33,7 +34,7 @@ export function SshTranscript() {
 
 		const controller = new AbortController();
 		async function loadVisitor() {
-			setLastLogin(formatSshLastLogin(loginAt));
+			setLastLogin(formatSshLastLogin(loginAt, undefined, locale));
 			try {
 				const response = await fetch("/api/visitor", {
 					signal: controller.signal
@@ -45,7 +46,7 @@ export function SshTranscript() {
 					typeof ip === "string" &&
 					ip
 				) {
-					setLastLogin(formatSshLastLogin(loginAt, ip));
+					setLastLogin(formatSshLastLogin(loginAt, ip, locale));
 				}
 			} catch {
 				// The local login timestamp remains visible if the lookup is unavailable.
@@ -67,7 +68,7 @@ export function SshTranscript() {
 			observer.disconnect();
 			controller.abort();
 		};
-	}, []);
+	}, [locale]);
 
 	return (
 		<div className="home-terminal__ssh-transcript">
@@ -83,7 +84,7 @@ export function SshTranscript() {
 				</span>
 			</p>
 			<div ref={output} className="home-terminal__ssh-output">
-				{SSH_LOGIN_BANNER.map(line => (
+				{sshLoginBanner(locale).map(line => (
 					<p
 						key={line}
 						className="home-terminal__line home-terminal__line--muted"

@@ -1,5 +1,7 @@
 "use client";
 
+import { localPath } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 
@@ -10,7 +12,9 @@ type Props = Pick<
 
 // Keep other pages' assets off the initial request path. Restore Next's
 // normal prefetch when a visitor points at or focuses this destination.
-export function IntentLink({ href, ...props }: Props) {
+export function IntentLink({ href: target, ...props }: Props) {
+	const locale = useLocale();
+	const href = localPath(target, locale);
 	const [intent, setIntent] = useState<string>();
 	return (
 		<Link
@@ -19,7 +23,10 @@ export function IntentLink({ href, ...props }: Props) {
 			prefetch={intent === href ? null : false}
 			onNavigate={() => {
 				// A link back to the current page can drop the hash without a route change.
-				if (href === "/music" && location.pathname === href)
+				if (
+					href === localPath("/music", locale) &&
+					location.pathname === href
+				)
 					window.scrollTo({ top: 0, behavior: "instant" });
 			}}
 			onPointerEnter={event => {

@@ -1707,6 +1707,23 @@ body:has(.rr-dialog[open]) {
 		color: var(--rr-accent);
 	}
 }
+/* Keep the longer Estonian headings legible without shrinking the controls. */
+@media (max-width: 28rem) {
+	.rr-chart-heading:lang(et) .rr-chart-controls {
+		display: grid;
+		grid-template-columns: repeat(2, 44px);
+	}
+	.rr-chart-heading:lang(et) .rr-chart-range {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		margin: 0;
+		text-align: center;
+	}
+	#spotify-listening-heading:lang(et),
+	.rr-chart-heading:lang(et) h3 {
+		text-wrap: balance;
+	}
+}
 @media (max-width: 23rem) {
 	.rr-chart-range {
 		font-size: 0.75rem;
@@ -1762,7 +1779,7 @@ body:has(.rr-dialog[open]) {
 }
 
 /* Allow the keyboard outline to remain visible inside each scroll port. */
-.rr-room [aria-roledescription="carousel"] a:focus-visible {
+.rr-room .rr-chart-card:focus-visible {
 	outline-offset: -2px;
 }
 .rr-room :is([data-chart-message], p[data-recovery-scope]):focus-visible {

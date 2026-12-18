@@ -1,4 +1,7 @@
 "use client";
+import { translator, type Locale } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
+
 import { CollectionInsights } from "./CollectionInsights";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 import { useState } from "react";
@@ -12,30 +15,12 @@ import {
 	type Series
 } from "../../lib/collectionHistory";
 
-const date = new Intl.DateTimeFormat("en-GB", {
-	dateStyle: "medium",
-	timeZone: "Europe/Tallinn"
-});
-const stamp = new Intl.DateTimeFormat("en-GB", {
-	dateStyle: "medium",
-	timeStyle: "short",
-	timeZone: "Europe/Tallinn"
-});
-const labels = {
-	all: "All records",
-	cd: "CDs",
-	vinyl: "Vinyl",
-	mixed: "Mixed sets"
-};
-function amount(point: CountPoint, series: Series) {
+import { formatLabels, unit } from "./collectionLabels";
+import { historyFormats } from "./historyFormats";
+
+function amount(point: CountPoint, series: Series, locale: Locale) {
 	const n = count(point, series);
-	const unit = {
-		all: "record",
-		cd: "CD",
-		vinyl: "vinyl record",
-		mixed: "mixed set"
-	}[series];
-	return n + " " + unit + (n === 1 ? "" : "s");
+	return `${n} ${unit(series, n, locale)}`;
 }
 async function load(
 	url: string
@@ -51,6 +36,13 @@ export function CollectionHistory({
 	records: ShelfRecord[];
 	counts: Record<Series, number>;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
+	const { date, stamp, decimal } = historyFormats[locale];
+	const labels = {
+		...formatLabels[locale],
+		all: t("All records", "Kõik plaadid")
+	};
 	const { ref, inView } = useInView({
 		rootMargin: "450px",
 		fallbackInView: true
@@ -84,13 +76,22 @@ export function CollectionHistory({
 			ref={ref}
 		>
 			<header>
-				<h2 id="history-heading">Collection history</h2>
-				{first && <p>Since {date.format(first.at)}</p>}
+				<h2 id="history-heading">
+					{t("Collection history", "Plaadikogu ajalugu")}
+				</h2>
+				{first && (
+					<p>
+						{t("Since", "Alates")} {date.format(first.at)}
+					</p>
+				)}
 			</header>
 			<div
 				className="history-keys"
 				role="group"
-				aria-label="Show collection history by format"
+				aria-label={t(
+					"Show collection history by format",
+					"Näita plaadikogu ajalugu formaadi kaupa"
+				)}
 			>
 				{(Object.keys(labels) as Series[]).map(key =>
 					key === "mixed" && !hasMixed ? null : (
@@ -155,7 +156,7 @@ export function CollectionHistory({
 					</div>
 					<div className="history-dates" aria-hidden="true">
 						<span>{date.format(first.at)}</span>
-						<span>Now</span>
+						<span>{t("Now", "Praegu")}</span>
 					</div>
 					{(shares.length > 0 || points.length > 1) && (
 						<figcaption>
@@ -181,7 +182,9 @@ export function CollectionHistory({
 									{shares.map(({ key, share }) => (
 										<span key={key} data-series={key}>
 											{labels[key]}{" "}
-											<strong>{share.toFixed(1)}%</strong>
+											<strong>
+												{decimal.format(share)}%
+											</strong>
 										</span>
 									))}
 								</div>
@@ -193,10 +196,13 @@ export function CollectionHistory({
 											{change > 0 ? "+" : ""}
 											{change}
 										</strong>{" "}
-										since the first count
+										{t(
+											"since the first count",
+											"võrreldes esimese loendusega"
+										)}
 									</p>
 									<label>
-										Explore changes
+										{t("Explore changes", "Vaata muutusi")}
 										<input
 											type="range"
 											min="0"
@@ -212,35 +218,45 @@ export function CollectionHistory({
 											aria-valuetext={
 												stamp.format(active.at) +
 												" — " +
-												amount(active, series)
+												amount(active, series, locale)
 											}
 										/>
 									</label>
 									<output>
 										{stamp.format(active.at)} ·{" "}
-										{amount(active, series)}
+										{amount(active, series, locale)}
 									</output>
 								</>
 							)}
 						</figcaption>
 					)}
-					{error && <p>Showing the last available count.</p>}
+					{error && (
+						<p>
+							{t(
+								"Showing the last available count.",
+								"Näitan viimast teadaolevat seisu."
+							)}
+						</p>
+					)}
 				</figure>
 			) : (
 				<p className="history-state">
 					{error ? (
 						<>
-							History is unavailable.{" "}
+							{t(
+								"History is unavailable.",
+								"Ajalugu pole praegu saadaval."
+							)}{" "}
 							<button
 								className="rr-link-button"
 								type="button"
 								onClick={() => mutate()}
 							>
-								Retry
+								{t("Retry", "Proovi uuesti")}
 							</button>
 						</>
 					) : (
-						"Loading history…"
+						t("Loading history…", "Laadin ajalugu…")
 					)}
 				</p>
 			)}

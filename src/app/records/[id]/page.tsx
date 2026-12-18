@@ -1,47 +1,7 @@
-import Link from "next/link";
-import { cache } from "react";
-import { notFound, permanentRedirect } from "next/navigation";
-import { connection } from "next/server";
-import { RecordContent } from "../../../components/collection/RecordDetail";
-import { JsonLd } from "../../../components/JsonLd";
-import { getPublishedCollection } from "../../../lib/publishedCollection";
-import { editions } from "../../../lib/catalogue";
-import { recordMetadata } from "../../../lib/metadata";
-import { recordSchema } from "../../../lib/musicSchema";
-import { findRelease, recordPath, recordSlug } from "../../../lib/recordPath";
-import "../../../styles/collection-modern.css";
+import { RecordPage, metadataFor, type Props } from "./RecordPage";
 
-type Props = { params: Promise<{ id: string }> };
+export const generateMetadata = (props: Props) => metadataFor(props, "en");
 
-// Metadata and body must resolve against the same published catalogue.
-const getRecord = cache(async (id: string) => {
-	await connection();
-	const records = await getPublishedCollection();
-	const record = findRelease(records, id);
-	if (!record) notFound();
-	if (recordSlug(record) !== id) permanentRedirect(recordPath(record));
-	return { record, versions: editions(records, record) };
-});
-
-export async function generateMetadata({ params }: Props) {
-	const { record } = await getRecord((await params).id);
-	return recordMetadata(record);
-}
-
-export default async function RecordPage({ params }: Props) {
-	const { record, versions } = await getRecord((await params).id);
-	return (
-		<article className="rr-room site-shell rr-index-page">
-			<JsonLd data={recordSchema(record)} />
-			<nav aria-label="Collection" className="rr-index">
-				<Link prefetch={false} href="/physical-media">
-					Browse the shelves
-				</Link>
-				<Link prefetch={false} href="/records">
-					Full record index
-				</Link>
-			</nav>
-			<RecordContent record={record} versions={versions} standalone />
-		</article>
-	);
+export default function Page(props: Props) {
+	return <RecordPage {...props} locale="en" />;
 }

@@ -12,11 +12,18 @@ const target = new URL(process.argv[2] ?? origin);
 const shelf = "/records/shelves/mobb-deep";
 const cards = {
 	"/": "/profile.png",
+	"/network": "/network.png",
+	"/blog/what-happens-when-you-type-nigol-ee": "/network.png",
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
 	"/blog/building-nigol-ee": "/blog.png",
 	"/physical-media": "/collection.png"
 };
+
+const translated = path => (path === "/" ? "/et" : "/et" + path);
+for (const [path, image] of Object.entries(cards)) {
+	cards[translated(path)] = path === "/" ? "/et.png" : "/et" + image;
+}
 
 async function get(path, type) {
 	const response = await fetch(new URL(path, target), {
@@ -81,6 +88,29 @@ async function checkPage(path, image) {
 	const meta = key =>
 		attr(`meta[property="${key}"],meta[name="${key}"]`, "content");
 	const title = page.querySelector("title")?.text.trim();
+	const et = path === "/et" || path.startsWith("/et/");
+	const enPath = et ? path.slice(3) || "/" : path;
+	assert.equal(
+		attr("html", "lang"),
+		et ? "et" : "en",
+		path + " document language"
+	);
+	for (const [code, route] of [
+		["en", enPath],
+		["et", translated(enPath)],
+		["x-default", enPath]
+	]) {
+		assert.equal(
+			new URL(attr('link[hreflang="' + code + '"]', "href")).href,
+			origin + route,
+			code + " alternate on " + path
+		);
+	}
+	assert.equal(meta("og:locale"), et ? "et_EE" : "en_US");
+	assert.equal(
+		attr(".language-switch a", "href"),
+		et ? enPath : translated(path)
+	);
 	assert(title, "Missing title");
 	assert(meta("description")?.trim(), "Missing description");
 	assert.equal(page.querySelectorAll("h1").length, 1, "Expected one H1");
@@ -110,11 +140,15 @@ async function checkPage(path, image) {
 	assert.equal(bytes.readUInt32BE(16), 1200, "Incorrect image width");
 	assert.equal(bytes.readUInt32BE(20), 630, "Incorrect image height");
 	const nonce = checkPolicy(response, page);
-	if (path === shelf) {
+	if (enPath === shelf) {
 		assert.match(png.headers.get("cache-control") ?? "", /no-store/);
-		assert(page.querySelector(".pick-grid a[href^='/records/']"));
+		assert(
+			page.querySelector(
+				`.pick-grid a[href^="${et ? "/et" : ""}/records/"]`
+			)
+		);
 	}
-	if (path === "/physical-media") {
+	if (enPath === "/physical-media") {
 		const repeat = await get(path, "text/html");
 		const fresh = checkPolicy(repeat, parse(await repeat.text()));
 		assert(
@@ -128,17 +162,17 @@ const oldRecord =
 	"/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd";
 const record = "/records/lana-del-rey-ocean-blvd-vinyl-5553396";
 
-async function checkEdition() {
-	const response = await fetch(new URL(oldRecord, target), {
+async function checkEdition(prefix) {
+	const response = await fetch(new URL(prefix + oldRecord, target), {
 		redirect: "manual",
 		signal: AbortSignal.timeout(15000)
 	});
 	assert.equal(response.status, 308);
 	assert.equal(
 		new URL(response.headers.get("location"), target).pathname,
-		record
+		prefix + record
 	);
-	await checkPage(record, record + "/share.png");
+	await checkPage(prefix + record, prefix + record + "/share.png");
 }
 
 async function checkDiscovery() {
@@ -152,17 +186,24 @@ async function checkDiscovery() {
 		"/digital-art"
 	);
 	const robots = await (await get("/robots.txt", "text/plain")).text();
-	for (const path of ["/sitemap.xml", "/records/sitemap.xml"]) {
+	for (const path of [
+		"/sitemap.xml",
+		"/records/sitemap.xml",
+		"/et/records/sitemap.xml"
+	]) {
 		assert(
 			robots.includes("Sitemap: " + origin + path),
 			"robots.txt missing " + path
 		);
 		const sitemap = await (await get(path, "application/xml")).text();
 		assert(sitemap.includes("<urlset"), "Invalid " + path);
-		if (path === "/records/sitemap.xml") {
-			assert(!sitemap.includes(`<loc>${origin}${oldRecord}</loc>`));
-			assert(sitemap.includes(`<loc>${origin}${record}</loc>`));
-			assert(sitemap.includes(`<loc>${origin}${shelf}</loc>`));
+		if (path.endsWith("/records/sitemap.xml")) {
+			const prefix = path.startsWith("/et/") ? "/et" : "";
+			assert(
+				!sitemap.includes(`<loc>${origin}${prefix}${oldRecord}</loc>`)
+			);
+			assert(sitemap.includes(`<loc>${origin}${prefix}${record}</loc>`));
+			assert(sitemap.includes(`<loc>${origin}${prefix}${shelf}</loc>`));
 		} else {
 			for (const route of Object.keys(cards))
 				assert(
@@ -177,11 +218,13 @@ const checks = Object.entries(cards).map(([path, image]) => [
 	path,
 	checkPage(path, image)
 ]);
-checks.push([
-	"handpicked shelf and collage",
-	checkPage(shelf, shelf + "/share.png")
-]);
-checks.push(["record alias and share card", checkEdition()]);
+for (const prefix of ["", "/et"]) {
+	checks.push([
+		prefix + shelf,
+		checkPage(prefix + shelf, prefix + shelf + "/share.png")
+	]);
+	checks.push([prefix + record, checkEdition(prefix)]);
+}
 checks.push(["robots and sitemaps", checkDiscovery()]);
 const results = await Promise.allSettled(checks.map(([, check]) => check));
 for (const [i, result] of results.entries()) {

@@ -1,4 +1,6 @@
 "use client";
+import { translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 
 import { ListeningRoom } from "./ListeningRoom";
 import type { RoomState } from "./collectionPosition";
@@ -15,6 +17,8 @@ export function LazyListeningRoom({
 	state?: RoomState;
 	onChange: (value: RoomState) => void;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const { ref, inView } = useInView({
 		rootMargin: "320px 0px",
 		triggerOnce: true,
@@ -30,7 +34,7 @@ export function LazyListeningRoom({
 			aria-labelledby="rr-listening-title"
 		>
 			<h2 id="rr-listening-title" className="rr-heading">
-				Listening room
+				{t("Listening room", "Kuulamistuba")}
 			</h2>
 			<div className="rr-listening-content">
 				{inView || requested || state ? (
@@ -45,7 +49,7 @@ export function LazyListeningRoom({
 						className="rr-button"
 						onClick={() => setRequested(true)}
 					>
-						Load listening room
+						{t("Load listening room", "Ava kuulamistuba")}
 					</button>
 				)}
 			</div>

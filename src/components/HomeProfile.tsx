@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { type Locale, translator } from "../lib/i18n";
+import { profileText } from "../lib/profileSchema";
 import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import { socials } from "../data/socials";
 import { plinthHref } from "../lib/plinthLink";
@@ -11,13 +13,14 @@ import { IntentLink } from "./IntentLink";
 import { SocialIconLink } from "./SocialIconLink";
 import { TerminalWindow } from "./TerminalWindow";
 
-function ProjectSpotlight() {
+function ProjectSpotlight({ locale }: { locale: Locale }) {
+	const t = translator(locale);
 	const room = plinthHref();
 	return (
 		<TerminalWindow
 			id="projects"
 			title="guest@nigol.ee — ssh"
-			ariaLabel="Featured project"
+			ariaLabel={t("Featured project", "Esiletõstetud projekt")}
 		>
 			<p className="home-command" aria-hidden="true">
 				<span>
@@ -46,8 +49,14 @@ function ProjectSpotlight() {
 						<h2>Plinth</h2>
 						<p>
 							{room
-								? "Step into my 3D listening room, pick a record off the shelf and put it on the turntable."
-								: "I’m building a 3D listening room for my collection of vinyl and CDs. You can browse the catalogue here."}
+								? t(
+										"Step into my 3D listening room, pick a record off the shelf and put it on the turntable.",
+										"Astu minu 3D-kuulamistuppa, vali riiulilt plaat ja pane see mängima."
+								  )
+								: t(
+										"I’m building a 3D listening room for my collection of vinyl and CDs. You can browse the catalogue here.",
+										"Ehitan oma vinüülplaatidele ja CD-dele 3D-kuulamistuba. Seni saad siin minu plaadikogu sirvida."
+								  )}
 						</p>
 					</div>
 				</div>
@@ -57,14 +66,16 @@ function ProjectSpotlight() {
 							href={room}
 							className="home-project__link focus-ring"
 						>
-							Enter Plinth in 3D <span aria-hidden="true">→</span>
+							{t("Enter Plinth in 3D", "Ava Plinth 3D-s")}{" "}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 					)}
 					<IntentLink
 						href="/physical-media"
 						className="home-project__link focus-ring"
 					>
-						Browse collection <span aria-hidden="true">→</span>
+						{t("Browse collection", "Sirvi plaadikogu")}{" "}
+						<span aria-hidden="true">→</span>
 					</IntentLink>
 				</div>
 			</div>
@@ -72,7 +83,9 @@ function ProjectSpotlight() {
 	);
 }
 
-export function HomeProfile() {
+export function HomeProfile({ locale = "en" }: { locale?: Locale }) {
+	const t = translator(locale);
+	const person = profileText(locale);
 	return (
 		<div className="home-profile" id="profile">
 			<div className="home-profile__intro">
@@ -84,9 +97,8 @@ export function HomeProfile() {
 				</p>
 				<h1>Rait Nigol</h1>
 				<p className="home-profile__role">
-					Chief Information Security Officer
-					<br />
-					&amp; System Administrator
+					{person.title} <br />
+					{person.secondTitle}
 				</p>
 				<a
 					className="home-profile__employer focus-ring"
@@ -94,34 +106,44 @@ export function HomeProfile() {
 					target="_blank"
 					rel="noopener noreferrer"
 				>
-					Estonian Internet Foundation
+					{person.employer}
 				</a>
 				<p className="home-profile__bio">
-					I help run and secure the systems behind Estonia’s .ee
-					domain. Outside work, I collect vinyl and CDs.
+					{t(
+						"I help run and secure the systems behind Estonia’s .ee domain. Outside work, I collect vinyl and CDs.",
+						"Aitan tagada, et Eesti .ee domeeni teenused töötaksid turvaliselt ja tõrgeteta. Vabal ajal kogun vinüülplaate ja CD-sid."
+					)}
 				</p>
-				<nav className="home-profile__jump" aria-label="On this page">
+				<nav
+					className="home-profile__jump"
+					aria-label={t("On this page", "Sellel lehel")}
+				>
 					<a href="#work">
-						Work <span aria-hidden="true">↓</span>
+						{t("Work", "Töö")} <span aria-hidden="true">↓</span>
 					</a>
 					<a href="#about">
-						About <span aria-hidden="true">↓</span>
+						{t("About", "Minust")} <span aria-hidden="true">↓</span>
 					</a>
 					<a href="#music">
-						Music <span aria-hidden="true">↓</span>
+						{t("Music", "Muusika")}{" "}
+						<span aria-hidden="true">↓</span>
 					</a>
 				</nav>
 			</div>
 			<nav
 				className="home-profiles"
-				aria-label="Social profiles"
+				aria-label={t("Social profiles", "Minu profiilid")}
 				id="links"
 			>
 				{socials.map(profile => (
-					<SocialIconLink key={profile.icon} {...profile} />
+					<SocialIconLink
+						key={profile.icon}
+						{...profile}
+						locale={locale}
+					/>
 				))}
 			</nav>
-			<ProjectSpotlight />
+			<ProjectSpotlight locale={locale} />
 		</div>
 	);
 }
@@ -137,45 +159,75 @@ function SectionTitle({ title, file }: { title: string; file: string }) {
 	);
 }
 
-export function HomeDetails() {
+export function HomeDetails({ locale = "en" }: { locale?: Locale }) {
+	const t = translator(locale);
 	return (
 		<>
 			<section className="home-section" id="work">
-				<SectionTitle title="Work & awards" file="work" />
+				<SectionTitle
+					title={t("Work & awards", "Töö ja tunnustus")}
+					file="work"
+				/>
 				<div className="home-section__copy">
 					<p>
-						I lead information security at the{" "}
-						<strong>Estonian Internet Foundation</strong> and help
-						run the .ee domain registry and its DNS infrastructure.
+						{t("I lead information security at the", "Juhin")}{" "}
+						<strong>
+							{t(
+								"Estonian Internet Foundation",
+								"Eesti Interneti Sihtasutuses"
+							)}
+						</strong>{" "}
+						{t(
+							"and help run the .ee domain registry and its DNS infrastructure.",
+							"infoturvet ning haldan koos kolleegidega .ee domeeniregistrit ja nimeservereid."
+						)}
 					</p>
 					<p>
-						I maintain the foundation’s information security
-						management system and helped it earn{" "}
-						<strong>ISO/IEC 27001:2022</strong> certification.
+						{t(
+							"I maintain the foundation’s information security management system and helped it earn",
+							"Hoian ajakohasena meie infoturbe juhtimissüsteemi ja aitasin sihtasutusel saada"
+						)}{" "}
+						<strong>ISO/IEC 27001:2022</strong>{" "}
+						{t("certification.", "sertifikaadi.")}
 					</p>
 					<p>
-						I placed first in the IT Systems Specialist category at{" "}
+						{t(
+							"I placed first in the IT Systems Specialist category at",
+							"Tartu Kutsehariduskeskuse kutsevõistlusel „Aasta tegija“ saavutasin IT-süsteemide spetsialisti erialal"
+						)}{" "}
 						<a
 							className="home-section__external"
 							href={VOCO_AASTA_TEGIJA_2020_URL}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							VOCO Aasta Tegija in 2020{" "}
+							{t(
+								"VOCO Aasta Tegija in 2020",
+								"2020. aastal esikoha"
+							)}{" "}
 							<ArrowUpRightIcon
 								className="home-external-arrow"
 								aria-hidden="true"
 							/>
 						</a>{" "}
-						and second in 2021.
+						{t(
+							"and second in 2021.",
+							"ja 2021. aastal teise koha."
+						)}
 					</p>
 					<div className="home-section__links">
 						<a
-							href={EE_DOMAIN_REGISTER_URL}
+							href={t(
+								EE_DOMAIN_REGISTER_URL,
+								"https://www.internet.ee/domeenid/kuidas-registreerida-ee-domeeni"
+							)}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							Register a .ee domain{" "}
+							{t(
+								"Register a .ee domain",
+								"Kuidas registreerida .ee domeeni?"
+							)}{" "}
 							<ArrowUpRightIcon
 								className="home-external-arrow"
 								aria-hidden="true"
@@ -185,52 +237,74 @@ export function HomeDetails() {
 				</div>
 			</section>
 			<section className="home-section" id="about">
-				<SectionTitle title="Beyond work" file="about" />
+				<SectionTitle
+					title={t("Beyond work", "Väljaspool tööd")}
+					file="about"
+				/>
 				<div className="home-section__copy">
 					<p>
-						I co-founded <strong>Tasub Jantida OÜ</strong> and have
-						been a shareholder and member of its management board.
+						{t("I co-founded", "Olen ettevõtte")}{" "}
+						<strong>Tasub Jantida OÜ</strong>{" "}
+						{t(
+							"and have been a shareholder and member of its management board.",
+							"kaasasutaja ning olen olnud selle osanik ja juhatuse liige."
+						)}
 					</p>
 					<p>
-						Since 2016, I’ve helped people trade in gaming
-						communities, handling{" "}
+						{t(
+							"Since 2016, I’ve helped people trade in gaming communities, handling",
+							"Alates 2016. aastast olen mängukogukondades vahendanud"
+						)}{" "}
 						<span className="home-section__volume">
-							over 1,000 successful transactions
+							{t(
+								"over 1,000 successful transactions",
+								"üle 1000 eduka tehingu"
+							)}
 						</span>{" "}
-						worth more than €50,000 in total.
+						{t(
+							"worth more than €50,000 in total.",
+							"koguväärtusega üle 50 000 euro."
+						)}
 					</p>
 				</div>
 			</section>
 			<section className="home-section" id="music">
-				<SectionTitle title="Music & art" file="music" />
+				<SectionTitle
+					title={t("Music & art", "Muusika ja kunst")}
+					file="music"
+				/>
 				<div className="home-section__copy">
 					<p>
-						I founded{" "}
+						{t("I founded", "Asutasin Tartus loomekollektiivi")}{" "}
 						<IntentLink href="/music" className="pohhu-wordmark">
 							$.pohhu¥
 						</IntentLink>
-						, a creative collective from Tartu. You can listen to
-						our music, browse my collection or explore my digital
-						art.
+						{t(
+							", a creative collective from Tartu. You can listen to our music, browse my collection or explore my digital art.",
+							". Siin saad kuulata meie muusikat, sirvida minu plaadikogu ja vaadata mu digikunsti."
+						)}
 					</p>
 					<div className="home-section__links">
 						<IntentLink
 							href="/music"
 							className="home-section__music"
 						>
-							Music <span aria-hidden="true">→</span>
+							{t("Music", "Muusika")}{" "}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 						<IntentLink
 							href="/physical-media"
 							className="home-section__collection"
 						>
-							Media collection <span aria-hidden="true">→</span>
+							{t("Media collection", "Plaadikogu")}{" "}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 						<IntentLink
 							href="/digital-art"
 							className="home-section__art"
 						>
-							Digital art <span aria-hidden="true">→</span>
+							{t("Digital art", "Digikunst")}{" "}
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 					</div>
 				</div>

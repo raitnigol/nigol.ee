@@ -6,11 +6,17 @@ import { ListeningRetry, type Recovery } from "./ListeningRetry";
 import { RankedShelf } from "./collection/RankedShelf";
 import type { ShelfRecord } from "../lib/shelfRecord";
 import { ChartCarousel } from "./ChartCarousel";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 
 const periods = {
-	short: "Past month",
-	medium: "Past 6 months",
-	long: "Past year"
+	short: { en: "Past month", et: "Viimane kuu", during: "Viimase kuu" },
+	medium: {
+		en: "Past 6 months",
+		et: "Viimased 6 kuud",
+		during: "Viimase kuue kuu"
+	},
+	long: { en: "Past year", et: "Viimane aasta", during: "Viimase aasta" }
 };
 type Period = keyof typeof periods;
 const charts = [
@@ -20,28 +26,26 @@ const charts = [
 	{ kind: "artists", range: "long" }
 ] as const;
 
-function formatGenreList(names: string[]): string {
-	if (names.length === 0) return "";
-	if (names.length === 1) return names[0];
-	if (names.length === 2) return `${names[0]} and ${names[1]}`;
-	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
-}
-
 function TopGenresLine({
-	label,
+	period,
 	genres,
 	loaded,
 	recovery
 }: {
-	label: string;
+	period: Period;
 	genres: string[];
 	loaded: boolean;
 	recovery?: Recovery;
 }) {
 	const summary = useRef<HTMLParagraphElement>(null);
 	const [clipped, setClipped] = useState(false);
-	const text = formatGenreList(genres);
-	const intro = `Over the ${label.toLowerCase()}, I’ve been listening to`;
+	const locale = useLocale();
+	const t = translator(locale);
+	const text = new Intl.ListFormat(locale).format(genres);
+	const intro = t(
+		`Over the ${periods[period].en.toLowerCase()}, I’ve been listening to`,
+		`${periods[period].during} jooksul on mul enim kõlanud`
+	);
 	useEffect(() => {
 		const element = summary.current;
 		if (!element || !text) return;
@@ -50,21 +54,29 @@ function TopGenresLine({
 		});
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [text, label]);
+	}, [text, intro]);
 
 	return (
 		<div className="physical-media-section__description">
 			<p ref={summary} tabIndex={-1} data-recovery-scope="">
 				{recovery && (
 					<>
-						<span role="status">Genres unavailable. </span>
+						<span role="status">
+							{t(
+								"Genres unavailable. ",
+								"Žanrid pole saadaval. "
+							)}
+						</span>
 						<ListeningRetry inline recovery={recovery} />
 					</>
 				)}
 				{loaded &&
 					!text &&
 					!recovery &&
-					"No genres listed for this period."}
+					t(
+						"No genres listed for this period.",
+						"Selle aja kohta pole žanre märgitud."
+					)}
 				{text && (
 					<>
 						{intro} <span className="text-white">{text}</span>.
@@ -77,7 +89,7 @@ function TopGenresLine({
 						type="button"
 						className="rr-genres-more"
 						popoverTarget="rr-genres"
-						aria-label="Show all genres"
+						aria-label={t("Show all genres", "Näita kõiki žanre")}
 					>
 						…
 					</button>
@@ -91,7 +103,7 @@ function TopGenresLine({
 							popoverTarget="rr-genres"
 							popoverTargetAction="hide"
 						>
-							Close
+							{t("Close", "Sulge")}
 						</button>
 					</div>
 				</>
@@ -109,11 +121,12 @@ export function ListeningHistoryCharts({
 	history: ListeningHistory | null;
 	records?: ShelfRecord[];
 }) {
+	const locale = useLocale();
 	const [period, setPeriod] = useState<Period>("short");
 	return (
 		<>
 			<TopGenresLine
-				label={periods[period]}
+				period={period}
 				loaded={!!history}
 				genres={history?.genres[period] ?? []}
 				recovery={
@@ -126,7 +139,7 @@ export function ListeningHistoryCharts({
 				<ChartCarousel
 					key={kind + range}
 					kind={kind}
-					period={periods[range]}
+					period={periods[range][locale]}
 					items={
 						kind === "tracks"
 							? history?.tracks[range]

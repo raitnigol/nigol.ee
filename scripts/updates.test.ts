@@ -7,7 +7,13 @@ import {
 	count,
 	parseCountHistory
 } from "../src/lib/collectionHistory";
-import { poem, firstPost, postDate, postTime } from "../src/data/writing";
+import {
+	poem,
+	firstPost,
+	posts,
+	postDate,
+	postTime
+} from "../src/data/writing";
 import sitemap from "../src/app/sitemap";
 import { SITE_URL } from "../src/lib/site";
 
@@ -65,9 +71,14 @@ test("only complete CI summaries with valid scores can be displayed", () => {
 	])
 		assert.equal(parseAudit(bad, 100, date), null);
 });
-test("only the blog and colophon have dedicated writing URLs", () => {
+test("each post and walkthrough is indexed while the poem stays inline", () => {
 	const urls = sitemap().map(item => item.url);
-	for (const path of [firstPost.path, "/blog", "/colophon"]) {
+	for (const path of [
+		...posts.map(post => post.path),
+		"/blog",
+		"/colophon",
+		"/network"
+	]) {
 		assert.ok(urls.includes(SITE_URL + path));
 	}
 	assert.ok(!urls.some(url => /poetic-justice|tell-your-mother/.test(url)));

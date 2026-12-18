@@ -1,4 +1,6 @@
 import formatDistanceToNow from "date-fns/formatDistanceToNow";
+import et from "date-fns/locale/et";
+import type { Locale } from "./i18n";
 
 export function getReleaseYear(releaseDate?: string): string | null {
 	if (!releaseDate) return null;
@@ -6,8 +8,14 @@ export function getReleaseYear(releaseDate?: string): string | null {
 	return /^\d{4}$/.test(year) ? year : null;
 }
 
-export function formatPlayedAt(playedAt: string): string {
-	return formatDistanceToNow(new Date(playedAt), { addSuffix: true });
+export function formatPlayedAt(
+	playedAt: string,
+	locale: Locale = "en"
+): string {
+	return formatDistanceToNow(new Date(playedAt), {
+		addSuffix: true,
+		locale: locale === "et" ? et : undefined
+	});
 }
 
 export function getArtistImageUrl(

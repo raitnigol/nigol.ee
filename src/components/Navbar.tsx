@@ -6,34 +6,40 @@ import { SiteSearch } from "./SiteSearch";
 import { IntentLink } from "./IntentLink";
 import { usePathname } from "next/navigation";
 
-const pages = [
-	{ href: "/", title: "Home", color: "text-orange-400" },
-	{
-		href: "/music",
-		title: "$.pohhu¥",
-		color: "pohhu-wordmark pohhu-wordmark--inline"
-	},
-	{
-		href: "/physical-media",
-		title: "Media Collection",
-		color: "text-emerald-400 signature"
-	},
-	{
-		href: "/digital-art",
-		title: "Digital Art",
-		color: "text-sky-300 signature"
-	},
-	{ href: "/blog", title: "Blog", color: "text-rose-300" }
-];
+import { translator, basePath } from "../lib/i18n";
+import { useLocale } from "./useLocale";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 export default function SiteHeader() {
-	const pathname = usePathname();
+	const locale = useLocale();
+	const t = translator(locale);
+	const pages = [
+		{ href: "/", title: t("Home", "Avaleht"), color: "text-orange-400" },
+		{
+			href: "/music",
+			title: "$.pohhu¥",
+			color: "pohhu-wordmark pohhu-wordmark--inline"
+		},
+		{
+			href: "/physical-media",
+			title: t("Media Collection", "Plaadikogu"),
+			color: "text-emerald-400 signature"
+		},
+		{
+			href: "/digital-art",
+			title: t("Digital Art", "Digikunst"),
+			color: "text-sky-300 signature"
+		},
+		{ href: "/blog", title: t("Blog", "Blogi"), color: "text-rose-300" }
+	];
+
+	const pathname = basePath(usePathname() ?? "/");
 	return (
-		<header className="site-header">
+		<header className="site-header" lang={locale}>
 			<div className="site-shell site-header__inner">
 				<IntentLink
 					href="/"
-					aria-label="nigol.ee home"
+					aria-label={t("nigol.ee home", "nigol.ee avaleht")}
 					className="site-logo focus-ring font-heading text-xl font-extrabold tracking-tighter text-white sm:text-2xl"
 				>
 					<Image
@@ -47,7 +53,10 @@ export default function SiteHeader() {
 						nigol<span className="text-blue-400">.ee</span>
 					</span>
 				</IntentLink>
-				<nav className="site-nav primary-nav" aria-label="Primary">
+				<nav
+					className="site-nav primary-nav"
+					aria-label={t("Primary", "Peamenüü")}
+				>
 					{pages.map(({ href, title, color }) => {
 						const active =
 							pathname === href ||
@@ -62,7 +71,8 @@ export default function SiteHeader() {
 								aria-current={active ? "page" : undefined}
 								className={`site-nav__link focus-ring ${color}`}
 							>
-								{href === "/physical-media" ? (
+								{href === "/physical-media" &&
+								locale === "en" ? (
 									<>
 										<span className="nav-wide">Media </span>
 										Collection
@@ -74,7 +84,10 @@ export default function SiteHeader() {
 						);
 					})}
 				</nav>
-				<SiteSearch />
+				<div className="site-tools">
+					<SiteSearch />
+					<LanguageSwitch />
+				</div>
 			</div>
 		</header>
 	);

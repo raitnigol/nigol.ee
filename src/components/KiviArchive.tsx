@@ -1,4 +1,7 @@
 "use client";
+import { useLocale } from "./useLocale";
+import { translator } from "../lib/i18n";
+
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
@@ -21,6 +24,8 @@ function photoId(item: Photo) {
 }
 
 export function KiviArchive({ items }: { items: Photo[] }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const hash = useSyncExternalStore(
 		watch,
 		() => window.location.hash,
@@ -62,7 +67,7 @@ export function KiviArchive({ items }: { items: Photo[] }) {
 				<a
 					href={current.image}
 					aria-haspopup="dialog"
-					aria-label="Enlarge photograph"
+					aria-label={t("Enlarge photograph", "Suurenda fotot")}
 					onClick={event => {
 						if (
 							event.button ||
@@ -86,10 +91,17 @@ export function KiviArchive({ items }: { items: Photo[] }) {
 				</a>
 			</div>
 			<div className="kivi-viewer__info">
-				<p className="music-kicker">$.pohhu¥ · 7 January 2026</p>
+				<p className="music-kicker">
+					$.pohhu¥ · {t("7 January 2026", "7. jaanuar 2026")}
+				</p>
 				<h1>Kivi Baar</h1>
-				<p className="release-artists">Tartu, Estonia</p>
-				<nav aria-label="Exhibition photos" className="kivi-thumbs">
+				<p className="release-artists">
+					{t("Tartu, Estonia", "Tartu, Eesti")}
+				</p>
+				<nav
+					aria-label={t("Exhibition photos", "Näituse fotod")}
+					className="kivi-thumbs"
+				>
 					{items.map(item => (
 						<a
 							key={item.image}
@@ -117,10 +129,10 @@ export function KiviArchive({ items }: { items: Photo[] }) {
 							items[(index + items.length - 1) % items.length]
 						)}
 					>
-						← Previous
+						← {t("Previous", "Eelmine")}
 					</a>
 					<a href={photoId(items[(index + 1) % items.length])}>
-						Next →
+						{t("Next", "Järgmine")} →
 					</a>
 				</div>
 				<div className="collective-actions">
@@ -129,19 +141,22 @@ export function KiviArchive({ items }: { items: Photo[] }) {
 						type="button"
 						onClick={() => setOpen(true)}
 					>
-						Enlarge
+						{t("Enlarge", "Suurenda")}
 					</button>
 					<CopyLink
 						key={current.image}
 						className="collective-link"
-						label="Copy photo link"
+						label={t("Copy photo link", "Kopeeri foto link")}
 						href={"/music/kivi-baar" + photoId(current)}
 					/>
 				</div>
 			</div>
 			{open && (
 				<PhotoDialog
-					label="Kivi Baar photo archive"
+					label={t(
+						"Kivi Baar photo archive",
+						"Kivi Baari fotoarhiiv"
+					)}
 					items={items}
 					initialIndex={index}
 					onClose={last => {

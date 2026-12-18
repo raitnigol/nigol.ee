@@ -1,8 +1,10 @@
+import { translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useMemo } from "react";
 import type { RankedTrack } from "../../lib/listeningHistory";
 import type { ShelfRecord } from "../../lib/shelfRecord";
-import { formatNames } from "../../lib/recordPath";
+import { formatName } from "../../lib/recordLabels";
 import { copyLabel, rankedShelf } from "../../lib/rankedShelf";
 
 function Matches({
@@ -10,6 +12,8 @@ function Matches({
 }: {
 	rows: ReturnType<typeof rankedShelf>["confirmed"];
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	return (
 		<ul>
 			{rows.map(({ rank, track, copies }) => (
@@ -27,10 +31,14 @@ function Matches({
 								key={r.copyId}
 								href={"#record=" + encodeURIComponent(r.copyId)}
 							>
-								{formatNames[r.format]}
+								{formatName(r.format, locale)}
 								{copyLabel(copies, i)}
 								<span className="rr-sr">
-									, {r.title} by {r.artist}
+									,{" "}
+									{t(
+										`${r.title} by ${r.artist}`,
+										`${r.artist} – ${r.title}`
+									)}
 								</span>
 								<ChevronRightIcon
 									aria-hidden="true"
@@ -53,6 +61,8 @@ export function RankedShelf({
 	tracks: RankedTrack[];
 	records: ShelfRecord[];
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const { confirmed, possible, total } = useMemo(
 		() => rankedShelf(records, tracks),
 		[records, tracks]
@@ -61,8 +71,15 @@ export function RankedShelf({
 	if (!confirmed.length && !possible.length)
 		return (
 			<p className="rr-track-empty">
-				No matching albums on my shelf for{" "}
-				{total === 1 ? "this track" : "these " + total + " tracks"}.
+				{total === 1
+					? t(
+							"No matching albums on my shelf for this track.",
+							"Selle loo albumit minu riiulil pole."
+					  )
+					: t(
+							`No matching albums on my shelf for these ${total} tracks.`,
+							`Minu riiuli albumitel ei ole ühtegi neist ${total} loost.`
+					  )}
 			</p>
 		);
 	return (
@@ -70,14 +87,26 @@ export function RankedShelf({
 			<summary>
 				<span>
 					<strong>
-						{confirmed.length} of {total}
+						{confirmed.length}
+						{t(" of ", " / ")}
+						{total}
 					</strong>{" "}
-					{total === 1 ? "track" : "tracks"} from albums on my shelf
+					{total === 1
+						? t(
+								"track from albums on my shelf",
+								"lugu minu riiulil olevalt albumilt"
+						  )
+						: t(
+								"tracks from albums on my shelf",
+								"lugu minu riiulil olevatelt albumitelt"
+						  )}
 				</span>
 				{possible.length > 0 && (
 					<span className="match-possible">
-						{possible.length} possible{" "}
-						{possible.length === 1 ? "match" : "matches"}
+						{possible.length}{" "}
+						{possible.length === 1
+							? t("possible match", "võimalik vaste")
+							: t("possible matches", "võimalikku vastet")}
 					</span>
 				)}
 				<span className="match-expand" aria-hidden="true">
@@ -87,10 +116,12 @@ export function RankedShelf({
 			{confirmed.length > 0 && <Matches rows={confirmed} />}
 			{possible.length > 0 && (
 				<div className="match-maybe">
-					<h4>Possible matches</h4>
+					<h4>{t("Possible matches", "Võimalikud vasted")}</h4>
 					<p>
-						The album title and artist match. Only matching Spotify
-						album IDs count toward the total.
+						{t(
+							"The album title and artist match. Only matching Spotify album IDs count toward the total.",
+							"Albumi pealkiri ja artist kattuvad. Kokku lähevad arvesse ainult sama Spotify albumi ID-ga vasted."
+						)}
 					</p>
 					<Matches rows={possible} />
 				</div>

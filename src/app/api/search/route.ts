@@ -5,17 +5,22 @@ import { collectionHits } from "../../../lib/siteSearch";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
 
-export async function GET() {
+export async function GET(request: Request) {
+	const locale =
+		new URL(request.url).searchParams.get("lang") === "et" ? "et" : "en";
 	try {
 		const records = await getPublishedCollection();
-		const shelves = publicShelves(records).map(s => ({
+		const shelves = publicShelves(records, locale).map(s => ({
 			kind: "Page",
 			name: s.name,
 			href: s.path,
-			tags: "handpicked shelves",
-			detail: "Handpicked shelf · " + s.count
+			tags: "handpicked shelves riiulid valik",
+			detail:
+				(locale === "et"
+					? "Valik plaadiriiulilt · "
+					: "Handpicked shelf · ") + s.count
 		}));
-		return Response.json([...collectionHits(records), ...shelves], {
+		return Response.json([...collectionHits(records, locale), ...shelves], {
 			headers
 		});
 	} catch {

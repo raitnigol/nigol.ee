@@ -1,5 +1,6 @@
 import type { ShelfRecord } from "./shelfRecord";
 import { formatNames } from "./recordPath";
+import { recordDescription, recordValue } from "./recordLabels";
 
 export const formats = ["all", "vinyl", "cd", "mixed"] as const;
 export type Format = (typeof formats)[number];
@@ -102,15 +103,36 @@ function searchText(...fields: (string | null | undefined)[]) {
 		.join(" ");
 }
 
-// Keep the typed text editable. Only complete filters have special meaning.
-// Repeating a year or format replaces the previous choice, like the controls.
+// Keep either language editable when an existing shelf link switches language.
+// A complete field replaces a previous choice, just like the visible controls.
+const formatTokens = new Map<string, ShelfRecord["format"]>([
+	["vinyl", "vinyl"],
+	["vinüül", "vinyl"],
+	["vinüülplaat", "vinyl"],
+	["cd", "cd"],
+	["mixed", "mixed"],
+	["komplekt", "mixed"]
+]);
+
 function field(token: string) {
 	const term = token.normalize("NFKC").toLowerCase();
-	const format = formats.find(f => f !== "all" && term === "format:" + f);
-	if (format) return { key: "format" as const, value: format };
-	if (/^year:\d{4}$/.test(term))
-		return { key: "year" as const, value: term.slice(5) };
-	if (["signed", "autographed", "autograph"].includes(normalizeSearch(term)))
+	const format = /^(?:format|formaat):(.+)$/.exec(term);
+	if (format) {
+		const value = formatTokens.get(format[1]);
+		if (value) return { key: "format" as const, value };
+	}
+	const year = /^(?:year|aasta):(\d{4})$/.exec(term);
+	if (year) return { key: "year" as const, value: year[1] };
+	if (
+		[
+			"signed",
+			"autographed",
+			"autograph",
+			"autogramm",
+			"autogrammiga",
+			"signeeritud"
+		].includes(normalizeSearch(term))
+	)
 		return { key: "signed" as const, value: true };
 }
 
@@ -150,6 +172,11 @@ export interface RecordTerms {
 // Both searches use this allowlist. Only the public pressing note can confirm a signature.
 export function recordTerms(r: ShelfRecord): RecordTerms {
 	const keywords = pressingKeywords(r.description);
+	const description = recordDescription(r.description, "et");
+	const translated = [r.country, r.packaging, r.color].flatMap(value => {
+		const label = recordValue(value, "et");
+		return label === value ? [] : [label];
+	});
 	return {
 		format: r.format,
 		year: r.year,
@@ -164,7 +191,14 @@ export function recordTerms(r: ShelfRecord): RecordTerms {
 			r.color,
 			r.editionDate,
 			formatNames[r.format],
+			r.format === "vinyl"
+				? "vinüülplaat"
+				: r.format === "mixed"
+				? "komplekt"
+				: "",
 			r.description,
+			...translated,
+			description === r.description ? "" : description,
 			keywords
 		),
 		signed: keywords.includes("signed")

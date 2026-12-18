@@ -1,16 +1,24 @@
+import next from "next/package.json";
+import react from "react/package.json";
+import { type Locale, translator } from "../lib/i18n";
+import { shortcutsFor } from "../lib/terminalCommands";
+import { IntentLink } from "./IntentLink";
+import { TerminalPrompt } from "./TerminalPrompt";
 import { copypastas } from "../data/copypastas";
 import { CowsayTerminal } from "./CowsayTerminal";
 import Spotify from "./Spotify";
 import { SshTranscript } from "./SshTranscript";
 import { IdlePrompt, TerminalCommand, TerminalWindow } from "./TerminalWindow";
 
-export function HomeTerminals() {
+export function HomeTerminals({ locale = "en" }: { locale?: Locale }) {
+	const t = translator(locale);
+	const shortcuts = shortcutsFor(locale);
 	return (
 		<div className="home-terminals">
 			<TerminalWindow
 				id="spotify"
 				title="guest@nigol.ee — spotify"
-				ariaLabel="Spotify activity"
+				ariaLabel={t("Spotify activity", "Spotify kuulamine")}
 			>
 				<TerminalCommand command="spotifyctl status">
 					<Spotify showArtwork />
@@ -20,25 +28,36 @@ export function HomeTerminals() {
 
 			<TerminalWindow
 				title="guest@nigol.ee — ssh"
-				ariaLabel="SSH session"
+				ariaLabel={t("SSH session", "SSH-seanss")}
+				id="terminal"
 			>
-				<SshTranscript />
+				<SshTranscript locale={locale} />
 				<TerminalCommand command="help">
 					<nav
 						className="home-terminal__shortcuts"
-						aria-label="Terminal shortcuts"
+						aria-label={t(
+							"Terminal shortcuts",
+							"Terminali otseteed"
+						)}
 					>
-						<a href="#profile">whoami</a>
-						<a href="#links">ls links/</a>
-						<a href="#projects">cat projects.txt</a>
-						<a href="#work">cat work.txt</a>
-						<a href="#about">cat about.txt</a>
-						<a href="#music">cat music.txt</a>
-						<a href="#spotify">spotifyctl status</a>
-						<a href="#cowsay">cowsay</a>
+						{shortcuts.map(([name, href, label]) =>
+							href.startsWith("#") ? (
+								<a key={name} href={href} title={label}>
+									{name}
+								</a>
+							) : (
+								<IntentLink key={name} href={href}>
+									{name}
+								</IntentLink>
+							)
+						)}
 					</nav>
 				</TerminalCommand>
-				<IdlePrompt />
+				<TerminalPrompt
+					locale={locale}
+					next={next.version}
+					react={react.version}
+				/>
 			</TerminalWindow>
 
 			<TerminalWindow
@@ -46,7 +65,10 @@ export function HomeTerminals() {
 				title="guest@nigol.ee — cowsay"
 				ariaLabel="Cowsay"
 			>
-				<CowsayTerminal initial={copypastas[0].paragraphs} />
+				<CowsayTerminal
+					locale={locale}
+					initial={copypastas[0].paragraphs}
+				/>
 				<IdlePrompt />
 			</TerminalWindow>
 		</div>

@@ -1,3 +1,4 @@
+import { basePath } from "./i18n";
 import { SITE_URL } from "./site";
 
 const sections = ["music", "physical-media", "records", "digital-art"];
@@ -16,7 +17,7 @@ export function watchClientErrors(browser: Window) {
 
 	// Only send a fixed code, once per document. Never serialize the exception.
 	async function report(kind: "error" | "rejection") {
-		const path = location.pathname;
+		const path = basePath(location.pathname);
 		const page =
 			path === "/"
 				? "home"

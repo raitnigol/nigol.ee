@@ -1,0 +1,153 @@
+.print-origin {
+	display: none;
+}
+
+/* Art and site navigation are unnecessary on paper. Keep these rules local to
+   the two article routes and the complete alphabetical record index. */
+@media print {
+	html:has(.post, .print-records),
+	body:has(.post, .print-records) {
+		background: white;
+		color: black;
+		color-scheme: light;
+		overflow: visible;
+		scrollbar-gutter: auto;
+	}
+	body:has(.post, .print-records)
+		:is(
+			.site-header,
+			.skip-link,
+			.site-footer-wrap,
+			[data-neko],
+			.reading-progress,
+			.post nav,
+			.rr-index,
+			.rr-shelf-link,
+			.rr-sr
+		) {
+		display: none !important;
+	}
+	body:has(.post, .print-records) .site {
+		min-height: 0;
+	}
+	body:has(.post, .print-records) .site-shell {
+		margin: 0;
+		padding: 0;
+		width: auto;
+		max-width: none;
+	}
+	:is(.post, .print-records),
+	:is(.post, .print-records) * {
+		color: black !important;
+		background: transparent !important;
+		text-decoration-color: currentColor !important;
+		border-color: #bbb !important;
+	}
+	.post,
+	.post .post-copy {
+		max-width: none;
+		font-size: 10.5pt;
+		line-height: 1.39;
+	}
+	:is(.post, .print-records) h1 {
+		font-size: 26pt;
+		margin: 0 0 10pt;
+	}
+	.post .post-copy h2 {
+		font-size: 17pt;
+		margin: 11pt 0 6pt;
+	}
+	.post .byline {
+		display: flex;
+		padding: 7pt 0;
+		gap: 6pt 16pt;
+	}
+	.post .byline > div {
+		display: block;
+		padding: 0;
+		border: 0;
+	}
+	.post .byline :is(time, dd, dt),
+	.post .byline > div:first-child dd,
+	.post code,
+	.post-trace,
+	.post-sources {
+		font-size: 9pt;
+	}
+	.post .post-copy,
+	.post .post-copy p + p,
+	.post .post-copy h2 + p,
+	.post .post-trace,
+	.post .post-sources {
+		margin: 6pt 0 0;
+	}
+	.post .post-trace {
+		padding: 8pt 0;
+	}
+	.post .post-trace dl > div {
+		display: grid;
+	}
+	.post .post-sources {
+		padding-top: 0;
+	}
+	.post .post-sources a {
+		padding: 0;
+		text-decoration: none;
+	}
+	.post .post-sources a::after {
+		content: " " attr(href);
+		display: block;
+		font: 7.5pt/1.26 monospace;
+	}
+	.post .post-sources ul {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4pt 12pt;
+	}
+	.post .print-origin,
+	.print-records .print-origin {
+		display: block;
+		font: 9pt/1.4 monospace;
+		margin-top: 8pt;
+		border-top: 1px solid;
+		padding-top: 5pt;
+	}
+	.post p {
+		orphans: 3;
+		widows: 3;
+	}
+	.post :is(h1, h2, .byline),
+	.print-records h1 {
+		break-after: avoid;
+	}
+	.post :is(figure, li, .byline),
+	.print-records ul li {
+		break-inside: avoid;
+	}
+	.print-records ul {
+		margin-top: 0;
+	}
+	.print-records ul li {
+		display: block;
+		font-size: 10pt;
+		line-height: 1.28;
+	}
+	.print-records .rr-index-entry {
+		grid-template-columns: 1fr 2.2fr;
+		column-gap: 8pt;
+		padding: 4pt 0;
+	}
+	.print-records .rr-index-entry a,
+	.print-records .rr-index-entry a:last-child {
+		padding: 0;
+		min-height: 0;
+		align-items: baseline;
+		flex-direction: row;
+		gap: 0 8pt;
+		text-decoration: none;
+	}
+	.print-records .rr-index-entry small {
+		font-size: 8.5pt;
+		font-variant-numeric: tabular-nums;
+	}
+}

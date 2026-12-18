@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "../useLocale";
+import { translator, localPath } from "../../lib/i18n";
 
 import {
 	ArrowDownTrayIcon,
@@ -40,6 +42,8 @@ function watchHash(change: () => void) {
 type Work = DigitalArtwork & { bytes: number };
 
 export function DigitalArtViewer({ works }: { works: Work[] }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const hash = useSyncExternalStore(
 		watchHash,
 		() => window.location.hash,
@@ -70,7 +74,10 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 			await navigator.clipboard.writeText(value);
 			setNotice({ message });
 		} catch {
-			setNotice({ message: "Copy manually", manual: value });
+			setNotice({
+				message: t("Copy manually", "Kopeeri käsitsi"),
+				manual: value
+			});
 		}
 	}
 
@@ -91,22 +98,24 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 	function copyLink() {
 		const url = new URL(window.location.pathname, window.location.origin);
 		if (view.id || works.length > 1) url.hash = artworkHash(work, view);
-		copy(url.href, "Link copied");
+		copy(url.href, t("Link copied", "Link kopeeritud"));
 	}
 
 	function copyColour(colour: string) {
-		copy(colour, colour + " copied");
+		copy(colour, colour + t(" copied", " kopeeritud"));
 	}
 
 	const extension = fileName.split(".").pop()?.toUpperCase();
-	const expand = view.id ? "View full image" : "Expand";
+	const expand = view.id
+		? t("View full image", "Vaata tervikpilti")
+		: t("Expand", "Suurenda");
 	return (
 		<>
 			<article className="art-work" aria-labelledby="art-title">
 				<header className="art-work__heading">
 					<p className="art-path">
-						<span>Digital art</span> /{" "}
-						<Link href="/">Rait Nigol</Link>
+						<span>{t("Digital art", "Digikunst")}</span> /{" "}
+						<Link href={localPath("/", locale)}>Rait Nigol</Link>
 					</p>
 					<h1 id="art-title">{title ?? fileName}</h1>
 					<p className="art-specs">
@@ -115,7 +124,9 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 							{image.width} × {image.height} px
 						</span>
 						<span>{extension === "WEBP" ? "WebP" : extension}</span>
-						<span>{Math.round(bytes / 1000)} KB</span>
+						<span>
+							{Math.round(bytes / 1000)} {t("KB", "kB")}
+						</span>
 					</p>
 				</header>
 
@@ -174,14 +185,19 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 							onClick={() => setPicking(!picking)}
 						>
 							<EyeDropperIcon />{" "}
-							{picking ? "Done picking" : "Pick colour"}
+							{picking
+								? t("Done picking", "Lõpeta valimine")
+								: t("Pick colour", "Vali värv")}
 						</button>
 					</div>
 				</div>
 
 				{details && details.length > 0 && (
-					<section className="art-views" aria-label="Artwork views">
-						<h2>Close-ups</h2>
+					<section
+						className="art-views"
+						aria-label={t("Artwork views", "Teose vaated")}
+					>
+						<h2>{t("Close-ups", "Lähivaated")}</h2>
 						<div className="art-strip">
 							{[fullView, ...details].map(detail => (
 								<a
@@ -203,7 +219,9 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 											}}
 										/>
 									</span>
-									{detail.label}
+									{detail.id
+										? detail.label
+										: t(fullView.label, "Tervik")}
 								</a>
 							))}
 						</div>
@@ -212,27 +230,35 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 
 				<div className="art-actions">
 					<a href={image.src} download={fileName}>
-						<ArrowDownTrayIcon /> Download original
+						<ArrowDownTrayIcon />{" "}
+						{t("Download original", "Laadi originaal alla")}
 					</a>
 					<button type="button" onClick={copyLink}>
-						<LinkIcon /> Copy link
+						<LinkIcon /> {t("Copy link", "Kopeeri link")}
 					</button>
 				</div>
 
 				{palette && palette.length > 0 && (
 					<section
 						className="art-palette"
-						aria-label="Colour palette"
+						aria-label={t("Colour palette", "Värvipalett")}
 					>
 						<div className="art-palette__header">
-							<h2>Palette</h2>
+							<h2>{t("Palette", "Värvipalett")}</h2>
 							<button
 								type="button"
 								onClick={() =>
-									copy(palette.join(", "), "Palette copied")
+									copy(
+										palette.join(", "),
+										t(
+											"Palette copied",
+											"Värvipalett kopeeritud"
+										)
+									)
 								}
 							>
-								<ClipboardDocumentIcon /> Copy all
+								<ClipboardDocumentIcon />{" "}
+								{t("Copy all", "Kopeeri kõik")}
 							</button>
 						</div>
 						<div className="art-strip">
@@ -241,8 +267,8 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 									type="button"
 									key={colour}
 									onClick={() => copyColour(colour)}
-									aria-label={"Copy " + colour}
-									title={"Copy " + colour}
+									aria-label={t("Copy ", "Kopeeri ") + colour}
+									title={t("Copy ", "Kopeeri ") + colour}
 								>
 									<span style={{ backgroundColor: colour }} />
 									{colour}
@@ -260,7 +286,10 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 						{notice.manual && (
 							<>
 								<input
-									aria-label="Copy manually"
+									aria-label={t(
+										"Copy manually",
+										"Kopeeri käsitsi"
+									)}
 									readOnly
 									value={notice.manual}
 									onFocus={event => event.target.select()}
@@ -268,7 +297,7 @@ export function DigitalArtViewer({ works }: { works: Work[] }) {
 								/>
 								<button
 									type="button"
-									aria-label="Dismiss"
+									aria-label={t("Dismiss", "Sulge")}
 									onClick={() => setNotice(undefined)}
 								>
 									<XMarkIcon />

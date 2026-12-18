@@ -1,3 +1,4 @@
+import { type Locale, translator } from "../../lib/i18n";
 import { storageKey } from "./collectionPosition";
 
 // Run before the loading boundary paints. These rules only hold the measured
@@ -74,7 +75,14 @@ const prepareReload = `
 })();
 `;
 
-export function ShelfPreview({ nonce }: { nonce?: string }) {
+export function ShelfPreview({
+	nonce,
+	locale
+}: {
+	nonce?: string;
+	locale: Locale;
+}) {
+	const t = translator(locale);
 	return (
 		<>
 			<style nonce={nonce} id="shelf-preview" />
@@ -83,7 +91,9 @@ export function ShelfPreview({ nonce }: { nonce?: string }) {
 				dangerouslySetInnerHTML={{ __html: prepareReload }}
 			/>
 			<div id="shelf-reflow" hidden role="status">
-				<span>Restoring your shelf…</span>
+				<span>
+					{t("Restoring your shelf…", "Taastan riiulivaadet…")}
+				</span>
 			</div>
 		</>
 	);

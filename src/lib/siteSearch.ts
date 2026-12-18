@@ -8,7 +8,9 @@ import {
 	type RecordTerms
 } from "./catalogue";
 import type { PublishedRecord } from "./publishedRecord";
-import { formatNames, recordPath } from "./recordPath";
+import type { Locale } from "./i18n";
+import { formatName } from "./recordLabels";
+import { recordPath } from "./recordPath";
 
 type RecordHit = { kind: "Record"; copies: RecordTerms[] };
 type SiteHit = {
@@ -30,7 +32,10 @@ export type SearchHit = (RecordHit | SiteHit) & {
 };
 
 // One destination per release, but test each public copy independently.
-export function collectionHits(rows: PublishedRecord[]): SearchHit[] {
+export function collectionHits(
+	rows: PublishedRecord[],
+	locale: Locale = "en"
+): SearchHit[] {
 	const records = new Map<string, SearchHit & RecordHit>();
 	for (const r of rows) {
 		const existing = records.get(r.id);
@@ -42,7 +47,12 @@ export function collectionHits(rows: PublishedRecord[]): SearchHit[] {
 			kind: "Record",
 			name: r.title,
 			href: recordPath(r),
-			detail: [r.artist, formatNames[r.format], r.year, r.catalogNumber]
+			detail: [
+				r.artist,
+				formatName(r.format, locale),
+				r.year,
+				r.catalogNumber
+			]
 				.filter(Boolean)
 				.join(" · "),
 			copies: [recordTerms(r)]
@@ -52,7 +62,10 @@ export function collectionHits(rows: PublishedRecord[]): SearchHit[] {
 		...artistCounts(rows).map(({ artist, count }) => ({
 			kind: "Artist" as const,
 			name: artist,
-			detail: count + " record" + (count === 1 ? "" : "s"),
+			detail:
+				locale === "et"
+					? count + (count === 1 ? " plaat" : " plaati")
+					: count + " record" + (count === 1 ? "" : "s"),
 			href: artistPath(artist)
 		})),
 		...records.values()

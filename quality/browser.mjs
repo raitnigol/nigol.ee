@@ -500,6 +500,242 @@ async function checkArtistLinks(page) {
 	await scan(page, artist);
 }
 
+async function terminal(page) {
+	const field = page.getByRole("textbox", { name: "Terminal command" });
+	const output = page.locator("#terminal .terminal-output");
+	await field.fill("cat w");
+	await field.press("Tab");
+	assert.equal(await field.inputValue(), "cat work.txt");
+	await field.press("Enter");
+	await page.waitForURL("**/#work");
+	await field.fill("unrecognised");
+	await field.press("Enter");
+	await output.getByText(/Unknown command/).waitFor();
+	await field.press("ArrowUp");
+	assert.equal(await field.inputValue(), "cat work.txt");
+	await field.press("ArrowDown");
+	assert.equal(await field.inputValue(), "");
+	const help = page
+		.locator(".terminal-hints")
+		.getByRole("button", { name: "help" });
+	if (page.viewportSize().width < 600) await help.tap();
+	else await help.click();
+	await output.getByRole("button", { name: "neofetch" }).click();
+	await output.getByText(/Next.js/).waitFor();
+	await scan(page, "Terminal output");
+	const empty = route => route.fulfill({ json: [] });
+	await page.route("**/api/search", empty);
+	await field.fill("shelf --random");
+	await page.locator("#terminal button[type=submit]").click();
+	await output.getByText(/shelf is empty/).waitFor();
+	await page.unroute("**/api/search", empty);
+	await page
+		.locator(".terminal-hints")
+		.getByRole("button", { name: "clear" })
+		.click();
+	assert.equal(await output.innerText(), "");
+	const cow = page.locator("#cow-output pre");
+	const previous = await cow.innerText();
+	await page.locator(".home-cowsay-random").click();
+	await page.waitForFunction(
+		old => document.querySelector("#cow-output pre").innerText !== old,
+		previous
+	);
+}
+
+async function network(page) {
+	const choices = page.getByRole("group", { name: "Request steps" });
+	const scene = page.locator("#network-scene");
+	const pagerTop = () =>
+		page.locator(".network-pager").evaluate(el => el.offsetTop);
+	const initialTop = await pagerTop();
+	const next = page.getByRole("button", { name: "Next", exact: true });
+	for (const title of [
+		"Connect securely",
+		"Get the homepage",
+		"Draw the profile",
+		"Fill the shelf"
+	]) {
+		await next.click();
+		await scene.getByRole("heading", { name: title }).waitFor();
+		assert.equal(
+			await pagerTop(),
+			initialTop,
+			"Step controls moved on " + title
+		);
+	}
+	assert.match(await scene.innerText(), /collection-preview/);
+	await page.getByRole("button", { name: "Replay" }).click();
+	await choices.getByRole("button", { name: /CDN/ }).press("Enter");
+	assert.match(await scene.innerText(), /HIT/);
+	assert.equal(
+		await scene
+			.locator("svg")
+			.evaluate(el => el.getAnimations({ subtree: true }).length),
+		0
+	);
+	await page.locator(".network summary").click();
+	assert.equal(await page.locator(".network details li").count(), 5);
+	await scan(page, "Network text alternative");
+}
+
+async function article(page) {
+	const progress = page.locator("progress.reading-progress");
+	await progress.waitFor();
+	await page.evaluate(() =>
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant"
+		})
+	);
+	await page.waitForFunction(
+		() => document.querySelector("progress.reading-progress").value === 1
+	);
+	assert.equal(await page.locator('.post a[href="/network"]').count(), 1);
+}
+
+async function languages(page) {
+	const lang = () => page.locator("html").getAttribute("lang");
+	const toggle = page.locator(".language-switch a");
+	const input = page.locator("#terminal-command");
+	assert.equal(await lang(), "et");
+	await input.fill("cat w");
+	await input.press("Tab");
+	assert.equal(await input.inputValue(), "cat work.txt");
+	await input.press("Enter");
+	await page.waitForURL("**/et#work");
+	await toggle.click();
+	await page.waitForURL("**/#work");
+	assert.equal(await lang(), "en");
+	await toggle.click();
+	await page.waitForURL("**/et#work");
+	await page.locator("#work").waitFor();
+	assert.equal(await lang(), "et");
+	await page.locator(".search-trigger").click();
+	const dialog = page.getByRole("dialog", { name: "Otsing" });
+	const query = dialog.getByRole("combobox");
+	await query.fill("digikunst");
+	const hit = dialog.getByRole("option").first();
+	assert.equal(await hit.getAttribute("href"), "/et/digital-art");
+	await query.fill("formaat:cd aasta:2015 Rocky");
+	await dialog.getByText("1 vaste", { exact: true }).waitFor();
+	assert.match(await hit.getAttribute("href"), /^\/et\/records\//);
+	await page.keyboard.press("Escape");
+	await page.locator('.primary-nav [href="/et/blog"]').click();
+	await page.waitForURL("**/et/blog");
+	await page.locator(".blog-index").waitFor();
+	assert.equal(await lang(), "et");
+
+	// Hydration consumes the one-time shelf position. Wait for it before
+	// interacting with a streamed, server-rendered select.
+	const section = page.viewportSize().width < 600 ? "#collection" : "#cds";
+	const filters = "?format=cd&sort=artist&view=list&shelfStart=0" + section;
+	const cards = page.locator("#shelf-records .rr-record");
+	const picker = page.locator(".rr-page-picker select").first();
+	await page.goto("/physical-media" + filters);
+	await picker.waitFor({ state: "attached" });
+	await page.waitForFunction(() => !location.search.includes("shelfStart"));
+	await picker.selectOption("2");
+	await page
+		.locator('#shelf-records[data-start]:not([data-start="0"])')
+		.waitFor();
+	const titles = () => cards.locator("strong").allTextContents();
+	const before = await titles();
+	assert(before.length > 0);
+	await toggle.click();
+	await page.waitForURL("**/et/physical-media**");
+	await cards.first().waitFor();
+	await page.waitForFunction(() => !location.search.includes("shelfStart"));
+	const url = new URL(page.url());
+	assert.equal(url.searchParams.get("format"), "cd");
+	assert.equal(url.searchParams.get("sort"), "artist");
+	assert.equal(url.searchParams.get("view"), "list");
+	assert.equal(url.hash, section);
+	assert.equal(await picker.inputValue(), "2");
+	assert.deepEqual(await titles(), before);
+	await page.evaluate(axe.source);
+	await scan(page, "/et/physical-media filtered list");
+	await cards.first().click();
+	await page.locator("dialog.rr-dialog[open]").waitFor();
+	await scan(page, "Estonian record dialog");
+	await page.keyboard.press("Escape");
+	await page.locator("dialog.rr-dialog[open]").waitFor({ state: "detached" });
+	await page.reload();
+	await cards.first().waitFor();
+	assert.equal(await picker.inputValue(), "1");
+}
+
+async function translatedPages(page) {
+	for (const path of [
+		"/music",
+		"/music/kivi-baar",
+		"/music/releases/12-liitrit",
+		"/music/releases/parnu-tartu-mixtape",
+		"/blog",
+		"/blog/building-nigol-ee",
+		"/blog/what-happens-when-you-type-nigol-ee",
+		"/colophon",
+		"/digital-art",
+		"/network",
+		"/physical-media",
+		"/records",
+		"/records/artists",
+		"/records/artists/Eminem",
+		"/records/shelves/mobb-deep",
+		"/records/lana-del-rey-ocean-blvd-vinyl-5553396",
+		"/missing-page-test"
+	]) {
+		const res = await page.goto("/et" + path);
+		assert.equal(
+			res.status(),
+			path === "/missing-page-test" ? 404 : 200,
+			path
+		);
+		await page.locator("main h1").first().waitFor();
+		await page.evaluate(axe.source);
+		await scan(page, "/et" + path);
+		assert.equal(await page.locator("html").getAttribute("lang"), "et");
+		assert.equal(
+			await page
+				.locator(".language-switch a")
+				.getAttribute("href")
+				.then(h => new URL(h, page.url()).pathname),
+			path
+		);
+		const links = await page.evaluate(() =>
+			Array.from(document.links)
+				.filter(
+					a =>
+						a.origin === location.origin &&
+						!a.closest(".language-switch") &&
+						!/^\/(et|api|images|plinth|_next|collection-design)(\/|$)/.test(
+							a.pathname
+						)
+				)
+				.map(a => a.pathname)
+		);
+		assert.deepEqual(links, [], "Untranslated internal links on " + path);
+		if (path === "/network") {
+			const top = () =>
+				page.locator(".network-pager").evaluate(el => el.offsetTop);
+			const initial = await top();
+			for (const button of await page
+				.locator(".network-choices button")
+				.all()) {
+				await button.click();
+				assert.equal(await top(), initial);
+			}
+		}
+		if (path === "/digital-art")
+			assert.equal(await page.locator(".verse p").count(), 4);
+		if (path === "/records" || path.startsWith("/blog/")) {
+			await page.emulateMedia({ media: "print" });
+			assert.equal(await page.locator(".print-origin").isVisible(), true);
+			await page.emulateMedia({ media: "screen" });
+		}
+	}
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -518,6 +754,9 @@ async function check(browser, origin, viewport, columns) {
 		"/digital-art",
 		"/blog",
 		"/blog/building-nigol-ee",
+		"/network",
+		"/blog/what-happens-when-you-type-nigol-ee",
+		"/et",
 		"/colophon",
 		"/physical-media",
 		"/records",
@@ -530,9 +769,24 @@ async function check(browser, origin, viewport, columns) {
 		await page.evaluate(axe.source);
 		if (path === "/") {
 			await search(page);
+			await terminal(page);
 			await musicNavigation(page);
 		} else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);
+		if (path === "/blog/what-happens-when-you-type-nigol-ee")
+			await article(page);
+		if (
+			path === "/blog/what-happens-when-you-type-nigol-ee" ||
+			path === "/records" ||
+			path === "/blog/building-nigol-ee"
+		) {
+			await page.emulateMedia({ media: "print" });
+			assert.equal(await page.locator(".site-header").isVisible(), false);
+			assert.equal(await page.locator(".print-origin").isVisible(), true);
+			await page.emulateMedia({ media: "screen" });
+		}
+		if (path === "/et") await languages(page);
+		if (path === "/network") await network(page);
 		if (path === "/records") await checkArtistLinks(page);
 		if (path === "/digital-art") {
 			assert.equal(await page.locator(".verse p").count(), 4);
@@ -555,6 +809,8 @@ async function check(browser, origin, viewport, columns) {
 			);
 		assert.deepEqual(errors, [], path);
 	}
+	await translatedPages(page);
+	assert.deepEqual(errors, [], "Estonian page runtime and CSP");
 	const missing = await page.goto("/missing-page-test");
 	assert.equal(missing.status(), 404);
 	await page.getByRole("navigation", { name: "Available pages" }).waitFor();

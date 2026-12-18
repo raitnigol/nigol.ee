@@ -8,6 +8,8 @@ import {
 } from "react";
 import type { RankedArtist, RankedTrack } from "../lib/listeningHistory";
 import { ChartCard } from "./ChartCard";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 import { ListeningRetry, type Recovery } from "./ListeningRetry";
 
 interface ChartProps {
@@ -61,7 +63,9 @@ export function ChartCarousel({
 	const drag = useRef<Drag | null>(null);
 	const [page, setPage] = useState({ start: 0, size: 0 });
 	const count = items?.length;
-	const title = `Top ${kind}`;
+	const t = translator(useLocale());
+	const noun = t(kind, kind === "tracks" ? "lood" : "artistid");
+	const title = t(`Top ${kind}`, `Enim kuulatud ${noun}`);
 	const scrollable = !!count && page.size > 0 && count > page.size;
 	const end = page.start + page.size;
 
@@ -127,7 +131,7 @@ export function ChartCarousel({
 		<section
 			className={`rr-chart rr-chart--${kind}`}
 			aria-label={`${title}, ${period.toLowerCase()}`}
-			aria-roledescription="carousel"
+			aria-roledescription={t("carousel", "karussell")}
 			data-recovery-scope=""
 			onPointerDown={onActivate}
 			onFocus={onActivate}
@@ -150,7 +154,10 @@ export function ChartCarousel({
 						</span>
 						<button
 							type="button"
-							aria-label={`Previous ${kind}, ${period.toLowerCase()}`}
+							aria-label={`${t(
+								"Previous",
+								"Eelmised"
+							)} ${noun}, ${period.toLowerCase()}`}
 							disabled={page.start <= 0}
 							onClick={() => turn(-1)}
 						>
@@ -158,7 +165,10 @@ export function ChartCarousel({
 						</button>
 						<button
 							type="button"
-							aria-label={`Next ${kind}, ${period.toLowerCase()}`}
+							aria-label={`${t(
+								"Next",
+								"Järgmised"
+							)} ${noun}, ${period.toLowerCase()}`}
 							disabled={end >= count}
 							onClick={() => turn(1)}
 						>
@@ -248,8 +258,14 @@ export function ChartCarousel({
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-white">
 						<p role="status" tabIndex={-1} data-chart-message="">
 							{recovery
-								? "These rankings are temporarily unavailable."
-								: "No listening data for this period."}
+								? t(
+										"These rankings are temporarily unavailable.",
+										"Edetabel pole praegu saadaval."
+								  )
+								: t(
+										"No listening data for this period.",
+										"Selle aja kohta pole kuulamisandmeid."
+								  )}
 						</p>
 						{recovery && <ListeningRetry recovery={recovery} />}
 					</div>

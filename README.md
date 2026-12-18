@@ -6,6 +6,12 @@ Rait Nigol’s website, music and physical media collection. Built with Next.js 
 
 Use Node.js 22 and npm. Run `npm ci` and `npm run dev`. Copy `.env.example` to `.env.local` to configure integrations. Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before opening a pull request.
 
+## English and Estonian
+
+English pages keep their existing paths. The Estonian equivalent of `/music` is `/et/music`. Both route files render the same view. Pass `locale` to server components and use `useLocale()` in interactive controls. Use `translator(locale)` for a pair of labels or a typed dictionary for related content. Keep page structure, IDs, filter parameters, public record data, names and creative works shared.
+
+For a new page, add the two route files, pass the unprefixed path and locale to `pageMetadata`, and include the path in the sitemap. Register static paths once in `src/data/staticPages.json` for both languages. `IntentLink` and `CopyLink` select the current language automatically. Use `localPath` for raw links, redirects and structured data. When adding a record with an English pressing note or a new format description, add the translation in `src/lib/recordLabels.ts`. Unrecognised values display as published.
+
 ## Managing records
 
 Open the [private Record Room](https://pohhuy-record-room.nixol.chatgpt.site/manage) and sign in with the owner's ChatGPT account. Search for an artist, album, barcode or catalogue number, choose the edition, enter the details of your copy and publish it.

@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "./useLocale";
+import { translator } from "../lib/i18n";
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -19,6 +21,8 @@ export function MerchProductCarousel({
 	items,
 	label
 }: MerchProductCarouselProps) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const track = useRef<HTMLDivElement>(null);
 	const [active, setActive] = useState(0);
 	const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -43,7 +47,7 @@ export function MerchProductCarousel({
 			className="collective-merch-carousel"
 			role="region"
 			aria-label={label}
-			aria-roledescription="carousel"
+			aria-roledescription={t("carousel", "karussell")}
 			onKeyDown={event => {
 				if (openIndex !== null) return;
 				if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -73,7 +77,10 @@ export function MerchProductCarousel({
 						<a
 							key={item.image}
 							href={item.image}
-							aria-label={`Enlarge ${item.alt}`}
+							aria-label={t(
+								`Enlarge ${item.alt}`,
+								`Suurenda pilti – ${item.alt}`
+							)}
 							aria-haspopup="dialog"
 							onClick={event => {
 								if (
@@ -81,7 +88,8 @@ export function MerchProductCarousel({
 									event.ctrlKey ||
 									event.shiftKey ||
 									event.altKey
-								) return;
+								)
+									return;
 								event.preventDefault();
 								setOpenIndex(index);
 							}}
@@ -106,7 +114,10 @@ export function MerchProductCarousel({
 					<button
 						className="focus-ring"
 						type="button"
-						aria-label="Previous merch photo"
+						aria-label={t(
+							"Previous merch photo",
+							"Eelmine tootefoto"
+						)}
 						onClick={() => showPhoto(active - 1)}
 					>
 						←
@@ -117,7 +128,7 @@ export function MerchProductCarousel({
 					<button
 						className="focus-ring"
 						type="button"
-						aria-label="Next merch photo"
+						aria-label={t("Next merch photo", "Järgmine tootefoto")}
 						onClick={() => showPhoto(active + 1)}
 					>
 						→

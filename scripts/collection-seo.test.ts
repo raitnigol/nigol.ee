@@ -13,7 +13,8 @@ test("the collection, index and sitemap advertise the final www host", () => {
 	assert.ok(urls.every(url => new URL(url).origin === origin));
 	assert.deepEqual(robots().sitemap, [
 		origin + "/sitemap.xml",
-		origin + "/records/sitemap.xml"
+		origin + "/records/sitemap.xml",
+		origin + "/et/records/sitemap.xml"
 	]);
 	const path = recordPath("cd / #1?");
 	assert.equal(path, "/records/cd%20%2F%20%231%3F");
