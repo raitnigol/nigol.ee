@@ -45,3 +45,6 @@ if [[ -n "${BASE_DIR:-}" ]]; then
   serve "$BASE_DIR" 3161
   node quality/visual.mjs http://127.0.0.1:3161 "$site"
 fi
+
+node quality/health.mjs "$site"
+node quality/performance.mjs "$site"

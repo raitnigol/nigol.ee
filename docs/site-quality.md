@@ -8,17 +8,73 @@ The Site quality workflow tests the proposed merge into `main` without productio
 
 The job summary shows three mobile Lighthouse runs and one desktop run for the homepage. The colophon displays the complete mobile run with the median performance score. The thresholds apply to every run. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic count history and Spotify responses and placeholder images for external artwork.
 
-For pull requests the runner builds both revisions and compares the initial viewport of each main page. Open the `site-quality-*` artifact within seven days to review Lighthouse reports and any before, after and highlighted difference images. Changed pixels trigger a warning so intentional changes can be reviewed. A manual run checks the selected revision without a comparison.
+For pull requests the runner builds both revisions and compares the initial viewport of each main page, a filtered shelf, an Estonian record dialog, collection history and the Estonian poem at both widths. Open the `site-quality-*` artifact within seven days to review Lighthouse reports and any before, after and highlighted difference images. Changed pixels trigger a warning so intentional changes can be reviewed. A manual run checks the selected revision without a comparison.
 
-To reproduce from a clean checkout, use Node 22.19 or newer in the 22.x line and Chrome. Leave integration credentials unset. Set `CHROME_PATH` if Chrome is outside the usual Linux path. For a comparison, set `BASE_DIR` to the absolute path of a second checkout built with the same flags.
+To reproduce from a clean checkout, use Node 22.19 or newer in the 22.x line, Chrome and OpenSSL. Leave integration credentials unset. Set `CHROME_PATH` if Chrome is outside the usual Linux path. For a comparison, set `BASE_DIR` to the absolute path of a second checkout built with the same flags.
 
 ```sh
 export PLINTH_SHELVES_ENABLED=1
 npm ci
 npm ci --prefix quality --ignore-scripts
+node quality/node_modules/playwright-core/cli.js install --with-deps firefox webkit
 npm run typecheck && npm run lint && npm test && npm run build
 bash quality/run.sh
 ```
+
+### Browser coverage
+
+A second pass runs keyboard navigation, search, sticky headers, reduced motion, both shelf pagers and record dialogs in Chromium, Firefox and WebKit. Each engine runs at 1366 × 890, 390 × 844 and the equivalent of 200% page zoom on the desktop display (683 × 445 CSS pixels, pixel ratio 2). Chromium also runs with forced colors. Both cover sources for a long title fail deliberately to test the fallback. WebKit uses an ephemeral loopback certificate so HTTPS upgrades and the production script policy can stay enabled. This exercises the engine on Linux. Check actual Safari, physical touch devices and native browser zoom separately when relevant.
+
+### Page budgets
+
+Each pull request measures a cold phone viewport in Chromium three times per URL. For each metric the report uses the median. Decoded HTML plus Next static resources includes JS, CSS and fonts. It excludes optimized images, external artwork and API data. These are size limits for the application on initial load. Use the waterfall for wire transfer or total image cost. Exceeding either size limit fails the check. LCP over 2500 ms or CLS over 0.1 in the initial load window produces a warning. CPU variation and a short observation window limit what this lab check can establish.
+
+The baseline comes from a local production build of `bb8b51c` with the bundled inventory and external requests mocked, three loads per language. Values below use the larger of the two language medians in KiB. Each ceiling reserves 10% and rounds up to the next 10 KiB. Keep paired pages on the same budget. Review the bundle change and repeat the measurements before editing `quality/budgets.json`.
+
+| Page | JS | JS limit | HTML + static | Total limit |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 565 | 630 | 755 | 840 |
+| Music | 502 | 560 | 709 | 780 |
+| Collection | 602 | 670 | 911 | 1010 |
+| Records | 501 | 560 | 961 | 1060 |
+| Digital art | 558 | 620 | 866 | 960 |
+| Network | 505 | 560 | 654 | 720 |
+| Network article | 496 | 550 | 650 | 720 |
+| Example pressing | 525 | 580 | 714 | 790 |
+
+### Real visits
+
+Use production Speed Insights aggregates only when the sample count and 75th percentile refer to the same date window, URL and metric. Keep English and Estonian separate. Leave absent data unavailable. Our review policy requires 100 observations per metric and path, and flags LCP above 2500 ms, INP above 200 ms or CLS above 0.1. The count threshold is a local reporting choice. There is no real-visit verdict in CI.
+
+Run `node quality/field.mjs ../visits.json` locally. Keep credentials, raw events and the JSON file outside the repository. Use only the exact paths in the budgets or their Estonian counterparts. This example is synthetic.
+
+```json
+{
+    "from": "2026-12-01",
+    "to": "2026-12-07",
+    "measurements": [
+        { "path": "/", "metric": "lcpMs", "count": 124, "p75": 1620 },
+        { "path": "/et", "metric": "inpMs", "count": 37 }
+    ]
+}
+```
+
+### Link and catalogue checks
+
+The required job checks the local fixture, sitemaps, search totals, headings, artwork references and share cards. External requests are excluded. The separate **Public site health** workflow runs on Tuesdays at 05:43 UTC, on changes to the monitor and on manual dispatch. For the same public scan run `node quality/health.mjs --live`. It only reads published data. Check `health.md` and `health.json` in the workflow artifact within seven days. The report omits query strings and uses row numbers for catalogue findings.
+
+The scan includes the main sitemap, curated shelves in both languages and all English pressing pages. It checks metadata on those pages, verifies card bytes on core pages and curated shelves, and rotates through one pressing in both languages each week. It compares both record sitemaps and checks published IDs where the public shelf feed is available. The ID feed omits some edition details and may reject invalid rows before the scanner sees them. A missing feed leaves those checks incomplete. Check the source when that happens. Do not silently substitute sample inventory.
+
+An HTTPS allowlist applies to external requests and each redirect. The scanner contacts each provider serially and skips further URLs on a rate limit or block. Investigate skipped requests and review items separately. This example shows how to read the report.
+
+| Example | Result | Follow-up |
+| --- | --- | --- |
+| HTTP 404 twice | Error | Verify the destination and update or remove the link. |
+| HTTP 503 twice or timeout | Review | Retry later before changing the link. |
+| HTTP 429 or 403 | Review | Check restrictions and revisit any skipped URLs. |
+| Identical copy ID on two rows | Error | Compare the affected rows in the source. |
+| Matching title, artist, format and catalogue number with distinct IDs | Information | Keep both copies. |
+| Pressing dated before the album | Review | Check edition metadata against the physical release. |
 
 ### Production monitoring
 

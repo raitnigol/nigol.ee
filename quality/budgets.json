@@ -1,0 +1,50 @@
+{
+	"/": {
+		"jsKiB": 630,
+		"initialKiB": 840,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/music": {
+		"jsKiB": 560,
+		"initialKiB": 780,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/physical-media": {
+		"jsKiB": 670,
+		"initialKiB": 1010,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/records": {
+		"jsKiB": 560,
+		"initialKiB": 1060,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/digital-art": {
+		"jsKiB": 620,
+		"initialKiB": 960,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/network": {
+		"jsKiB": 560,
+		"initialKiB": 720,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/blog/what-happens-when-you-type-nigol-ee": {
+		"jsKiB": 550,
+		"initialKiB": 720,
+		"lcpMs": 2500,
+		"cls": 0.1
+	},
+	"/records/lana-del-rey-ocean-blvd-vinyl-5553396": {
+		"jsKiB": 580,
+		"initialKiB": 790,
+		"lcpMs": 2500,
+		"cls": 0.1
+	}
+}
