@@ -34,10 +34,10 @@ async function request(start, kind, get) {
 	let url = start;
 	const signal = AbortSignal.timeout(10000);
 	for (let i = 0; i < 5; i++) {
-		if (!allowed(url))
+		if (!allowed(url, start))
 			return {
 				state: "unapproved",
-				reason: "Host or redirect needs review"
+				reason: "Check host or redirect " + url.hostname
 			};
 		const response = await get(url, {
 			redirect: "manual",

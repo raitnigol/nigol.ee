@@ -107,6 +107,28 @@ test("HTTP, credentials, nonstandard ports and external redirects stay outside t
 	assert.equal(calls, 1);
 	assert.equal(result.type, "review");
 });
+test("Cover Art Archive mirrors may only serve the requested MusicBrainz release", () => {
+	const id = "0ab0cb1e-eac0-4baa-9f6d-cbdc91804703";
+	const source = new URL(
+		"https://coverartarchive.org/release/" + id + "/front-500"
+	);
+	const mirror = new URL(
+		"https://ia801234.us.archive.org/21/items/mbid-" + id + "/front.jpg"
+	);
+	assert.equal(allowed(mirror, source), true);
+	assert.equal(allowed(mirror, external), false);
+	assert.equal(allowed(new URL("/other", mirror), source), false);
+	assert.equal(
+		allowed(
+			new URL(
+				mirror.href.replace("archive.org", "archive.org.example.com")
+			),
+			source
+		),
+		false
+	);
+});
+
 test("A successful HTTP response alone cannot validate a share card", async () => {
 	const bytes = Buffer.alloc(24);
 	bytes.write("89504e470d0a1a0a", 0, "hex");

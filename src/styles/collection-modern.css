@@ -489,6 +489,9 @@
 .rr-record strong {
 	font-size: var(--site-type-body);
 	line-height: 1.25;
+	/* Clear the sticky bar above and leave the artist below in view. */
+	scroll-margin-block: calc(var(--site-header-bar-height, 4.25rem) + 1rem)
+		min(3rem, 20vh);
 }
 .rr-record-artist {
 	margin-top: 0.25rem;

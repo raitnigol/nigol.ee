@@ -75,12 +75,7 @@ function revealTitle(card: HTMLAnchorElement) {
 		if (document.activeElement !== card) return;
 		const title = card.querySelector("strong");
 		if (!title) return;
-		const rect = title.getBoundingClientRect();
-		const top =
-			document.querySelector(".site-header")?.getBoundingClientRect()
-				.bottom ?? 0;
-		if (rect.top < Math.max(0, top) || rect.bottom > window.innerHeight)
-			title.scrollIntoView({ block: "center", behavior: "instant" });
+		title.scrollIntoView({ block: "nearest", behavior: "instant" });
 	});
 }
 

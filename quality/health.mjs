@@ -16,7 +16,8 @@ if (!live)
 	);
 const issues = [],
 	destinations = new Map(),
-	cooldown = new Set();
+	cooldown = new Set(),
+	skipped = [];
 const counts = {
 	pages: 0,
 	covers: 0,
@@ -233,6 +234,12 @@ async function main() {
 			const local = url.origin === publicOrigin;
 			if ((!live && !local) || cooldown.has(url.hostname)) {
 				counts.skipped++;
+				if (live)
+					skipped.push({
+						page,
+						destination: safeLabel(url),
+						provider: url.hostname
+					});
 				continue;
 			}
 			const category =
@@ -321,11 +328,20 @@ for (const { type, reason, where } of issues.slice(0, 60))
 	);
 if (!issues.length) summary.push("| OK | No issues detected | |");
 if (issues.length > 60) summary.push("", "See health.json for all findings.");
+if (skipped.length) {
+	summary.push("", "Skipped after a provider block or rate limit", "");
+	for (const [provider, items] of Object.entries(
+		Object.groupBy(skipped, s => s.provider)
+	)) {
+		summary.push("- " + provider + " (" + items.length + ")");
+	}
+	summary.push("", "See health.json for each skipped destination.");
+}
 const reportText = summary.join("\n") + "\n";
 await mkdir("quality/results", { recursive: true });
 await writeFile(
 	"quality/results/health.json",
-	JSON.stringify({ live, counts, issues }, null, 2)
+	JSON.stringify({ live, counts, issues, skipped }, null, 2)
 );
 await writeFile("quality/results/health.md", reportText);
 console.log(reportText);

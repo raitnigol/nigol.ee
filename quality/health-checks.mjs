@@ -140,13 +140,22 @@ const providers = new Set([
 	"coverartarchive.org",
 	"archive.org"
 ]);
-export function allowed(url) {
+export function allowed(url, start = url) {
+	// The Cover Art Archive distributes MusicBrainz artwork via rotating
+	// Internet Archive mirrors. Limit those redirects to the original release.
+	const release =
+		start.hostname === "coverartarchive.org" &&
+		start.pathname.match(/^\/release\/([0-9a-f-]{36})\//i)?.[1];
+	const mirror =
+		release &&
+		/^ia\d+\.[a-z]+\.archive\.org$/.test(url.hostname) &&
+		url.pathname.includes("/mbid-" + release + "/");
 	return (
 		url.protocol === "https:" &&
 		!url.username &&
 		!url.password &&
 		!url.port &&
-		providers.has(url.hostname)
+		(providers.has(url.hostname) || Boolean(mirror))
 	);
 }
 
