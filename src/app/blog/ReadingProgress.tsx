@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export function ReadingProgress() {
+export function ReadingProgress({ label }: { label: string }) {
 	const ref = useRef<HTMLProgressElement>(null);
 	useEffect(() => {
 		const meter = ref.current;
@@ -41,7 +41,7 @@ export function ReadingProgress() {
 	return (
 		<progress
 			className="reading-progress"
-			aria-label="Reading progress"
+			aria-label={label}
 			ref={ref}
 			hidden
 			value={0}

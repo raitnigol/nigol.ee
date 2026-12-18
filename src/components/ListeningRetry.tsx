@@ -1,3 +1,6 @@
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
+
 export type Recovery = {
 	retry: (button: HTMLButtonElement) => void;
 	pending: boolean;
@@ -11,6 +14,7 @@ export function ListeningRetry({
 	inline?: boolean;
 }) {
 	const { retry, pending } = recovery;
+	const t = translator(useLocale());
 	// Native disabled blurs the control mid-request in some browsers.
 	return (
 		<button
@@ -21,7 +25,9 @@ export function ListeningRetry({
 				if (!pending) retry(event.currentTarget);
 			}}
 		>
-			{pending ? "Retrying…" : "Try again"}
+			{pending
+				? t("Retrying…", "Proovin uuesti…")
+				: t("Try again", "Proovi uuesti")}
 		</button>
 	);
 }
@@ -34,7 +40,7 @@ export function focusRecoveredContent(scope: HTMLElement) {
 		? [scope]
 		: Array.from(
 				scope.querySelectorAll<HTMLElement>(
-					'[aria-roledescription="carousel"] a, [data-chart-message]'
+					".rr-chart-card, [data-chart-message]"
 				)
 		  );
 	const visible = targets.find(element => {

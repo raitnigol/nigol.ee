@@ -33,11 +33,17 @@ bash quality/run.sh
 -   [ ] On Node 22, run `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Review the production build with `npm start` and the Vercel preview. Check the console and network panel for errors.
 -   [ ] Check the actual copy, permissions and credits. Verify names, punctuation, prices, dates, press runs and destinations against the original sources. Confirm each card names the performers and identifies who paid for the physical edition.
 
+## Language checks
+
+-   Open an artist, an individual pressing and a release directly in both languages. Check the document language, translated metadata and links back to the catalogue.
+-   Switch languages from a filtered shelf on page two and an article. Check the selected records, URL filters, anchors and print output.
+-   After deployment, check the [Estonian record sitemap](https://www.nigol.ee/et/records/sitemap.xml) alongside the two existing sitemaps. In Search Console, compare pages matching `^https://www\.nigol\.ee/et(/|$)` with pages excluding that expression. Use URL inspection for both sides of a sample pair to verify the selected canonical. A preview should never be submitted for indexing.
+
 ## Deployment checks
 
-Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks the four main pages, the first blog post, headings, titles, descriptions, canonical URLs, Open Graph and X metadata, actual PNG dimensions, script permissions, collection nonce rotation, robots.txt and both sitemaps. Preview metadata should point to production.
+Run `npm run check:site` after deployment. To check a local production build or a public preview, append `-- http://127.0.0.1:3000` or the preview origin after `--`. The command exits with an error if any check fails. It checks English and Estonian pages, both posts, localized records and shelves, headings, titles, descriptions, reciprocal language links, canonical URLs, Open Graph and X metadata, PNG dimensions, script permissions, collection nonce rotation, robots.txt and all three sitemaps. Preview metadata should point to production.
 
-Use `npm run build` on every host. It calculates SHA-256 hashes from the final static HTML and updates the rules in `.next/routes-manifest.json` and the Vercel adapter’s `.next/output/config.json` when present. Check the generated manifests and deployed headers after Next.js upgrades. Add a header rule for each new static page in `next.config.js`. For new request-rendered pages, review the matcher in `src/proxy.ts`. Never share a cached HTML response containing a nonce across visitors.
+Use `npm run build` on every host. It calculates SHA-256 hashes from the final static HTML and updates the rules in `.next/routes-manifest.json` and the Vercel adapter’s `.next/output/config.json` when present. Check the generated manifests and deployed headers after Next.js upgrades. Add the English path of each new static page to `src/data/staticPages.json`. Both versions receive independent hashes. For new request-rendered pages, review the matcher in `src/proxy.ts`. Never share a cached HTML response containing a nonce across visitors.
 
 Test a hard reload and a client-side navigation. The latter keeps the first page’s policy. Look for console violations while using search, opening Spotify, paging through the shelf and entering the room. Check the standalone AR viewer separately. Verify Speed Insights and Analytics each load once and check real visits in Vercel.
 

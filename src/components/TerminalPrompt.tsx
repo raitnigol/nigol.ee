@@ -1,27 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { type Locale, localPath, translator } from "../lib/i18n";
 import {
-	actions,
+	actionsFor,
 	completions,
 	parseCommand,
 	randomRelease,
 	remember,
 	sharedPrefix,
-	shortcuts,
+	shortcutsFor,
 	type Command
 } from "../lib/terminalCommands";
 import { IntentLink } from "./IntentLink";
 
-const pages = [
-	["Music", "/music"],
-	["Collection", "/physical-media"],
-	["Record index", "/records"],
-	["Digital art", "/digital-art"],
-	["Blog", "/blog"],
-	["Network", "/network"],
-	["Colophon", "/colophon"]
-];
+function pagesFor(locale: Locale) {
+	const t = translator(locale);
+	return [
+		[t("Music", "Muusika"), "/music"],
+		[t("Collection", "Plaadikogu"), "/physical-media"],
+		[t("Record index", "Plaadiregister"), "/records"],
+		[t("Digital art", "Digikunst"), "/digital-art"],
+		[t("Blog", "Blogi"), "/blog"],
+		[t("Network", "Üks käik lehele nigol.ee"), "/network"],
+		[t("Colophon", "Veebilehest"), "/colophon"]
+	] as const;
+}
 
 type Output =
 	| "ls"
@@ -34,12 +38,16 @@ type Output =
 	| "offline";
 
 export function TerminalPrompt({
+	locale,
 	next,
 	react
 }: {
+	locale: Locale;
 	next: string;
 	react: string;
 }) {
+	const t = translator(locale);
+	const shortcuts = shortcutsFor(locale);
 	const field = useRef<HTMLInputElement>(null);
 	const pending = useRef<AbortController | null>(null);
 	const [line, setLine] = useState("");
@@ -68,7 +76,7 @@ export function TerminalPrompt({
 			if (request.signal.aborted) return;
 			if (href) {
 				setResult(null);
-				window.location.assign(href);
+				window.location.assign(localPath(href, locale));
 			} else setResult("empty");
 		} catch {
 			if (!request.signal.aborted) setResult("offline");
@@ -107,7 +115,7 @@ export function TerminalPrompt({
 				if (link) {
 					setResult(null);
 					field.current?.blur();
-					window.location.assign(link[1]);
+					window.location.assign(localPath(link[1], locale));
 				}
 			}
 		}
@@ -152,7 +160,9 @@ export function TerminalPrompt({
 					<span aria-hidden="true">
 						<span>guest@nigol.ee:</span>~$
 					</span>
-					<span className="sr-only">Terminal command</span>
+					<span className="sr-only">
+						{t("Terminal command", "Terminali käsk")}
+					</span>
 				</label>
 				<input
 					id="terminal-command"
@@ -166,15 +176,18 @@ export function TerminalPrompt({
 					spellCheck={false}
 					aria-describedby="terminal-hint"
 					maxLength={64}
-					placeholder="Type help"
+					placeholder={t("Type help", "Trüki help")}
 				/>
 				<button type="submit">
-					Run <span aria-hidden="true">↵</span>
+					{t("Run", "Käivita")} <span aria-hidden="true">↵</span>
 				</button>
 			</form>
 			<div className="terminal-hints">
 				<span id="terminal-hint">
-					Site shortcuts only. Tab to complete. ↑ ↓ for history.
+					{t(
+						"Site shortcuts only. Tab to complete. ↑ ↓ for history.",
+						"Ainult saidi otseteed. Tab lõpetab käsu, ↑ ↓ näitavad ajalugu."
+					)}
 				</span>
 				<div>
 					{["help", "history", "clear"].map(name => (
@@ -191,7 +204,7 @@ export function TerminalPrompt({
 			<div role="status" aria-atomic="true" className="terminal-output">
 				{matches.length > 0 ? (
 					<div className="terminal-options">
-						<span>Complete</span>
+						<span>{t("Complete", "Täienda käsku")}</span>
 						{matches.map(name => (
 							<button
 								type="button"
@@ -207,42 +220,54 @@ export function TerminalPrompt({
 					</div>
 				) : (
 					<>
-						{result === "loading" && "Picking a record…"}
-						{result === "empty" && "The shelf is empty."}
+						{result === "loading" &&
+							t("Picking a record…", "Valin plaati…")}
+						{result === "empty" &&
+							t("The shelf is empty.", "Riiul on tühi.")}
 						{result === "offline" && (
 							<>
-								The shelf is unavailable.{" "}
+								{t(
+									"The shelf is unavailable.",
+									"Riiulit ei saa praegu avada."
+								)}{" "}
 								<button
 									type="button"
 									onClick={() => run("shelf --random")}
 								>
-									Try again
+									{t("Try again", "Proovi uuesti")}
 								</button>
 							</>
 						)}
-						{result === "unknown" && "Unknown command. Try help."}
+						{result === "unknown" &&
+							t(
+								"Unknown command. Try help.",
+								"Tundmatu käsk. Proovi käsku help."
+							)}
 						{result === "neofetch" && (
 							<dl className="terminal-stack">
 								<div>
-									<dt>Site</dt>
+									<dt>{t("Site", "Sait")}</dt>
 									<dd>nigol.ee</dd>
 								</div>
 								<div>
-									<dt>Stack</dt>
+									<dt>{t("Stack", "Tarkvara")}</dt>
 									<dd>
 										Next.js {next} / React {react} /
 										TypeScript
 									</dd>
 								</div>
 								<div>
-									<dt>Build</dt>
+									<dt>{t("Build", "Versioon")}</dt>
 									<dd>
 										{commit
 											? "Vercel / " + commit.slice(0, 7)
-											: "Local build"}{" "}
+											: t(
+													"Local build",
+													"Kohalik versioon"
+											  )}{" "}
 										·{" "}
 										<IntentLink href="/colophon">
-											Colophon
+											{t("Colophon", "Veebilehest")}
 										</IntentLink>
 									</dd>
 								</div>
@@ -250,7 +275,7 @@ export function TerminalPrompt({
 						)}
 						{result === "ls" && (
 							<div className="terminal-options">
-								{pages.map(([name, href]) => (
+								{pagesFor(locale).map(([name, href]) => (
 									<IntentLink key={href} href={href}>
 										{name}
 									</IntentLink>
@@ -258,7 +283,12 @@ export function TerminalPrompt({
 							</div>
 						)}
 						{result === "history" && (
-							<ol aria-label="Recent commands">
+							<ol
+								aria-label={t(
+									"Recent commands",
+									"Viimased käsud"
+								)}
+							>
 								{history.map((name, i) => (
 									<li key={i}>
 										<button
@@ -276,21 +306,26 @@ export function TerminalPrompt({
 						)}
 						{result === "help" && (
 							<div className="terminal-help">
-								{[...actions, ...shortcuts].map(entry => (
-									<div key={entry[0]}>
-										<button
-											type="button"
-											aria-label={"Run " + entry[0]}
-											onClick={() => {
-												field.current?.focus();
-												run(entry[0]);
-											}}
-										>
-											{entry[0]}
-										</button>
-										<span>{entry.at(-1)}</span>
-									</div>
-								))}
+								{[...actionsFor(locale), ...shortcuts].map(
+									entry => (
+										<div key={entry[0]}>
+											<button
+												type="button"
+												aria-label={
+													t("Run ", "Käivita ") +
+													entry[0]
+												}
+												onClick={() => {
+													field.current?.focus();
+													run(entry[0]);
+												}}
+											>
+												{entry[0]}
+											</button>
+											<span>{entry.at(-1)}</span>
+										</div>
+									)
+								)}
 							</div>
 						)}
 					</>

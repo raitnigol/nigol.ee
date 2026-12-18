@@ -4,6 +4,7 @@ import { usePlaybackIcon } from "./usePlaybackIcon";
 
 import type { NowPlayingResponseSuccess } from "../lib/nowPlaying";
 import { formatPlayedAt } from "../lib/spotify";
+import { useLocale } from "./useLocale";
 
 const NOW_PLAYING_KEY = "/api/nowPlaying";
 const PLAYING_POLL_MS = 5_000;
@@ -53,6 +54,7 @@ function refreshInterval(sample?: PlaybackSample) {
 }
 
 function useNowPlaying(isVisible: boolean) {
+	const locale = useLocale();
 	const { data: sample } = useSWR<PlaybackSample>(
 		isVisible ? NOW_PLAYING_KEY : null,
 		fetchPlayback,
@@ -90,7 +92,9 @@ function useNowPlaying(isVisible: boolean) {
 		data,
 		failed: sample?.available === false,
 		isLoading: !sample,
-		playedAgo: data?.playedAt ? formatPlayedAt(data.playedAt) : null,
+		playedAgo: data?.playedAt
+			? formatPlayedAt(data.playedAt, locale)
+			: null,
 		progressMs
 	};
 }

@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "./useLocale";
+import { translator } from "../lib/i18n";
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +25,8 @@ export function PohhuPhotoDialog({
 	label,
 	onClose
 }: PhotoDialogProps) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const dialog = useRef<HTMLDialogElement>(null);
 	const touch = useRef<{ x: number; y: number } | null>(null);
 	const [index, setIndex] = useState(initialIndex);
@@ -56,7 +60,7 @@ export function PohhuPhotoDialog({
 					className="focus-ring pohhu-photo-dialog__close"
 					onClick={() => dialog.current?.close()}
 				>
-					Close <span aria-hidden>×</span>
+					{t("Close", "Sulge")} <span aria-hidden>×</span>
 				</button>
 				<div
 					className="pohhu-photo-dialog__image"
@@ -101,7 +105,7 @@ export function PohhuPhotoDialog({
 						<button
 							type="button"
 							className="focus-ring"
-							aria-label="Previous image"
+							aria-label={t("Previous image", "Eelmine pilt")}
 							onClick={() => step(-1)}
 						>
 							←
@@ -115,7 +119,7 @@ export function PohhuPhotoDialog({
 						<button
 							type="button"
 							className="focus-ring"
-							aria-label="Next image"
+							aria-label={t("Next image", "Järgmine pilt")}
 							onClick={() => step(1)}
 						>
 							→

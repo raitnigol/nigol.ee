@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "../useLocale";
+import { basePath, localPath, translator } from "../../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import build from "../../lib/plinthBuild.json";
 import { browse, isPlinthTarget, plinthEnabled, plinthHref } from "../../lib/plinthLink";
@@ -32,14 +34,16 @@ const shell = `<!doctype html>
 type Target = Pick<ShelfRecord, "copyId" | "title" | "artist" | "format">;
 
 export function ShelfLink({ record, compact }: { record?: Target; compact?: boolean }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const href = plinthHref(record);
 	if (!href) return null;
 	const copy = record?.copyId ?? browse;
-	const label = record ? "Show on shelf" : "Explore in 3D";
+	const label = record ? t("Show on shelf", "Näita riiulil") : t("Explore in 3D", "Vaata 3D-s");
 	return (
 		<a
 			className={"rr-shelf-link" + (compact ? " rr-shelf-compact" : "")}
-			href={href}
+			href={localPath(href, locale)}
 			data-plinth={copy}
 			aria-haspopup="dialog"
 			title={label}
@@ -105,20 +109,21 @@ export function PlinthHost() {
 }
 
 function Viewer({ copy, close }: { copy: string; close: () => void }) {
+	const et = useLocale() === "et";
 	const modal = useRef<HTMLDialogElement>(null);
 	const frame = useRef<HTMLIFrameElement>(null);
-	const [message, setMessage] = useState("Opening the room…");
+	const [message, setMessage] = useState(et ? "Avan kuulamistuba…" : "Opening the room…");
 	useEffect(() => {
 		const dialog = modal.current!;
 		const opener = document.activeElement;
 		const timer = window.setTimeout(() => {
-			setMessage("The room is taking longer than usual. You can return to the collection at any time.");
+			setMessage(et ? "Kuulamistoa avamine võtab tavalisest kauem aega. Võid alati plaadikogusse tagasi minna." : "The room is taking longer than usual. You can return to the collection at any time.");
 		}, 15000);
 		function status(event: MessageEvent) {
 			if (event.source !== frame.current?.contentWindow || event.origin !== location.origin) return;
 			if (event.data === "plinth:ready" || event.data === "plinth:error") {
 				clearTimeout(timer);
-				setMessage(event.data === "plinth:ready" ? "" : "The 3D room is unavailable. Try again from the collection.");
+				setMessage(event.data === "plinth:ready" ? "" : et ? "3D-tuba pole saadaval. Proovi plaadikogust uuesti." : "The 3D room is unavailable. Try again from the collection.");
 			}
 		}
 		window.addEventListener("message", status);
@@ -130,9 +135,9 @@ function Viewer({ copy, close }: { copy: string; close: () => void }) {
 			if (opener instanceof HTMLElement && opener.isConnected)
 				opener.focus({ preventScroll: true });
 		};
-	}, []);
+	}, [et]);
 	return (
-		<dialog ref={modal} className="rr-plinth" aria-label="Plinth listening room"
+		<dialog ref={modal} className="rr-plinth" aria-label={et ? "Plinthi kuulamistuba" : "Plinth listening room"}
 			onCancel={event => { event.preventDefault(); close(); }}>
 			<header>
 				<button type="button" onClick={close} autoFocus>
@@ -140,15 +145,15 @@ function Viewer({ copy, close }: { copy: string; close: () => void }) {
 						strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M20 12H4m7-7-7 7 7 7"/>
 					</svg>
-					<span>{location.pathname.startsWith("/records/") || location.hash.startsWith("#record=")
-						? "Back to record" : "Back to collection"}</span>
+					<span>{basePath(location.pathname).startsWith("/records/") || location.hash.startsWith("#record=")
+						? (et ? "Tagasi plaadi juurde" : "Back to record") : (et ? "Tagasi plaadikogusse" : "Back to collection")}</span>
 				</button>
 			</header>
 			<div className="rr-plinth-frame">
 				{message && <p role="status">{message}</p>}
 				<iframe
 					ref={frame}
-					title="Explore the public collection in 3D"
+					title={et ? "Tutvu avaliku plaadikoguga 3D-s" : "Explore the public collection in 3D"}
 					data-copy={copy === browse ? "" : copy}
 					data-release={build.basePath}
 					srcDoc={shell}

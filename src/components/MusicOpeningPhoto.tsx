@@ -1,3 +1,4 @@
+import { type Locale, translator } from "../lib/i18n";
 import hero from "../../data/generated/musicHero.json";
 
 const srcSet = hero.avif
@@ -10,7 +11,7 @@ const fallback = hero.webp[hero.webp.length - 1];
 const sizes =
 	"(min-width: 85rem) 35rem, (min-width: 44rem) 40.6vw, calc(100vw - max(2rem, 5vw))";
 
-export function MusicOpeningPhoto() {
+export function MusicOpeningPhoto({ locale }: { locale: Locale }) {
 	return (
 		<>
 			<link
@@ -29,7 +30,10 @@ export function MusicOpeningPhoto() {
 					sizes={sizes}
 					width={fallback.width}
 					height={fallback.height}
-					alt="A $.pohhu¥ tattoo in front of a print at Kivi Baar"
+					alt={translator(locale)(
+						"A $.pohhu¥ tattoo in front of a print at Kivi Baar",
+						"$.pohhu¥ tätoveering Kivi Baaris eksponeeritud töö ees"
+					)}
 					fetchPriority="high"
 				/>
 			</picture>

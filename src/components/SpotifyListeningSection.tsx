@@ -7,12 +7,15 @@ import { focusRecoveredContent, ListeningRetry } from "./ListeningRetry";
 import { ListeningHistoryCharts } from "./ListeningHistoryCharts";
 
 import type { ShelfRecord } from "../lib/shelfRecord";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 
 export function SpotifyListeningSection({
 	records
 }: {
 	records: ShelfRecord[];
 }) {
+	const t = translator(useLocale());
 	const { ref: rootRef, inView: shouldFetch } = useInView({
 		rootMargin: "320px 0px",
 		triggerOnce: true,
@@ -80,14 +83,20 @@ export function SpotifyListeningSection({
 	return (
 		<>
 			<h2 id="spotify-listening-heading" className="rr-heading">
-				My Spotify listening
+				{t("My Spotify listening", "Mida ma Spotifys kuulan")}
 			</h2>
 			<div className="rr-history" ref={rootRef} data-recovery-scope="">
 				<span className="rr-sr" aria-live="polite">
 					{pending
-						? "Retrying Spotify…"
+						? t(
+								"Retrying Spotify…",
+								"Proovin uuesti Spotifyga ühendust saada…"
+						  )
 						: attempt && loadFailed
-						? "Spotify is still unavailable."
+						? t(
+								"Spotify is still unavailable.",
+								"Spotify pole endiselt kättesaadav."
+						  )
 						: ""}
 				</span>
 				{/* Keep the chart boxes in flow even if the request fails below the fold. */}
@@ -95,12 +104,17 @@ export function SpotifyListeningSection({
 					<div className="rr-history-error">
 						<div>
 							<p role="status">
-								Spotify listening data is temporarily
-								unavailable.
+								{t(
+									"Spotify listening data is temporarily unavailable.",
+									"Spotify kuulamisajalugu pole praegu saadaval."
+								)}
 							</p>
 							<ListeningRetry recovery={{ retry, pending }} />
 							<a href="#rr-manifesto-title">
-								Skip listening history
+								{t(
+									"Skip listening history",
+									"Jäta kuulamisajalugu vahele"
+								)}
 							</a>
 						</div>
 					</div>

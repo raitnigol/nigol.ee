@@ -1,3 +1,5 @@
+import { useLocale } from "../useLocale";
+import { translator } from "../../lib/i18n";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { ArtView } from "../../data/digitalArt";
 import { hexColour, sourcePixel } from "../../lib/artwork";
@@ -14,6 +16,8 @@ function clamp(value: number) {
 }
 
 export function ArtColourPicker({ image, view, copy, close }: PickerProps) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const target = useRef<HTMLButtonElement>(null);
 	const context = useRef<CanvasRenderingContext2D | null>(null);
 	const [sample, setSample] = useState<{
@@ -61,7 +65,10 @@ export function ArtColourPicker({ image, view, copy, close }: PickerProps) {
 			type="button"
 			className="art-picker"
 			ref={target}
-			aria-label="Pick a colour. Move with the arrow keys, press Enter to copy, Escape to finish."
+			aria-label={t(
+				"Pick a colour. Move with the arrow keys, press Enter to copy, Escape to finish.",
+				"Vali värv. Liigu nooleklahvidega, kopeerimiseks vajuta Enter ja lõpetamiseks Esc."
+			)}
 			onFocus={() => {
 				if (!sample) read(0.5, 0.5);
 			}}
@@ -103,6 +110,8 @@ export function ArtColourPicker({ image, view, copy, close }: PickerProps) {
 					/>
 					<span
 						className="art-picker__sample"
+						data-mouse={t("Click to copy", "Klõpsa ja kopeeri")}
+						data-touch={t("Tap to copy", "Puuduta ja kopeeri")}
 						style={{
 							left: `clamp(7.5rem, ${
 								sample.x * 100

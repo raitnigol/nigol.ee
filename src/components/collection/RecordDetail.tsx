@@ -9,7 +9,14 @@ import { CopyLink } from "../CopyLink";
 import { artistPath } from "../../lib/catalogue";
 import { recordPath } from "../../lib/recordPath";
 import type { ShelfRecord } from "../../lib/shelfRecord";
-import { formatNames, RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
+import { localPath, translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
+import {
+	formatName,
+	recordDescription,
+	recordValue
+} from "../../lib/recordLabels";
+import { RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
 const artworkCredits = new Map([
 	["spotify", "Spotify"],
@@ -33,6 +40,8 @@ export function RecordDetail({
 	onMove: (delta: -1 | 1) => void;
 	onClose: () => void;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const ref = useRef<HTMLDialogElement>(null);
 	const canBrowse = position >= 0 && total > 1;
 	useLayoutEffect(() => {
@@ -104,7 +113,7 @@ export function RecordDetail({
 			<header className="rr-dialog-bar">
 				<div className="rr-dialog-info">
 					<span className={`rr-tag rr-tag-${record.format}`}>
-						{formatNames[record.format]}
+						{formatName(record.format, locale)}
 					</span>
 					{record.year && (
 						<span className="rr-dialog-year">{record.year}</span>
@@ -114,13 +123,16 @@ export function RecordDetail({
 					<div
 						className="rr-dialog-nav"
 						role="group"
-						aria-label="Browse records"
+						aria-label={t("Browse records", "Sirvi plaate")}
 					>
 						<button
 							type="button"
-							aria-label="Previous record"
+							aria-label={t("Previous record", "Eelmine plaat")}
 							aria-disabled={position === 0}
-							title="Previous record (←)"
+							title={t(
+								"Previous record (←)",
+								"Eelmine plaat (←)"
+							)}
 							onClick={() => onMove(-1)}
 						>
 							<ArrowLeftIcon
@@ -131,15 +143,18 @@ export function RecordDetail({
 						</button>
 						<span role="status" aria-atomic="true">
 							<span className="rr-sr">
-								{record.title} by {record.artist}, record{" "}
+								{t(
+									`${record.title} by ${record.artist}, record `,
+									`${record.artist} – ${record.title}, plaat `
+								)}
 							</span>
 							{position + 1} / {total}
 						</span>
 						<button
 							type="button"
-							aria-label="Next record"
+							aria-label={t("Next record", "Järgmine plaat")}
 							aria-disabled={position === total - 1}
-							title="Next record (→)"
+							title={t("Next record (→)", "Järgmine plaat (→)")}
 							onClick={() => onMove(1)}
 						>
 							<ArrowRightIcon
@@ -155,9 +170,12 @@ export function RecordDetail({
 					className="rr-dialog-close"
 					onClick={onClose}
 					autoFocus
-					aria-label="Close record details"
+					aria-label={t(
+						"Close record details",
+						"Sulge plaadi andmed"
+					)}
 				>
-					<span>Close</span>
+					<span>{t("Close", "Sulge")}</span>
 					<svg
 						viewBox="0 0 16 16"
 						aria-hidden="true"
@@ -190,6 +208,8 @@ export function RecordContent({
 	versions: ShelfRecord[];
 	standalone?: boolean;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const Heading = standalone ? "h1" : "h2";
 	const [play, setPlay] = useState(false);
 	const digital = record.metadataKind === "digital";
@@ -197,28 +217,33 @@ export function RecordContent({
 	const release = physicalReleases.find(item => item.recordId === record.id);
 	const facts = [
 		[
-			"Format",
+			t("Format", "Formaat"),
 			[
 				record.mediaCount && `${record.mediaCount} ×`,
-				formatNames[record.format]
+				formatName(record.format, locale)
 			]
 				.filter(Boolean)
 				.join(" ")
 		],
 		[
 			record.editionDate
-				? "Edition date"
+				? t("Edition date", "Ilmumisaeg")
 				: digital
-				? "Digital release"
-				: "Album year",
+				? t("Digital release", "Digiväljaanne")
+				: t("Album year", "Albumi ilmumisaasta"),
 			record.editionDate || record.year
 		],
-		[digital ? "Digital label" : "Label", record.label],
-		["Country", record.country],
-		["Catalogue number", record.catalogNumber],
-		["Packaging", record.packaging],
-		["Colour", record.color],
-		["Tracks", record.tracks]
+		[
+			digital
+				? t("Digital label", "Digiväljaande plaadifirma")
+				: t("Label", "Plaadifirma"),
+			record.label
+		],
+		[t("Country", "Riik"), recordValue(record.country, locale)],
+		[t("Catalogue number", "Katalooginumber"), record.catalogNumber],
+		[t("Packaging", "Ümbris"), recordValue(record.packaging, locale)],
+		[t("Colour", "Värv"), recordValue(record.color, locale)],
+		[t("Tracks", "Lugude arv"), record.tracks]
 	];
 
 	return (
@@ -226,25 +251,34 @@ export function RecordContent({
 			{standalone && <PlinthHost />}
 			<div className="rr-detail-art">
 				<RecordArt record={record} slot="detail" />
-				{credit && <p className="rr-credit">Artwork via {credit}</p>}
+				{credit && (
+					<p className="rr-credit">
+						{t(
+							"Artwork via " + credit,
+							"Kaanepildi allikas – " + credit
+						)}
+					</p>
+				)}
 			</div>
 			<div className="rr-detail-copy">
 				<div className="rr-detail-title">
 					{standalone && (
 						<span className={`rr-tag rr-tag-${record.format}`}>
-							{formatNames[record.format]}
+							{formatName(record.format, locale)}
 						</span>
 					)}
 					<Heading id="rr-detail-title">{record.title}</Heading>
 					<a
 						className="rr-artist rr-artist-link"
-						href={artistPath(record.artist)}
+						href={localPath(artistPath(record.artist), locale)}
 					>
 						{record.artist} <span aria-hidden="true">→</span>
 					</a>
 				</div>
 				{record.description && (
-					<p className="rr-description">{record.description}</p>
+					<p className="rr-description">
+						{recordDescription(record.description, locale)}
+					</p>
 				)}
 				<dl className="rr-facts">
 					{facts.map(([label, value]) =>
@@ -258,8 +292,10 @@ export function RecordContent({
 				</dl>
 				{digital && !record.editionConfirmed && (
 					<p className="rr-credit">
-						These details are from the digital release. I haven’t
-						verified the pressing yet.
+						{t(
+							"These details are from the digital release. I haven’t verified the pressing yet.",
+							"Andmed pärinevad digiväljaandelt. Ma pole veel kontrollinud, millise pressiga on tegu."
+						)}
 					</p>
 				)}
 				{record.references.length > 0 && (
@@ -272,7 +308,10 @@ export function RecordContent({
 								rel="noopener noreferrer"
 							>
 								{source.provider === "discogs"
-									? "Data provided by Discogs"
+									? t(
+											"Data provided by Discogs",
+											"Andmed pärinevad Discogsist"
+									  )
 									: "MusicBrainz"}{" "}
 								↗
 							</a>
@@ -283,10 +322,10 @@ export function RecordContent({
 					<ShelfLink record={record} />
 					{release && (
 						<a
-							href={releasePath(release)}
+							href={localPath(releasePath(release), locale)}
 							className="rr-link-button"
 						>
-							Release credits →
+							{t("Release credits", "Väljaande tegijad")} →
 						</a>
 					)}
 					{record.spotifyUrl && !play && (
@@ -295,14 +334,14 @@ export function RecordContent({
 							className="rr-button rr-dark-button"
 							onClick={() => setPlay(true)}
 						>
-							Listen on Spotify
+							{t("Listen on Spotify", "Kuula Spotifys")}
 						</button>
 					)}
 					{record.spotifyUrl && <SpotifyLink record={record} />}
 					<CopyLink
 						className="rr-link-button"
 						href={recordPath(record)}
-						label="Copy link"
+						label={t("Copy link", "Kopeeri link")}
 					/>
 					{versions.length > 1 && (
 						<button
@@ -315,7 +354,11 @@ export function RecordContent({
 									?.scrollIntoView({ block: "start" })
 							}
 						>
-							Compare {versions.length} editions ↓
+							{t(
+								`Compare ${versions.length} editions`,
+								`Võrdle ${versions.length} väljaannet`
+							)}{" "}
+							↓
 						</button>
 					)}
 				</div>

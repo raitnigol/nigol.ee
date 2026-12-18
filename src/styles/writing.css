@@ -367,3 +367,8 @@
 		font-size: 0.875rem;
 	}
 }
+
+.build-sections .audit-date {
+	color: inherit;
+	font: inherit;
+}

@@ -1,4 +1,6 @@
 "use client";
+import { localPath, translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 
 import Link from "next/link";
 import {
@@ -60,14 +62,9 @@ import { LazyListeningRoom } from "./LazyListeningRoom";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { ShelfPager, useShelfColumns } from "./ShelfPager";
 import { RecordDetail } from "./RecordDetail";
-import { formatNames, RecordArt } from "./RecordArt";
-
-const filterLabels = {
-	all: "All",
-	cd: "CDs",
-	vinyl: "Vinyl",
-	mixed: "Mixed sets"
-};
+import { RecordArt } from "./RecordArt";
+import { formatName } from "../../lib/recordLabels";
+import { formatLabels, unit } from "./collectionLabels";
 
 function Sleeve({
 	record,
@@ -78,6 +75,8 @@ function Sleeve({
 	priority?: boolean;
 	onOpen: (record: ShelfRecord) => void;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	return (
 		<figure className="rr-sleeve" id={record.grail ? "grail" : undefined}>
 			<div
@@ -91,20 +90,26 @@ function Sleeve({
 			<button
 				type="button"
 				onClick={() => onOpen(record)}
-				aria-label={`Explore ${record.title} by ${record.artist}`}
+				aria-label={t(
+					`Explore ${record.title} by ${record.artist}`,
+					`Vaata plaati „${record.title}“ – ${record.artist}`
+				)}
 			>
 				<RecordArt record={record} slot="hero" priority={priority} />
 			</button>
 			<figcaption>
 				{record.grail && (
 					<p className="rr-sleeve-note">
-						The one that means the most.
+						{t(
+							"The one that means the most.",
+							"Mulle kõige kallim plaat."
+						)}
 					</p>
 				)}
 				<button type="button" onClick={() => onOpen(record)}>
 					<strong>{record.title}</strong>
 					<span>
-						{record.artist} · {formatNames[record.format]}
+						{record.artist} · {formatName(record.format, locale)}
 					</span>
 				</button>
 			</figcaption>
@@ -115,12 +120,16 @@ function Sleeve({
 export function CollectionShowcase({
 	catalogue,
 	selections,
+	initialStart,
 	initial
 }: {
 	catalogue: ShelfPayload[];
 	selections: React.ReactNode;
 	initial: ShelfFilters;
+	initialStart: number;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const records = useMemo(
 		() => catalogue.map(unpackShelfRecord),
 		[catalogue]
@@ -132,7 +141,7 @@ export function CollectionShowcase({
 	const [sort, setSort] = useState<Sort>(initial.sort);
 	const [view, setView] = useState<"grid" | "list">(initial.view);
 	const [query, setQuery] = useState(initial.query);
-	const [anchor, setAnchor] = useState(0);
+	const [anchor, setAnchor] = useState(initialStart);
 	const columns = useShelfColumns();
 	const [listening, setListening] = useState<RoomState>();
 	const [position, setPosition] = useState<Position | null>();
@@ -164,12 +173,14 @@ export function CollectionShowcase({
 		if (year) values.add(year);
 		return [...values].sort().reverse();
 	}, [records, year]);
+	const yearPrefix = t("year:", "aasta:");
+	const signedToken = t("signed", "autogrammiga");
 	const yearFull =
 		!year &&
-		editRecordQuery(query, "year", "year:0000").length > queryLimit;
+		editRecordQuery(query, "year", yearPrefix + "0000").length > queryLimit;
 	const signedFull =
 		!signed &&
-		editRecordQuery(query, "signed", "signed").length > queryLimit;
+		editRecordQuery(query, "signed", signedToken).length > queryLimit;
 	function search(value: string) {
 		if (parseRecordQuery(value).format) {
 			syncFormatLink("all");
@@ -315,7 +326,13 @@ export function CollectionShowcase({
 					? "mixed"
 					: null;
 			if (legacy) {
-				if (event || !new URLSearchParams(location.search).has("q"))
+				// A language switch carries the current format and position.
+				// Do not let an old #cds or #vinyl bookmark reset that page.
+				if (
+					event ||
+					(!initialStart &&
+						!new URLSearchParams(location.search).has("q"))
+				)
 					browseFormat(legacy);
 				else document.getElementById("collection")?.scrollIntoView();
 			}
@@ -381,7 +398,7 @@ export function CollectionShowcase({
 			controller.abort();
 			window.removeEventListener("hashchange", readHash);
 		};
-	}, [records, browseFormat, showListeningRoom]);
+	}, [records, browseFormat, showListeningRoom, initialStart]);
 	useLayoutEffect(() => {
 		if (position === null) releasePreview();
 		else if (position)
@@ -391,6 +408,7 @@ export function CollectionShowcase({
 	// creates a separate history entry, and Back returns to the filtered results.
 	useEffect(() => {
 		const url = new URL(location.href);
+		url.searchParams.delete("shelfStart");
 		setFilters(url.searchParams, { query, format, sort, view });
 		if (url.href !== location.href)
 			history.replaceState(history.state, "", url);
@@ -422,7 +440,10 @@ export function CollectionShowcase({
 			<PlinthHost />
 			{missingRecord && (
 				<p className="site-shell rr-missing" role="status">
-					This record is unavailable.{" "}
+					{t(
+						"This record is unavailable.",
+						"See plaat pole saadaval."
+					)}{" "}
 					<button
 						type="button"
 						className="rr-link-button"
@@ -433,7 +454,7 @@ export function CollectionShowcase({
 								?.scrollIntoView();
 						}}
 					>
-						Browse the shelves
+						{t("Browse the shelves", "Sirvi riiuleid")}
 					</button>
 				</p>
 			)}
@@ -444,33 +465,30 @@ export function CollectionShowcase({
 							<span className="rr-signature pohhu-wordmark">
 								$.pohhu¥
 							</span>{" "}
-							Media collection
+							{t("Media collection", "Plaadikogu")}
 						</h1>
 						<p className="rr-inventory">
 							{(["cd", "vinyl", "mixed"] as const).map(key => {
 								const count = counts[key];
 								if (key === "mixed" && !count) return null;
-								const label =
-									key === "vinyl"
-										? "vinyl record"
-										: key === "mixed"
-										? "mixed set"
-										: "CD";
 								return (
 									<a
 										key={key}
 										href={"#" + formatAnchors[key]}
 										onClick={() => browseFormat(key)}
 									>
-										<strong>{count}</strong> {label}
-										{count === 1 ? "" : "s"}
+										<strong>{count}</strong>{" "}
+										{unit(key, count, locale)}
 									</a>
 								);
 							})}
 							<a
 								href="#collection-history"
 								className="rr-count-history"
-								aria-label="Collection history"
+								aria-label={t(
+									"Collection history",
+									"Plaadikogu ajalugu"
+								)}
 							>
 								<svg
 									viewBox="0 0 20 18"
@@ -485,24 +503,30 @@ export function CollectionShowcase({
 								>
 									<path d="M1 15h18M2 11h5V7h5V3h6" />
 								</svg>
-								History
+								{t("History", "Ajalugu")}
 							</a>
 						</p>
 						<nav
-							aria-label="Collection sections"
+							aria-label={t(
+								"Collection sections",
+								"Plaadikogu jaotised"
+							)}
 							className="rr-index"
 						>
 							<ShelfLink />
 							<a href="#collection">
-								Browse records
+								{t("Browse records", "Sirvi plaate")}
 								<ArrowDownIcon
 									aria-hidden="true"
 									width={16}
 									height={16}
 								/>
 							</a>
-							<Link href="/records/artists" prefetch={false}>
-								Artists
+							<Link
+								href={localPath("/records/artists", locale)}
+								prefetch={false}
+							>
+								{t("Artists", "Artistid")}
 								<ArrowUpRightIcon
 									aria-hidden="true"
 									width={16}
@@ -510,10 +534,12 @@ export function CollectionShowcase({
 								/>
 							</Link>
 							{showListeningRoom && (
-								<a href="#listening">Listening room</a>
+								<a href="#listening">
+									{t("Listening room", "Kuulamistuba")}
+								</a>
 							)}
 							<a href="#spotify-listening">
-								Listening history
+								{t("Listening history", "Kuulamisajalugu")}
 								<ArrowDownIcon
 									aria-hidden="true"
 									width={16}
@@ -549,7 +575,7 @@ export function CollectionShowcase({
 							className="rr-heading"
 							tabIndex={-1}
 						>
-							The shelves
+							{t("The shelves", "Riiulid")}
 						</h2>
 						{canReset && (
 							<button
@@ -567,14 +593,14 @@ export function CollectionShowcase({
 									height={16}
 									aria-hidden="true"
 								/>
-								Reset shelf
+								{t("Reset shelf", "Lähtesta")}
 							</button>
 						)}
 					</div>
 					<div className="rr-shelf-actions">
 						<CopyLink
 							key={JSON.stringify([format, sort, view, query])}
-							label="Copy shelf link"
+							label={t("Copy shelf link", "Kopeeri riiuli link")}
 							className="rr-shelf-share"
 							icon={
 								<LinkIcon
@@ -604,7 +630,7 @@ export function CollectionShowcase({
 								>
 									<path d="M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1.6-2 2.8-3 4-3h3m-3-3 3 3-3 3" />
 								</svg>
-								Lucky dip
+								{t("Lucky dip", "Juhuslik plaat")}
 							</button>
 						)}
 					</div>
@@ -613,7 +639,10 @@ export function CollectionShowcase({
 					<div
 						className="rr-formats"
 						role="group"
-						aria-label="Filter by format"
+						aria-label={t(
+							"Filter by format",
+							"Filtreeri formaadi järgi"
+						)}
 					>
 						{formats
 							.filter(key => key !== "mixed" || counts.mixed > 0)
@@ -634,7 +663,7 @@ export function CollectionShowcase({
 										setAnchor(0);
 									}}
 								>
-									{filterLabels[key]}{" "}
+									{formatLabels[locale][key]}{" "}
 									<span>{counts[key]}</span>
 								</button>
 							))}
@@ -645,10 +674,18 @@ export function CollectionShowcase({
 							height={19}
 							aria-hidden="true"
 						/>
-						<span className="rr-sr">Find an artist or record</span>
+						<span className="rr-sr">
+							{t(
+								"Find an artist or record",
+								"Otsi artisti või plaati"
+							)}
+						</span>
 						<input
 							type="search"
-							placeholder="Artist, title, pressing or country"
+							placeholder={t(
+								"Artist, title, pressing or country",
+								"Artist, pealkiri, press või riik"
+							)}
 							maxLength={queryLimit}
 							value={query}
 							aria-describedby="rr-search-help"
@@ -656,7 +693,9 @@ export function CollectionShowcase({
 						/>
 					</label>
 					<label className="rr-sort">
-						<span className="rr-sr">Sort collection</span>
+						<span className="rr-sr">
+							{t("Sort collection", "Sordi plaadikogu")}
+						</span>
 						<select
 							value={sort}
 							onChange={event => {
@@ -664,11 +703,19 @@ export function CollectionShowcase({
 								setAnchor(0);
 							}}
 						>
-							<option value="shelf">Shelf order</option>
+							<option value="shelf">
+								{t("Shelf order", "Riiulijärjestus")}
+							</option>
 							<option value="artist">Artist A–Z</option>
-							<option value="title">Title A–Z</option>
-							<option value="new">Newest first</option>
-							<option value="old">Oldest first</option>
+							<option value="title">
+								{t("Title A–Z", "Pealkiri A–Z")}
+							</option>
+							<option value="new">
+								{t("Newest first", "Uuemad ees")}
+							</option>
+							<option value="old">
+								{t("Oldest first", "Vanemad ees")}
+							</option>
 						</select>
 						<ChevronDownIcon
 							width={18}
@@ -679,7 +726,7 @@ export function CollectionShowcase({
 					<div
 						className="rr-view-group"
 						role="group"
-						aria-label="Collection display"
+						aria-label={t("Collection display", "Plaadikogu vaade")}
 					>
 						{(["grid", "list"] as const).map(mode => (
 							<button
@@ -687,13 +734,13 @@ export function CollectionShowcase({
 								key={mode}
 								title={
 									mode === "grid"
-										? "Cover gallery"
-										: "Compact index"
+										? t("Cover gallery", "Kaanepildid")
+										: t("Compact index", "Loend")
 								}
 								aria-label={
 									mode === "grid"
-										? "Cover gallery"
-										: "Compact index"
+										? t("Cover gallery", "Kaanepildid")
+										: t("Compact index", "Loend")
 								}
 								aria-pressed={view === mode}
 								onClick={() => setView(mode)}
@@ -718,13 +765,18 @@ export function CollectionShowcase({
 					</div>
 				</div>
 				<p id="rr-search-help" className="rr-sr">
-					Combine words and filters, for example format:vinyl
-					year:2024 signed. Year refers to the album year.
+					{t(
+						"Combine words and filters, for example format:vinyl year:2024 signed. Year refers to the album year.",
+						"Kombineeri märksõnu ja filtreid, näiteks formaat:vinüül aasta:2024 autogrammiga. Aasta tähistab albumi ilmumisaastat."
+					)}
 				</p>
 				<div className="rr-results rr-shelf-results" tabIndex={-1}>
 					<div
 						role="group"
-						aria-label="Album year and signature"
+						aria-label={t(
+							"Album year and signature",
+							"Albumi ilmumisaasta ja autogramm"
+						)}
 						className="rr-refine"
 					>
 						<label className="rr-sort" data-active={!!year}>
@@ -734,7 +786,10 @@ export function CollectionShowcase({
 								aria-hidden="true"
 							/>
 							<select
-								aria-label="Album year"
+								aria-label={t(
+									"Album year",
+									"Albumi ilmumisaasta"
+								)}
 								disabled={yearFull}
 								value={year ?? ""}
 								onChange={event => {
@@ -743,12 +798,14 @@ export function CollectionShowcase({
 										editRecordQuery(
 											query,
 											"year",
-											value && "year:" + value
+											value && yearPrefix + value
 										)
 									);
 								}}
 							>
-								<option value="">All years</option>
+								<option value="">
+									{t("All years", "Kõik aastad")}
+								</option>
 								{years.map(y => (
 									<option value={y} key={y}>
 										{y}
@@ -770,7 +827,7 @@ export function CollectionShowcase({
 									editRecordQuery(
 										query,
 										"signed",
-										signed ? "" : "signed"
+										signed ? "" : signedToken
 									)
 								)
 							}
@@ -788,25 +845,32 @@ export function CollectionShowcase({
 									aria-hidden="true"
 								/>
 							)}
-							Signed
+							{t("Signed", "Autogrammiga")}
 						</button>
 						{(yearFull || signedFull) && (
-							<span>Shorten the search to add more filters.</span>
+							<span>
+								{t(
+									"Shorten the search to add more filters.",
+									"Filtrite lisamiseks lühenda otsingut."
+								)}
+							</span>
 						)}
 					</div>
 					<p role="status" aria-atomic="true">
 						{pages > 1 && (
 							<>
-								{start + 1}–{end} of{" "}
+								{start + 1}–{end}
+								{t(" of ", " / ")}
 							</>
 						)}
 						{filtered.length}{" "}
-						<span>
-							{filtered.length === 1 ? "record" : "records"}
-						</span>
+						<span>{unit("all", filtered.length, locale)}</span>
 					</p>
 					<ShelfPager
-						label="Shelf pages above records"
+						label={t(
+							"Shelf pages above records",
+							"Riiuli leheküljed plaatide kohal"
+						)}
 						page={page}
 						pages={pages}
 						onPage={switchPage}
@@ -815,12 +879,13 @@ export function CollectionShowcase({
 				{filtered.length ? (
 					<ul
 						id="shelf-records"
+						data-start={start}
 						className={`rr-catalogue rr-${view}`}
 					>
 						{visible.map(record => (
 							<li key={record.copyId}>
 								<a
-									href={recordPath(record)}
+									href={localPath(recordPath(record), locale)}
 									className="rr-record"
 									onClick={event => {
 										if (
@@ -845,7 +910,7 @@ export function CollectionShowcase({
 										<span
 											className={`rr-tag rr-tag-${record.format}`}
 										>
-											{formatNames[record.format]}
+											{formatName(record.format, locale)}
 										</span>
 										<span>{record.year}</span>
 									</span>
@@ -862,8 +927,11 @@ export function CollectionShowcase({
 					<div className="rr-empty">
 						<h3>
 							{records.length
-								? "No matching records."
-								: "The shelf is empty."}
+								? t(
+										"No matching records.",
+										"Ükski plaat ei vasta otsingule."
+								  )
+								: t("The shelf is empty.", "Riiul on tühi.")}
 						</h3>
 						{records.length > 0 && (
 							<button
@@ -871,7 +939,10 @@ export function CollectionShowcase({
 								type="button"
 								onClick={reset}
 							>
-								Show the whole collection
+								{t(
+									"Show the whole collection",
+									"Näita kogu plaadikogu"
+								)}
 							</button>
 						)}
 					</div>
@@ -879,7 +950,10 @@ export function CollectionShowcase({
 				{pages > 1 && (
 					<div className="rr-page-end">
 						<ShelfPager
-							label="Shelf pages below records"
+							label={t(
+								"Shelf pages below records",
+								"Riiuli leheküljed plaatide all"
+							)}
 							page={page}
 							pages={pages}
 							onPage={switchPage}
@@ -908,15 +982,20 @@ export function CollectionShowcase({
 				aria-labelledby="rr-manifesto-title"
 			>
 				<h2 id="rr-manifesto-title">
-					You will own <span>something.</span>
+					{t("You will own", "Sulle kuulub")}{" "}
+					<span>{t("something.", "midagi.")}</span>
 					<br />
-					And be happy.
+					{t("And be happy.", "Ja sa oled õnnelik.")}
 				</h2>
 				<a className="rr-button rr-dark-button" href="#collection">
-					Back to the shelves
+					{t("Back to the shelves", "Tagasi riiulite juurde")}
 				</a>
-				<Link prefetch={false} href="/records" className="rr-button">
-					Full record index
+				<Link
+					prefetch={false}
+					href={localPath("/records", locale)}
+					className="rr-button"
+				>
+					{t("Full record index", "Kõik plaadid")}
 				</Link>
 			</section>
 			{selected && (

@@ -1,16 +1,20 @@
 "use client";
+import { useLocale } from "./useLocale";
+import { translator } from "../lib/i18n";
 
 import { useEffect, useLayoutEffect, useState } from "react";
 
 const chapters = [
-	{ id: "pohhu-manifesto", label: "Manifesto" },
-	{ id: "pohhu-physical-media", label: "Physical media" },
-	{ id: "pohhu-merch", label: "Merch" },
-	{ id: "pohhu-exhibitions-events", label: "Events" },
-	{ id: "pohhu-lineup", label: "Lineup" }
+	{ id: "pohhu-manifesto", label: "Manifesto", et: "Manifest" },
+	{ id: "pohhu-physical-media", label: "Physical media", et: "Helikandjad" },
+	{ id: "pohhu-merch", label: "Merch", et: "Fännikaup" },
+	{ id: "pohhu-exhibitions-events", label: "Events", et: "Üritused" },
+	{ id: "pohhu-lineup", label: "Lineup", et: "Koosseis" }
 ];
 
 export default function MusicChapterNav() {
+	const locale = useLocale();
+	const t = translator(locale);
 	const [current, setCurrent] = useState<string>();
 
 	// The router keeps a small scroll offset if the top edge of the page
@@ -77,7 +81,7 @@ export default function MusicChapterNav() {
 		<nav
 			id="pohhu-contents"
 			className="collective-index"
-			aria-label="Music contents"
+			aria-label={t("Music contents", "Muusikalehe sisukord")}
 		>
 			<ul>
 				{chapters.map(chapter => (
@@ -88,7 +92,7 @@ export default function MusicChapterNav() {
 								current === chapter.id ? "location" : undefined
 							}
 						>
-							{chapter.label}
+							{t(chapter.label, chapter.et)}
 						</a>
 					</li>
 				))}

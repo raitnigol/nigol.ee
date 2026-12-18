@@ -1,25 +1,56 @@
-// Fixed local destinations only. Never pass the input to a URL, shell or API.
-export const shortcuts = [
-	["whoami", "#profile", "Profile"],
-	["ls links/", "#links", "Social profiles"],
-	["cat projects.txt", "#projects", "Featured project"],
-	["cat work.txt", "#work", "Work and awards"],
-	["cat about.txt", "#about", "Beyond work"],
-	["cat music.txt", "#music", "Music and art"],
-	["spotifyctl status", "#spotify", "Spotify activity"],
-	["cowsay", "#cowsay", "Copypastas"],
-	["shelf --signed", "/physical-media?q=signed#collection", "Signed copies"],
-	["network", "/network", "Follow a visit to nigol.ee"]
-] as const;
+import { type Locale, translator } from "./i18n";
 
-export const actions = [
-	["ls", "List site pages"],
-	["shelf --random", "Open a random record"],
-	["neofetch", "Show the website stack"],
-	["history", "List recent commands"],
-	["clear", "Clear the output"],
-	["help", "Explain the shortcuts"]
-] as const;
+// Fixed local destinations only. Never pass the input to a URL, shell or API.
+export function shortcutsFor(locale: Locale) {
+	const t = translator(locale);
+	return [
+		["whoami", "#profile", t("Profile", "Minu profiil")],
+		["ls links/", "#links", t("Social profiles", "Minu profiilid")],
+		[
+			"cat projects.txt",
+			"#projects",
+			t("Featured project", "Esiletõstetud projekt")
+		],
+		["cat work.txt", "#work", t("Work and awards", "Töö ja tunnustus")],
+		["cat about.txt", "#about", t("Beyond work", "Väljaspool tööd")],
+		["cat music.txt", "#music", t("Music and art", "Muusika ja kunst")],
+		[
+			"spotifyctl status",
+			"#spotify",
+			t("Spotify activity", "Spotify kuulamine")
+		],
+		["cowsay", "#cowsay", t("Copypastas", "Juhuslik tsitaat")],
+		[
+			"shelf --signed",
+			t(
+				"/physical-media?q=signed#collection",
+				"/physical-media?q=autogrammiga#collection"
+			),
+			t("Signed copies", "Autogrammiga plaadid")
+		],
+		[
+			"network",
+			"/network",
+			t("Follow a visit to nigol.ee", "Üks käik lehele nigol.ee")
+		]
+	] as const;
+}
+export function actionsFor(locale: Locale) {
+	const t = translator(locale);
+	return [
+		["ls", t("List site pages", "Näita saidi lehti")],
+		["shelf --random", t("Open a random record", "Ava juhuslik plaat")],
+		[
+			"neofetch",
+			t("Show the website stack", "Näita veebilehe tehnoloogiaid")
+		],
+		["history", t("List recent commands", "Näita viimaseid käske")],
+		["clear", t("Clear the output", "Tühjenda väljund")],
+		["help", t("Explain the shortcuts", "Näita käskude kirjeldusi")]
+	] as const;
+}
+export const shortcuts = shortcutsFor("en");
+export const actions = actionsFor("en");
 
 const commands = [
 	...shortcuts.map(([name]) => name),

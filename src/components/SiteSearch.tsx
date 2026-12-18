@@ -1,4 +1,6 @@
 "use client";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -6,6 +8,7 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 const SearchDialog = dynamic(() => import("./SearchDialog"), { ssr: false });
 
 export function SiteSearch() {
+	const t = translator(useLocale());
 	const [open, setOpen] = useState(false);
 	const key = useRef<HTMLElement>(null);
 	useEffect(() => {
@@ -48,7 +51,7 @@ export function SiteSearch() {
 				type="button"
 				aria-haspopup="dialog"
 				aria-keyshortcuts="Control+k Meta+k /"
-				title="Search (/)"
+				title={t("Search (/)", "Otsi (/)")}
 				onClick={() => setOpen(true)}
 			>
 				<MagnifyingGlassIcon
@@ -56,7 +59,7 @@ export function SiteSearch() {
 					height={19}
 					aria-hidden="true"
 				/>
-				<span>Search</span>
+				<span>{t("Search", "Otsi")}</span>
 				<kbd ref={key}>Ctrl K</kbd>
 			</button>
 			{open && <SearchDialog dismiss={() => setOpen(false)} />}

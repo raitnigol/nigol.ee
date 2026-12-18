@@ -1,3 +1,5 @@
+import { translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
@@ -34,6 +36,8 @@ type PagerProps = {
 };
 
 export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const controls = useRef<HTMLElement>(null);
 	const previousTop = useRef<number | null>(null);
 	function move(next: number) {
@@ -60,7 +64,7 @@ export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
 			<button
 				type="button"
 				aria-controls="shelf-records"
-				aria-label="Previous shelf page"
+				aria-label={t("Previous shelf page", "Eelmine lehekülg")}
 				disabled={page === 1}
 				onClick={() => move(page - 1)}
 			>
@@ -72,14 +76,17 @@ export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
 					<ChevronDownIcon width={16} height={16} />
 				</span>
 				<select
-					aria-label="Go to shelf page"
+					aria-label={t("Go to shelf page", "Vali riiuli lehekülg")}
 					aria-controls="shelf-records"
 					value={page}
 					onChange={event => move(Number(event.target.value))}
 				>
 					{Array.from({ length: pages }, (_, i) => (
 						<option key={i} value={i + 1}>
-							Page {i + 1} of {pages}
+							{t(
+								`Page ${i + 1} of ${pages}`,
+								`Lehekülg ${i + 1} / ${pages}`
+							)}
 						</option>
 					))}
 				</select>
@@ -87,7 +94,7 @@ export function ShelfPager({ label, page, pages, onPage }: PagerProps) {
 			<button
 				type="button"
 				aria-controls="shelf-records"
-				aria-label="Next shelf page"
+				aria-label={t("Next shelf page", "Järgmine lehekülg")}
 				disabled={page === pages}
 				onClick={() => move(page + 1)}
 			>

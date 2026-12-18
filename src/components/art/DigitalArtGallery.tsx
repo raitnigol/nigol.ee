@@ -1,3 +1,4 @@
+import { type Locale, translator } from "../../lib/i18n";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import Image from "next/image";
@@ -9,8 +10,10 @@ import { artworkHash, fullView } from "../../lib/artwork";
 import { DigitalArtViewer } from "./DigitalArtViewer";
 
 export function DigitalArtGallery({
-	artworks
+	artworks,
+	locale
 }: {
+	locale: Locale;
 	artworks: readonly DigitalArtwork[];
 }) {
 	const works = artworks.map(work => ({
@@ -23,14 +26,22 @@ export function DigitalArtGallery({
 		<>
 			<DigitalArtViewer works={works} />
 			{works.length > 1 && (
-				<nav aria-label="All artworks" className="art-index">
+				<nav
+					aria-label={translator(locale)(
+						"All artworks",
+						"Kõik teosed"
+					)}
+					className="art-index"
+				>
 					<ServerPhotoAlbum
 						layout="rows"
 						photos={works.map(work => ({
 							...work.image,
 							alt: work.alt,
 							href: artworkHash(work, fullView),
-							label: "View " + (work.title ?? work.alt)
+							label:
+								translator(locale)("View ", "Vaata – ") +
+								(work.title ?? work.alt)
 						}))}
 						breakpoints={[320, 640, 960, 1280]}
 						targetRowHeight={180}

@@ -31,7 +31,9 @@ test("browser reports only coarse first-party failures once per document", t => 
 		error({ isTrusted: true, filename, message: "private" });
 		rejection({ isTrusted: true, reason });
 	}
-	location.pathname = "/music/releases/secret";
+	location.pathname = "/et/records/secret";
+	error({ isTrusted: true, filename });
+	location.pathname = "/et/music/releases/secret";
 	error({ isTrusted: true, filename });
 	assert.deepEqual(
 		fetch.mock.calls.map(call => call.arguments),

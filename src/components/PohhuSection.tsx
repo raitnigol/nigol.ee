@@ -2,24 +2,16 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { translator, type Locale, localPath } from "../lib/i18n";
 import {
-	aleksandriPub,
-	certifiedArtists,
-	fundedReleases,
-	releasePath,
-	kiviArtShow,
-	kevilniusMerch,
-	pohhuExhibitionsEventsDivider,
-	pohhuFundedReleasesIntro,
-	pohhuFundedReleasesSubsectionTitle,
-	pohhuFundingModel,
+	aleksandriPubFor,
+	certifiedArtistsFor,
+	fundedReleasesFor,
+	kiviArtShowFor,
+	kevilniusMerchFor,
+	musicText,
 	pohhuFoundingCore,
-	pohhuFoundingCoreIntro,
-	pohhuManifestoAfterCore,
-	pohhuManifestoBeforeCore,
-	pohhuMerchDivider,
-	pohhuPhysicalMediaDivider,
-	pohhuLineupDivider
+	releasePath
 } from "../data/pohhu";
 import type { SpotifyArtistsMetaFile } from "../lib/spotifyArtistMeta";
 import { FormattedText } from "./FormattedText";
@@ -39,10 +31,12 @@ function Paragraphs({ lines }: { lines: string[] }) {
 }
 
 function Chapter({
+	locale,
 	id,
 	title,
 	children
 }: {
+	locale: Locale;
 	id: string;
 	title: string;
 	children: ReactNode;
@@ -56,7 +50,10 @@ function Chapter({
 				<a
 					href="#pohhu-contents"
 					className="collective-back"
-					aria-label="Back to music contents"
+					aria-label={translator(locale)(
+						"Back to music contents",
+						"Tagasi sisukorda"
+					)}
 				>
 					↑
 				</a>
@@ -66,14 +63,23 @@ function Chapter({
 	);
 }
 
-function Manifesto() {
+type ChapterProps = { locale: Locale; copy: ReturnType<typeof musicText> };
+function Manifesto({ locale, copy }: ChapterProps) {
+	const t = translator(locale);
+	const aleksandriPub = aleksandriPubFor(locale);
 	return (
-		<Chapter id="pohhu-manifesto" title="Manifesto">
+		<Chapter
+			locale={locale}
+			id="pohhu-manifesto"
+			title={t("Manifesto", "Manifest")}
+		>
 			<div className="collective-history">
 				<div>
 					<div className="collective-prose">
-						<Paragraphs lines={pohhuManifestoBeforeCore.slice(1)} />
-						<Paragraphs lines={pohhuManifestoAfterCore} />
+						<Paragraphs
+							lines={copy.pohhuManifestoBeforeCore.slice(1)}
+						/>
+						<Paragraphs lines={copy.pohhuManifestoAfterCore} />
 					</div>
 					<aside
 						id="pohhu-aleksandri-pub"
@@ -101,7 +107,9 @@ function Manifesto() {
 					className="collective-credits"
 					aria-labelledby="early-lineup-heading"
 				>
-					<h3 id="early-lineup-heading">{pohhuFoundingCoreIntro}</h3>
+					<h3 id="early-lineup-heading">
+						{copy.pohhuFoundingCoreIntro}
+					</h3>
 					<ul className="collective-members">
 						{pohhuFoundingCore.map(({ name, aliases }) => (
 							<li key={name}>
@@ -118,18 +126,24 @@ function Manifesto() {
 	);
 }
 
-function PhysicalReleases() {
+function PhysicalReleases({ locale, copy }: ChapterProps) {
+	const t = translator(locale);
+	const fundedReleases = fundedReleasesFor(locale);
 	return (
-		<Chapter id="pohhu-physical-media" title={pohhuPhysicalMediaDivider}>
+		<Chapter
+			locale={locale}
+			id="pohhu-physical-media"
+			title={copy.pohhuPhysicalMediaDivider}
+		>
 			<div className="collective-discography">
 				<div className="collective-prose">
-					<Paragraphs lines={pohhuFundedReleasesIntro} />
-					<Paragraphs lines={pohhuFundingModel} />
+					<Paragraphs lines={copy.pohhuFundedReleasesIntro} />
+					<Paragraphs lines={copy.pohhuFundingModel} />
 				</div>
 				<div>
 					<h3 id="pohhu-963-records" className="collective-subhead">
 						<FormattedText
-							text={pohhuFundedReleasesSubsectionTitle}
+							text={copy.pohhuFundedReleasesSubsectionTitle}
 						/>
 					</h3>
 					<ul className="collective-releases">
@@ -178,13 +192,22 @@ function PhysicalReleases() {
 									</p>
 									<div className="collective-release__links">
 										<a
-											href={releasePath(release)}
+											href={localPath(
+												releasePath(release),
+												locale
+											)}
 											className="music-details-link"
 										>
-											Release details
+											{t(
+												"Release details",
+												"Väljaande info"
+											)}
 											<span className="sr-only">
 												{" "}
-												for {release.title}
+												{t(
+													"for " + release.title,
+													release.title
+												)}
 											</span>
 											<ArrowRightIcon aria-hidden="true" />
 										</a>
@@ -197,7 +220,10 @@ function PhysicalReleases() {
 											Spotify
 											<span className="sr-only">
 												{" "}
-												for {release.title}
+												{t(
+													"for " + release.title,
+													release.title
+												)}
 											</span>
 											<ArrowUpRightIcon aria-hidden="true" />
 										</a>
@@ -212,18 +238,26 @@ function PhysicalReleases() {
 	);
 }
 
-function Merch() {
-	const merch = kevilniusMerch;
+function Merch({ locale, copy }: ChapterProps) {
+	const t = translator(locale);
+	const merch = kevilniusMerchFor(locale);
 	return (
-		<Chapter id="pohhu-merch" title={pohhuMerchDivider}>
+		<Chapter
+			locale={locale}
+			id="pohhu-merch"
+			title={copy.pohhuMerchDivider}
+		>
 			<div id="pohhu-kevilnius-merch" className="collective-product">
 				<figure>
 					<MerchProductCarousel
 						items={merch.gallery}
-						label="Kevilnius merch photos"
+						label={t(
+							"Kevilnius merch photos",
+							"Kevilniuse särgi fotod"
+						)}
 					/>
 					<figcaption>
-						Model{" "}
+						{t("Model", "Modell")}{" "}
 						<a href={merch.modelCredit.instagramUrl}>
 							{merch.modelCredit.name} · @
 							{merch.modelCredit.instagramHandle}
@@ -235,12 +269,16 @@ function Merch() {
 					<h3 className="collective-product__title">{merch.title}</h3>
 					<p className="collective-price">
 						<strong>
-							<span className="sr-only">Sale price </span>
+							<span className="sr-only">
+								{t("Sale price ", "Soodushind ")}
+							</span>
 							{merch.price}
 							{merch.currency}
 						</strong>
 						<s>
-							<span className="sr-only">Original price </span>
+							<span className="sr-only">
+								{t("Original price ", "Tavahind ")}
+							</span>
 							{merch.compareAtPrice}
 							{merch.currency}
 						</s>
@@ -276,11 +314,14 @@ function Merch() {
 	);
 }
 
-function Exhibition() {
+function Exhibition({ locale, copy }: ChapterProps) {
+	const t = translator(locale);
+	const kiviArtShow = kiviArtShowFor(locale);
 	return (
 		<Chapter
+			locale={locale}
 			id="pohhu-exhibitions-events"
-			title={pohhuExhibitionsEventsDivider}
+			title={copy.pohhuExhibitionsEventsDivider}
 		>
 			<div className="collective-exhibition">
 				<div>
@@ -292,10 +333,10 @@ function Exhibition() {
 					</div>
 					<div className="collective-event-links">
 						<a
-							href="/music/kivi-baar"
+							href={localPath("/music/kivi-baar", locale)}
 							className="collective-link music-details-link"
 						>
-							Photo archive →
+							{t("Photo archive", "Fotoarhiiv")} →
 						</a>
 						{kiviArtShow.links.map(link => (
 							<a
@@ -311,16 +352,29 @@ function Exhibition() {
 				</div>
 				<ImageLightboxGallery
 					items={kiviArtShow.gallery}
-					dialogLabel="Kivi Baar art show gallery"
+					dialogLabel={t(
+						"Kivi Baar art show gallery",
+						"Kivi Baari kunstinäituse galerii"
+					)}
 				/>
 			</div>
 		</Chapter>
 	);
 }
 
-function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
+function Lineup({
+	artistMeta,
+	locale,
+	copy
+}: ChapterProps & { artistMeta: SpotifyArtistsMetaFile }) {
+	const t = translator(locale);
+	const certifiedArtists = certifiedArtistsFor(locale);
 	return (
-		<Chapter id="pohhu-lineup" title={pohhuLineupDivider}>
+		<Chapter
+			locale={locale}
+			id="pohhu-lineup"
+			title={copy.pohhuLineupDivider}
+		>
 			{certifiedArtists.map(profile => {
 				const artist = artistMeta.artists[profile.spotifyId];
 				const name = artist?.name || profile.name;
@@ -350,7 +404,12 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 								<p>{profile.bio}</p>
 							</div>
 							<a className="collective-link" href={url}>
-								Listen to {name} on Spotify
+								{t(
+									`Listen to ${name} on Spotify`,
+									name === "Kevilnius"
+										? "Kuula Kevilniuse muusikat Spotifys"
+										: `Kuula Spotifys – ${name}`
+								)}
 							</a>
 							{profile.playlist?.enabled && (
 								<PohhuSpotifyPlayer
@@ -370,10 +429,14 @@ function Lineup({ artistMeta }: { artistMeta: SpotifyArtistsMetaFile }) {
 }
 
 export default function PohhuSection({
-	artistMeta
+	artistMeta,
+	locale = "en"
 }: {
 	artistMeta: SpotifyArtistsMetaFile;
+	locale?: Locale;
 }) {
+	const copy = musicText(locale);
+	const t = translator(locale);
 	return (
 		<article className="collective" aria-labelledby="pohhu-heading">
 			<header className="collective-intro">
@@ -381,29 +444,41 @@ export default function PohhuSection({
 					<h1 id="pohhu-heading" className="pohhu-wordmark">
 						$.pohhu¥
 					</h1>
-					<p className="collective-motto">will take over the world</p>
+					<p className="collective-motto">
+						{t("will take over the world", "vallutab maailma")}
+					</p>
 					<p className="collective-lede">
-						<FormattedText text={pohhuManifestoBeforeCore[0]} />
+						<FormattedText
+							text={copy.pohhuManifestoBeforeCore[0]}
+						/>
 					</p>
 				</div>
 				<figure className="collective-opening-photo">
 					<div>
-						<MusicOpeningPhoto />
+						<MusicOpeningPhoto locale={locale} />
 					</div>
 					<figcaption>
-						<a href="/music/kivi-baar">Kivi Baar, Tartu</a>
-						<time dateTime="2026-01-07">7 January 2026</time>
+						<a href={localPath("/music/kivi-baar", locale)}>
+							Kivi Baar, Tartu
+						</a>
+						<time dateTime="2026-01-07">
+							{t("7 January 2026", "7. jaanuar 2026")}
+						</time>
 					</figcaption>
 				</figure>
 			</header>
 			<div className="collective-layout">
 				<MusicChapterNav />
 				<div className="collective-chapters">
-					<Manifesto />
-					<PhysicalReleases />
-					<Merch />
-					<Exhibition />
-					<Lineup artistMeta={artistMeta} />
+					<Manifesto locale={locale} copy={copy} />
+					<PhysicalReleases locale={locale} copy={copy} />
+					<Merch locale={locale} copy={copy} />
+					<Exhibition locale={locale} copy={copy} />
+					<Lineup
+						locale={locale}
+						copy={copy}
+						artistMeta={artistMeta}
+					/>
 				</div>
 			</div>
 		</article>

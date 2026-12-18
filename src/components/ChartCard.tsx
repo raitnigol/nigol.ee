@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 import type { RankedArtist, RankedTrack } from "../lib/listeningHistory";
 
 export function ChartCard({
@@ -8,6 +10,7 @@ export function ChartCard({
 	item: RankedTrack | RankedArtist;
 	rank: number;
 }) {
+	const t = translator(useLocale());
 	const track = "artists" in item ? item : null;
 	const caption =
 		track && [track.artists, track.year].filter(Boolean).join(" · ");
@@ -37,7 +40,7 @@ export function ChartCard({
 			</span>
 			<span className="rr-chart-info">
 				<span className="rr-chart-rank">
-					<span className="rr-sr">Rank </span>
+					<span className="rr-sr">{t("Rank ", "Koht ")}</span>
 					{String(rank).padStart(2, "0")}
 				</span>
 				<span className="rr-chart-name">{item.name}</span>

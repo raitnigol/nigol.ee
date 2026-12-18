@@ -1,5 +1,7 @@
 "use client";
 
+import { localPath, translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
 import { type ReactNode, useEffect, useState } from "react";
 
 export function CopyLink({
@@ -13,6 +15,8 @@ export function CopyLink({
 	icon?: ReactNode;
 	className: string;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const [status, setStatus] = useState("");
 	useEffect(() => {
 		if (status !== "copied") return;
@@ -25,7 +29,10 @@ export function CopyLink({
 				className={className}
 				type="button"
 				onClick={async () => {
-					const url = new URL(href, location.origin).href;
+					const url = new URL(
+						localPath(href, locale),
+						location.origin
+					).href;
 					try {
 						await navigator.clipboard.writeText(url);
 						setStatus("copied");
@@ -36,12 +43,14 @@ export function CopyLink({
 			>
 				{icon}
 				<span aria-live="polite">
-					{status === "copied" ? "Link copied" : label}
+					{status === "copied"
+						? t("Link copied", "Link kopeeritud")
+						: label}
 				</span>
 			</button>
 			{status && status !== "copied" && (
 				<input
-					aria-label="Copy link manually"
+					aria-label={t("Copy link manually", "Kopeeri link käsitsi")}
 					className="manual-share"
 					readOnly
 					value={status}

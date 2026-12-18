@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "./useLocale";
+import { translator } from "../lib/i18n";
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -19,6 +21,8 @@ export function ImageLightboxGallery({
 	items,
 	dialogLabel
 }: ImageLightboxGalleryProps) {
+	const locale = useLocale();
+	const t = translator(locale);
 	const [openIndex, setOpenIndex] = useState<number | null>(null);
 	const posterIndex = items.findIndex(item => item.banner);
 
@@ -31,7 +35,10 @@ export function ImageLightboxGallery({
 						? "pohhu-event-photos__link pohhu-event-poster focus-ring"
 						: "pohhu-event-photos__link focus-ring"
 				}
-				aria-label={`Enlarge ${item.alt}`}
+				aria-label={t(
+					`Enlarge ${item.alt}`,
+					`Suurenda pilti – ${item.alt}`
+				)}
 				aria-haspopup="dialog"
 				onClick={event => {
 					if (
@@ -62,7 +69,10 @@ export function ImageLightboxGallery({
 	return (
 		<>
 			{posterIndex >= 0 && photoLink(items[posterIndex], posterIndex)}
-			<ul className="pohhu-event-photos" aria-label="Event photos">
+			<ul
+				className="pohhu-event-photos"
+				aria-label={t("Event photos", "Ürituse fotod")}
+			>
 				{items.map(
 					(item, index) =>
 						index !== posterIndex && (

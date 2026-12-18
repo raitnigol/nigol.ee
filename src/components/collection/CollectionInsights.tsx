@@ -1,6 +1,11 @@
 "use client";
+import { localPath, translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { historyFormats } from "./historyFormats";
+import { recordValue } from "../../lib/recordLabels";
 import { artistPath } from "../../lib/catalogue";
 import {
 	milestones,
@@ -12,16 +17,6 @@ import type { Series, CountPoint } from "../../lib/collectionHistory";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 
 const views = ["Artists", "Decades", "Territories", "Changes"] as const;
-const month = new Intl.DateTimeFormat("en-GB", {
-	month: "short",
-	year: "numeric",
-	timeZone: "Europe/Tallinn"
-});
-const date = new Intl.DateTimeFormat("en-GB", {
-	dateStyle: "medium",
-	timeZone: "Europe/Tallinn"
-});
-
 function Growth({
 	points,
 	asOf,
@@ -31,6 +26,9 @@ function Growth({
 	asOf: number;
 	series: Series;
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
+	const { date, month } = historyFormats[locale];
 	const [interval, choose] = useState<Interval>("month");
 	const rows = periodChanges(points, asOf, series, interval);
 	const steps = milestones(points, series);
@@ -40,7 +38,7 @@ function Growth({
 				<div
 					className="insight-switch"
 					role="group"
-					aria-label="Group changes by"
+					aria-label={t("Group changes by", "Rühmita muutused")}
 				>
 					{(["month", "year"] as const).map(key => (
 						<button
@@ -49,22 +47,31 @@ function Growth({
 							aria-pressed={interval === key}
 							onClick={() => choose(key)}
 						>
-							{key === "month" ? "Monthly" : "Yearly"}
+							{key === "month"
+								? t("Monthly", "Kuude kaupa")
+								: t("Yearly", "Aastate kaupa")}
 						</button>
 					))}
 				</div>
 				<table>
 					<caption className="rr-sr">
-						Net changes in copy count by {interval}, Tallinn time
+						{t(
+							`{t("Net","Muutus")} changes in copy count by ${interval}, Tallinn time`,
+							interval === "month"
+								? "Plaatide arvu muutus kuude kaupa Tallinna aja järgi"
+								: "Plaatide arvu muutus aastate kaupa Tallinna aja järgi"
+						)}
 					</caption>
 					<thead>
 						<tr>
 							<th scope="col">
-								{interval === "month" ? "Month" : "Year"}
+								{interval === "month"
+									? t("Month", "Kuu")
+									: t("Year", "Aasta")}
 							</th>
-							<th scope="col">Start</th>
-							<th scope="col">End</th>
-							<th scope="col">Net</th>
+							<th scope="col">{t("Start", "Algus")}</th>
+							<th scope="col">{t("End", "Lõpp")}</th>
+							<th scope="col">{t("Net", "Muutus")}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -86,21 +93,32 @@ function Growth({
 					</tbody>
 				</table>
 				<p>
-					From {date.format(points[0].at)}, Tallinn time. Only periods
-					with recorded counts and the current period are shown.
+					{t(
+						`From ${date.format(
+							points[0].at
+						)}, Tallinn time. Only periods with recorded counts and the current period are shown.`,
+						`Alates ${date.format(
+							points[0].at
+						)} Tallinna aja järgi. Tabelis on praegune periood ja varasemad perioodid, mille kohta on andmeid.`
+					)}
 				</p>
 			</div>
 			<div>
-				<h4>Milestones</h4>
+				<h4>{t("Milestones", "Verstapostid")}</h4>
 				<ul>
 					{steps.map(({ at, threshold, observed }) => (
 						<li key={threshold}>
 							<span>
-								{threshold ? "Reached " : "First count "}
+								{threshold
+									? t("Reached ", "Täitus ")
+									: t("First count ", "Esimene loendus ")}
 								<strong>{threshold || observed}</strong>
 								{threshold > 0 &&
 									threshold !== observed &&
-									" (" + observed + " total)"}
+									t(
+										` (${observed} total)`,
+										` (kokku ${observed})`
+									)}
 							</span>
 							<time dateTime={new Date(at).toISOString()}>
 								{date.format(at)}
@@ -108,7 +126,12 @@ function Growth({
 						</li>
 					))}
 				</ul>
-				<p>New highs in steps of 25, starting after the first count.</p>
+				<p>
+					{t(
+						"New highs in steps of 25, starting after the first count.",
+						"Pärast esimest loendust märgin üles iga uue 25 plaadi piiri."
+					)}
+				</p>
 			</div>
 		</div>
 	);
@@ -125,11 +148,15 @@ function Breakdown({
 	label: string;
 	unit: string;
 }) {
+	const t = translator(useLocale());
 	const max = Math.max(1, ...rows.map(row => row.value));
 	return (
 		<table className="insight-bars">
 			<caption className="rr-sr">
-				{label} by number of {unit.toLowerCase()}
+				{t(
+					`${label} by number of ${unit.toLowerCase()}`,
+					`${label} – ${unit.toLowerCase()}`
+				)}
 			</caption>
 			<thead>
 				<tr>
@@ -178,17 +205,30 @@ export function CollectionInsights({
 	series: Series;
 	history?: { points: CountPoint[]; asOf: number };
 }) {
+	const locale = useLocale();
+	const t = translator(locale);
+	const titles = {
+		Artists: t("Artists", "Artistid"),
+		Decades: t("Decades", "Kümnendid"),
+		Territories: t("Territories", "Piirkonnad"),
+		Changes: t("Changes", "Muutused")
+	};
 	const [view, choose] = useState<(typeof views)[number]>("Artists");
 	const stats = useMemo(() => shelfStats(records, series), [records, series]);
+	const withoutTerritory = stats.confirmed - stats.known;
+	const unconfirmed = stats.editions - stats.confirmed;
+	const undated = stats.copies - stats.dated;
 	const figures = [
-		["Copies", stats.copies],
-		["Album titles", stats.titles],
-		["Listed editions", stats.editions],
-		["Artist credits", stats.artists.length]
+		[t("Copies", "Eksemplare"), stats.copies],
+		[t("Album titles", "Albumeid"), stats.titles],
+		[t("Listed editions", "Eri väljaandeid"), stats.editions],
+		[t("Artist credits", "Esitajaid"), stats.artists.length]
 	] as const;
 	return (
 		<div className="rr-insights">
-			<h3 className="rr-sr">Collection statistics</h3>
+			<h3 className="rr-sr">
+				{t("Collection statistics", "Plaadikogu statistika")}
+			</h3>
 			<dl>
 				{figures.map(([name, total]) => (
 					<div key={name}>
@@ -200,7 +240,7 @@ export function CollectionInsights({
 			<div
 				className="insight-switch"
 				role="group"
-				aria-label="Collection breakdown"
+				aria-label={t("Collection breakdown", "Plaadikogu jaotus")}
 			>
 				{views.map(v => (
 					<button
@@ -209,7 +249,7 @@ export function CollectionInsights({
 						aria-pressed={v === view}
 						onClick={() => choose(v)}
 					>
-						{v}
+						{titles[v]}
 					</button>
 				))}
 			</div>
@@ -219,70 +259,110 @@ export function CollectionInsights({
 						<Growth {...history} series={series} />
 					) : (
 						<p>
-							Changes need a recorded count. The current shelf is
-							still available.
+							{t(
+								"Changes need a recorded count. The current shelf is still available.",
+								"Muutuste näitamiseks on vaja vähemalt üht loendust. Praegust plaadikogu saad endiselt sirvida."
+							)}
 						</p>
 					)
 				) : !stats.copies ? (
-					<p>No copies in this format.</p>
+					<p>
+						{t(
+							"No copies in this format.",
+							"Selles formaadis plaate pole."
+						)}
+					</p>
 				) : view === "Artists" ? (
 					<>
 						<Breakdown
-							label="Most collected"
-							unit="Copies"
+							label={t(
+								"Most collected",
+								"Enim esindatud artistid"
+							)}
+							unit={t("Copies", "Eksemplare")}
 							rows={stats.artists.slice(0, 5).map(a => ({
 								label: a.artist,
 								value: a.count,
-								href: artistPath(a.artist)
+								href: localPath(artistPath(a.artist), locale)
 							}))}
 						/>
 						<p>
-							{stats.confirmed} of {stats.editions} catalogue
-							entries have confirmed edition details. Titles are
-							grouped by album name and artist. A joint credit
-							counts once.{" "}
-							<Link prefetch={false} href="/records/artists">
-								All artists →
+							{t(
+								`${stats.confirmed} of ${stats.editions} catalogue entries have confirmed edition details. Titles are grouped by album name and artist. A joint credit counts once.`,
+								`Kataloogi ${stats.editions} kirjest on ${stats.confirmed} puhul väljaande andmed kinnitatud. Albumid on rühmitatud pealkirja ja artisti järgi. Mitme artisti koostöö läheb arvesse ühe esitajana.`
+							)}{" "}
+							<Link
+								prefetch={false}
+								href={localPath("/records/artists", locale)}
+							>
+								{t("All artists →", "Kõik artistid →")}
 							</Link>
 						</p>
 					</>
 				) : view === "Decades" ? (
 					<>
 						<Breakdown
-							label="Album release decade"
-							unit="Copies"
-							rows={stats.decades}
+							label={t(
+								"Album release decade",
+								"Albumi ilmumiskümnend"
+							)}
+							unit={t("Copies", "Eksemplare")}
+							rows={stats.decades.map(row => ({
+								...row,
+								label: t(
+									row.label,
+									row.label.replace(/s$/, ". aastad")
+								)
+							}))}
 						/>
 						<p>
-							{stats.dated} of {stats.copies} copies have an album
-							year. {stats.copies - stats.dated} unknown. Reissue
-							dates do not change the decade.
+							{t(
+								`${stats.dated} of ${stats.copies} copies have an album year. ${undated} unknown. Reissue dates do not change the decade.`,
+								`${stats.copies} plaadist on albumi ilmumisaasta teada ${stats.dated} puhul. Teadmata on see ${undated} puhul. Kordusväljaande aasta kümnendit ei muuda.`
+							)}
 						</p>
 					</>
 				) : (
 					<>
 						{stats.territories.length > 0 && (
 							<Breakdown
-								label="Release territory"
-								unit="Editions"
-								rows={stats.territories}
+								label={t(
+									"Release territory",
+									"Väljaande müügipiirkond"
+								)}
+								unit={t("Editions", "Väljaandeid")}
+								rows={stats.territories.map(row => ({
+									...row,
+									label: recordValue(row.label, locale)
+								}))}
 							/>
 						)}
 						<p>
 							<strong>
-								{stats.known} of {stats.editions}
+								{stats.known}
+								{t(" of ", " / ")}
+								{stats.editions}
 							</strong>{" "}
-							editions have a known release territory.{" "}
-							{stats.confirmed > stats.known &&
-								stats.confirmed -
-									stats.known +
-									" confirmed without a territory. "}
-							{stats.editions > stats.confirmed &&
-								stats.editions -
-									stats.confirmed +
-									" unconfirmed. "}
-							These are release markets. Pressing locations may
-							differ.
+							{t(
+								"editions have a known release territory.",
+								"väljaande puhul on müügipiirkond teada."
+							)}{" "}
+							{withoutTerritory > 0 &&
+								t(
+									`${withoutTerritory} confirmed without a territory. `,
+									`${withoutTerritory} kinnitatud väljaande müügipiirkond pole teada. `
+								)}
+							{unconfirmed > 0 &&
+								t(
+									`${unconfirmed} unconfirmed. `,
+									unconfirmed === 1
+										? "Kinnitamata on üks väljaanne. "
+										: `Kinnitamata on ${unconfirmed} väljaannet. `
+								)}
+							{t(
+								"These are release markets. Pressing locations may differ.",
+								"Müügipiirkond ja plaadi tootmiskoht võivad erineda."
+							)}
 						</p>
 					</>
 				)}

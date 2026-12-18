@@ -3,7 +3,10 @@
 import { useInView } from "react-intersection-observer";
 import useSWR from "swr";
 import { previewSize, type CollectionPreview } from "../lib/collectionPreview";
-import { formatNames, recordPath } from "../lib/recordPath";
+import { type Locale, translator } from "../lib/i18n";
+import { shelfHeading, shelfRetry } from "../lib/homeTerminal";
+import { unit } from "./collection/collectionLabels";
+import { recordPath } from "../lib/recordPath";
 import { RecordArt } from "./collection/RecordArt";
 import { IntentLink } from "./IntentLink";
 
@@ -13,7 +16,8 @@ async function fetchPreview(url: string): Promise<CollectionPreview> {
 	return response.json();
 }
 
-export function HomeShelf() {
+export function HomeShelf({ locale }: { locale: Locale }) {
+	const t = translator(locale);
 	const { ref, inView } = useInView({
 		rootMargin: "400px",
 		fallbackInView: true
@@ -36,24 +40,21 @@ export function HomeShelf() {
 			aria-labelledby="shelf-heading"
 		>
 			<div className="home-section__heading">
-				<h2 id="shelf-heading">Latest on my shelf</h2>
+				<h2 id="shelf-heading">{shelfHeading(locale)}</h2>
 				<p className="home-command" aria-hidden="true">
 					<b>$</b> cat shelf.txt
 				</p>
 				{counts && (
 					<nav
 						className="home-shelf__counts"
-						aria-label="Collection by format"
+						aria-label={t(
+							"Collection by format",
+							"Kogu formaadi järgi"
+						)}
 					>
 						{(["cd", "vinyl", "mixed"] as const).map(format => {
 							const amount = counts[format];
 							if (format === "mixed" && !amount) return null;
-							const name =
-								format === "cd"
-									? "CD"
-									: format === "mixed"
-									? "mixed set"
-									: "vinyl record";
 							return (
 								<IntentLink
 									className="focus-ring"
@@ -66,35 +67,46 @@ export function HomeShelf() {
 									>
 										&gt;
 									</span>
-									<strong>{amount}</strong> {name}
-									{amount === 1 ? "" : "s"}
+									<strong>{amount}</strong>{" "}
+									{unit(format, amount, locale)}
 								</IntentLink>
 							);
 						})}
 						<IntentLink
 							className="focus-ring shelf-log"
 							href="/physical-media#collection-history"
+							aria-label={t(
+								"history of my collection",
+								"Plaadikogu ajalugu"
+							)}
 						>
 							<span aria-hidden="true">$</span>{" "}
-							<span>history</span>
-							<span className="sr-only"> of my collection</span>
+							<span>{t("history", "ajalugu")}</span>
 						</IntentLink>
 					</nav>
 				)}
 			</div>
 			{error ? (
 				<p role="status">
-					Couldn’t load the shelf.{" "}
+					{t(
+						"Couldn’t load the shelf.",
+						"Riiuli laadimine ebaõnnestus."
+					)}{" "}
 					<button
 						type="button"
 						className="focus-ring"
 						onClick={() => void mutate()}
 					>
-						Try again
+						{shelfRetry(locale)}
 					</button>
 				</p>
 			) : covers?.length === 0 ? (
-				<p>No covers to show yet.</p>
+				<p>
+					{t(
+						"No covers to show yet.",
+						"Plaadikaasi pole veel näidata."
+					)}
+				</p>
 			) : (
 				<ul className="home-shelf__covers" aria-busy={!covers}>
 					{covers
@@ -112,7 +124,7 @@ export function HomeShelf() {
 										<span>
 											{record.artist}{" "}
 											<span className="sr-only">
-												{formatNames[record.format]}
+												{unit(record.format, 1, locale)}
 											</span>
 										</span>
 									</IntentLink>

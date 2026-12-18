@@ -138,6 +138,10 @@
 	font-weight: 600;
 	white-space: nowrap;
 }
+/* Allow the two longer Estonian labels to fit on narrow panels. */
+.art-actions:lang(et) > * {
+	padding-inline: 0.55rem;
+}
 .art-actions a {
 	flex: 1;
 	border-color: transparent;
@@ -258,12 +262,12 @@
 	border: 1px solid #fff9;
 }
 .art-picker__sample::after {
-	content: "Click to copy";
+	content: attr(data-mouse);
 	color: var(--text-muted);
 }
 @media (pointer: coarse) {
 	.art-picker__sample::after {
-		content: "Tap to copy";
+		content: attr(data-touch);
 	}
 }
 .art-notice {
@@ -338,6 +342,9 @@
 	}
 	.art-specs {
 		font-size: 0.75rem;
+	}
+	.art-actions:lang(et) > * {
+		padding-inline: 0.25rem;
 	}
 	.art-actions {
 		gap: 0.5rem;

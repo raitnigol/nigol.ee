@@ -1,14 +1,26 @@
+import staticPages from "./data/staticPages.json";
+import { basePath } from "./lib/i18n";
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy } from "./lib/contentSecurity.mjs";
 
 // Only these routes render on request. The static pages get hashes at build time.
 export const config = {
-	matcher: ["/physical-media", "/records/:path*", "/music/releases/:slug"]
+	matcher: [
+		"/physical-media",
+		"/records/:path*",
+		"/music/releases/:slug",
+		"/et/:path*"
+	]
 };
 
 export function proxy(request: NextRequest) {
 	if (process.env.NODE_ENV !== "production") return NextResponse.next();
+	// The Estonian catch-all also needs a nonce for dynamic 404s. Leave
+	// prerendered pages, metadata and social images to their own headers.
+	const path = basePath(request.nextUrl.pathname);
+	if (staticPages.includes(path) || /\.(png|xml)$/.test(path))
+		return NextResponse.next();
 	const nonce = randomBytes(18).toString("base64");
 	const policy = contentSecurityPolicy({
 		nonce,

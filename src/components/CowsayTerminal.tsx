@@ -3,9 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { COPYPASTA_LAST_ID_KEY, pickCopypasta } from "../lib/copypasta";
 import { cowsay, getCowsayMaxWidth } from "../lib/cowsay";
+import { type Locale, translator } from "../lib/i18n";
 import { TerminalCommand } from "./TerminalWindow";
 
-export function CowsayTerminal({ initial }: { initial: string[] }) {
+export function CowsayTerminal({
+	initial,
+	locale
+}: {
+	initial: string[];
+	locale: Locale;
+}) {
+	const t = translator(locale);
 	const artRef = useRef<HTMLPreElement>(null);
 	const lastId = useRef<string | null>(null);
 	const [paragraphs, setParagraphs] = useState(initial);
@@ -61,12 +69,20 @@ export function CowsayTerminal({ initial }: { initial: string[] }) {
 					className="home-cowsay-random focus-ring"
 					onClick={() => setRoll(value => value + 1)}
 					aria-controls="cow-output"
+					aria-label={t(
+						"cowsay --random",
+						"cowsay --random – näita juhuslikku tsitaati"
+					)}
 				>
 					cowsay --random <span aria-hidden="true">↵</span>
 				</button>
 			}
 		>
-			<blockquote className="home-terminal__cowsay" id="cow-output">
+			<blockquote
+				className="home-terminal__cowsay"
+				id="cow-output"
+				lang="en"
+			>
 				<pre ref={artRef} aria-hidden>
 					{cowsay(message, width)}
 				</pre>
@@ -74,7 +90,14 @@ export function CowsayTerminal({ initial }: { initial: string[] }) {
 					{message}
 				</span>
 			</blockquote>
-			{error && <p role="status">Couldn’t load a quote. Try again.</p>}
+			{error && (
+				<p role="status">
+					{t(
+						"Couldn’t load a quote. Try again.",
+						"Tsitaadi laadimine ebaõnnestus. Proovi uuesti."
+					)}
+				</p>
+			)}
 		</TerminalCommand>
 	);
 }

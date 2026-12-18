@@ -1,5 +1,7 @@
 "use client";
 
+import { translator } from "../../lib/i18n";
+import { useLocale } from "../useLocale";
 import Image, { getImageProps } from "next/image";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 
@@ -89,6 +91,7 @@ export function RecordArt({
 }
 
 export function SpotifyLink({ record }: { record: ShelfRecord }) {
+	const t = translator(useLocale());
 	if (!record.spotifyUrl) return null;
 	return (
 		<a
@@ -104,18 +107,22 @@ export function SpotifyLink({ record }: { record: ShelfRecord }) {
 				width={20}
 				height={20}
 			/>
-			Open in Spotify
+			{t("Open in Spotify", "Ava Spotifys")}
 		</a>
 	);
 }
 
 export function SpotifyEmbed({ record }: { record: ShelfRecord }) {
+	const t = translator(useLocale());
 	if (!record.spotifyId || !record.spotifyType || !record.spotifyUrl)
 		return null;
 	return (
 		<iframe
 			className="rr-embed"
-			title={`${record.title} by ${record.artist} on Spotify`}
+			title={t(
+				`${record.title} by ${record.artist} on Spotify`,
+				`${record.artist} – ${record.title} Spotifys`
+			)}
 			src={`https://open.spotify.com/embed/${record.spotifyType}/${record.spotifyId}?theme=0`}
 			allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
 			allowFullScreen

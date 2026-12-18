@@ -105,6 +105,9 @@
 	grid-template-columns: 6ch 1fr;
 	padding-block: 0.25rem;
 }
+.terminal-stack:lang(et) > div {
+	grid-template-columns: 9ch minmax(0, 1fr);
+}
 .terminal-stack dt {
 	color: var(--home-mint);
 }

@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 
 import { physicalReleases, releasePath } from "../data/pohhu";
 import { posts } from "../data/writing";
-import { SITE_URL } from "../lib/site";
+import { languageUrls } from "../lib/metadata";
+import { locales } from "../lib/i18n";
 
 export default function sitemap(): MetadataRoute.Sitemap {
 	const paths = [
@@ -17,9 +18,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/blog",
 		...posts.map(post => post.path),
 		"/network",
-		"/et",
 		"/colophon"
 	];
 
-	return paths.map(path => ({ url: new URL(path, SITE_URL).href }));
+	return paths.flatMap(path => {
+		const languages = languageUrls(path);
+		return locales.map(locale => ({
+			url: languages[locale],
+			alternates: { languages }
+		}));
+	});
 }

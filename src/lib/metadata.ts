@@ -1,60 +1,99 @@
-import { formatNames, recordPath } from "./recordPath";
+import { localPath, translator, type Locale } from "./i18n";
+import { formatName, recordValue } from "./recordLabels";
+import { recordPath } from "./recordPath";
 import type { PublishedRecord } from "./publishedRecord";
-import { firstPost, networkPost } from "../data/writing";
+import { firstPost, networkPost, postFor } from "../data/writing";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
 
-const sectionCards: Record<string, { url: string; alt: string }> = {
-	"/": {
-		url: SITE_URL + "/profile.png",
-		alt: "Rait Nigol, CISO and System Administrator at the Estonian Internet Foundation, beside a blue server stack"
-	},
-	[networkPost.path]: {
-		url: SITE_URL + networkPost.image,
-		alt: networkPost.title + " by Rait Nigol"
-	},
-	"/network": {
-		url: SITE_URL + "/network.png",
-		alt: "One visit to nigol.ee, from DNS to the record shelf. A computer connects to a server over HTTPS."
-	},
-	"/music": {
-		url: SITE_URL + "/music.png",
-		alt: "$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar."
-	},
-	[firstPost.path]: {
-		url: SITE_URL + firstPost.image,
-		alt: firstPost.title + " by Rait Nigol"
-	},
-	"/digital-art": {
-		url: SITE_URL + "/digital-art.png",
-		alt: "Digital art by Rait Nigol. Pink blossoms and butterflies with the artwork’s colour palette."
-	}
-};
+export function languageUrls(path: string) {
+	const en = new URL(localPath(path, "en"), SITE_URL).href;
+	return {
+		en,
+		et: new URL(localPath(path, "et"), SITE_URL).href,
+		"x-default": en
+	};
+}
+
+function sectionCard(path: string, locale: Locale) {
+	const t = translator(locale);
+	const card = (file: string, alt: string) => ({
+		url: SITE_URL + (locale === "et" ? "/et" : "") + file,
+		alt
+	});
+	if (path === "/")
+		return {
+			url: SITE_URL + t("/profile.png", "/et.png"),
+			alt: t(
+				"Rait Nigol, CISO and System Administrator at the Estonian Internet Foundation, beside a blue server stack",
+				"Rait Nigol, Eesti Interneti Sihtasutuse infoturbejuht ja süsteemiadministraator. Paremal on sinised serverid."
+			)
+		};
+	if (
+		path === "/physical-media" ||
+		path === "/records" ||
+		path.startsWith("/records/")
+	)
+		return card(
+			"/collection.png",
+			t(
+				"Rait Nigol’s CD and vinyl collection with a record and a compact disc",
+				"Rait Nigoli plaadikogu. Vinüülplaat ja CD."
+			)
+		);
+	if (path === "/network")
+		return card(
+			"/network.png",
+			t(
+				"One visit to nigol.ee, from DNS to the record shelf. A computer connects to a server over HTTPS.",
+				"Üks käik lehele nigol.ee, DNS-ist plaadiriiulini. Arvuti loob serveriga HTTPS-ühenduse."
+			)
+		);
+	if (path === "/music" || path.startsWith("/music/"))
+		return card(
+			"/music.png",
+			t(
+				"$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar.",
+				"$.pohhu¥, Tartu. Kollektiivi tätoveering Kivi Baari näitusefoto ees."
+			)
+		);
+	if (path === "/digital-art")
+		return card(
+			"/digital-art.png",
+			t(
+				"Digital art by Rait Nigol. Pink blossoms and butterflies with the artwork’s colour palette.",
+				"Rait Nigoli digikunst. Roosad õied, liblikad ja teose värvipalett."
+			)
+		);
+	const post = [firstPost, networkPost].find(p => p.path === path);
+	if (post)
+		return card(
+			post.image,
+			postFor(post, locale).title + t(" by Rait Nigol", " – Rait Nigol")
+		);
+	if (locale === "et")
+		return { url: SITE_URL + "/et.png", alt: "Rait Nigol · nigol.ee" };
+	return { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
+}
 
 export function pageMetadata(
 	title: string,
 	description: string,
-	path: string
+	path: string,
+	locale: Locale = "en"
 ): Metadata {
-	const url = new URL(path, SITE_URL).href;
-	const collection =
-		path === "/physical-media" ||
-		path === "/records" ||
-		path.startsWith("/records/");
-	const image = collection
-		? {
-				url: SITE_URL + "/collection.png",
-				alt: "Rait Nigol’s CD and vinyl collection with a record and a compact disc"
-		  }
-		: sectionCards[path] ?? { url: DEFAULT_OG_IMAGE, alt: SITE_NAME };
+	const languages = languageUrls(path);
+	const url = languages[locale];
+	const image = sectionCard(path, locale);
 	const pageTitle = path === "/" ? title : `${title} · ${SITE_NAME}`;
 	return {
 		title: pageTitle,
 		description,
-		alternates: { canonical: url },
+		alternates: { canonical: url, languages },
 		openGraph: {
 			type: "website",
-			locale: "en_US",
+			locale: locale === "et" ? "et_EE" : "en_US",
+			alternateLocale: locale === "et" ? "en_US" : "et_EE",
 			siteName: SITE_NAME,
 			url,
 			title: pageTitle,
@@ -93,14 +132,19 @@ export function artworkMetadata(
 	};
 }
 
-export function recordMetadata(record: PublishedRecord): Metadata {
+export function recordMetadata(
+	record: PublishedRecord,
+	locale: Locale = "en"
+): Metadata {
 	const path = recordPath(record);
-	const format = formatNames[record.format];
+	const format = formatName(record.format, locale);
 	const number = record.catalogNumber?.split(" / ")[0];
 	const name = [
-		record.title + " by " + record.artist,
+		locale === "et"
+			? record.artist + " – " + record.title
+			: record.title + " by " + record.artist,
 		format,
-		number ?? record.color
+		number ?? recordValue(record.color, locale)
 	]
 		.filter(Boolean)
 		.join(" · ");
@@ -119,11 +163,15 @@ export function recordMetadata(record: PublishedRecord): Metadata {
 			record.title +
 			" (" +
 			edition +
-			") from Rait Nigol’s collection.",
-		path
+			translator(locale)(
+				") from Rait Nigol’s collection.",
+				") Rait Nigoli plaadikogust."
+			),
+		path,
+		locale
 	);
 	const image = {
-		url: SITE_URL + path + "/share.png",
+		url: SITE_URL + localPath(path, locale) + "/share.png",
 		alt: name,
 		width: 1200,
 		height: 630

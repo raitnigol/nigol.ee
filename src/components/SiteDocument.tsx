@@ -1,5 +1,5 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { useLocale } from "./useLocale";
 import type { ReactNode } from "react";
 
 // The route is available during prerendering and on soft navigation.
@@ -11,7 +11,7 @@ export function SiteDocument({
 	children: ReactNode;
 	className: string;
 }) {
-	const et = usePathname() === "/et";
+	const et = useLocale() === "et";
 	return (
 		<html
 			lang={et ? "et" : "en"}
