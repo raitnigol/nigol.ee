@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { firstPost, postDate } from "../data/writing";
+import { firstPost, posts, postDate } from "../data/writing";
 import { digitalArt } from "../data/digitalArt";
 import { physicalReleases, releasePath } from "../data/pohhu";
 import { socials } from "../data/socials";
@@ -113,13 +113,18 @@ const shortcuts: SearchHit[] = [
 		href: "/blog",
 		tags: "writing posts music tech collecting"
 	},
-	{
-		kind: "Post",
-		name: firstPost.title,
-		detail: postDate(firstPost.published),
-		href: firstPost.path,
-		tags: "blog website records catalogue pressing " + firstPost.summary
-	},
+	...posts.map(post => ({
+		kind: "Post" as const,
+		name: post.title,
+		detail: postDate(post.published),
+		href: post.path,
+		tags:
+			"blog website " +
+			(post.path === firstPost.path
+				? "records catalogue pressing "
+				: "network DNS HTTPS CDN ") +
+			post.summary
+	})),
 	{
 		kind: "Page",
 		name: "One visit to nigol.ee",

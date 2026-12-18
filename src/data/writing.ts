@@ -29,6 +29,7 @@ export const poem = {
 
 export const firstPost = {
 	path: "/blog/building-nigol-ee",
+	image: "/blog.png",
 	title: "Building nigol.ee, one record at a time",
 	author: "Rait Nigol",
 	published: "2026-12-16T17:22:29Z",
@@ -36,6 +37,18 @@ export const firstPost = {
 	summary:
 		"Why one Lana Del Rey album gets one cover on my homepage and three entries on my shelf."
 };
+
+export const networkPost = {
+	path: "/blog/what-happens-when-you-type-nigol-ee",
+	image: "/network.png",
+	title: "What happens when you type nigol.ee into a browser?",
+	author: "Rait Nigol",
+	published: "2026-12-18T08:18:00Z",
+	summary:
+		"Why the first response has no homepage, the second has my name and a later one has my records."
+};
+
+export const posts = [networkPost, firstPost];
 
 const blogDate = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "Europe/Tallinn",

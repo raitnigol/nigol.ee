@@ -571,6 +571,21 @@ async function network(page) {
 	await scan(page, "Network text alternative");
 }
 
+async function article(page) {
+	const progress = page.locator("progress.reading-progress");
+	await progress.waitFor();
+	await page.evaluate(() =>
+		window.scrollTo({
+			top: document.documentElement.scrollHeight,
+			behavior: "instant"
+		})
+	);
+	await page.waitForFunction(
+		() => document.querySelector("progress.reading-progress").value === 1
+	);
+	assert.equal(await page.locator('.post a[href="/network"]').count(), 1);
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -590,6 +605,7 @@ async function check(browser, origin, viewport, columns) {
 		"/blog",
 		"/blog/building-nigol-ee",
 		"/network",
+		"/blog/what-happens-when-you-type-nigol-ee",
 		"/colophon",
 		"/physical-media",
 		"/records",
@@ -606,6 +622,18 @@ async function check(browser, origin, viewport, columns) {
 			await musicNavigation(page);
 		} else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);
+		if (path === "/blog/what-happens-when-you-type-nigol-ee")
+			await article(page);
+		if (
+			path === "/blog/what-happens-when-you-type-nigol-ee" ||
+			path === "/records" ||
+			path === "/blog/building-nigol-ee"
+		) {
+			await page.emulateMedia({ media: "print" });
+			assert.equal(await page.locator(".site-header").isVisible(), false);
+			assert.equal(await page.locator(".print-origin").isVisible(), true);
+			await page.emulateMedia({ media: "screen" });
+		}
 		if (path === "/network") await network(page);
 		if (path === "/records") await checkArtistLinks(page);
 		if (path === "/digital-art") {

@@ -1,6 +1,6 @@
 import { formatNames, recordPath } from "./recordPath";
 import type { PublishedRecord } from "./publishedRecord";
-import { firstPost } from "../data/writing";
+import { firstPost, networkPost } from "../data/writing";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
 
@@ -8,6 +8,10 @@ const sectionCards: Record<string, { url: string; alt: string }> = {
 	"/": {
 		url: SITE_URL + "/profile.png",
 		alt: "Rait Nigol, CISO and System Administrator at the Estonian Internet Foundation, beside a blue server stack"
+	},
+	[networkPost.path]: {
+		url: SITE_URL + networkPost.image,
+		alt: networkPost.title + " by Rait Nigol"
 	},
 	"/network": {
 		url: SITE_URL + "/network.png",
@@ -18,7 +22,7 @@ const sectionCards: Record<string, { url: string; alt: string }> = {
 		alt: "$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar."
 	},
 	[firstPost.path]: {
-		url: SITE_URL + "/blog.png",
+		url: SITE_URL + firstPost.image,
 		alt: firstPost.title + " by Rait Nigol"
 	},
 	"/digital-art": {

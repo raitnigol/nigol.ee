@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { physicalReleases, releasePath } from "../data/pohhu";
-import { firstPost } from "../data/writing";
+import { posts } from "../data/writing";
 import { SITE_URL } from "../lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/records",
 		"/digital-art",
 		"/blog",
-		firstPost.path,
+		...posts.map(post => post.path),
 		"/network",
 		"/colophon"
 	];

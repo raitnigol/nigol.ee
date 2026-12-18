@@ -6,6 +6,7 @@ import { getPublishedCollection } from "../../lib/publishedCollection";
 import { pageMetadata } from "../../lib/metadata";
 import { formatNames, recordPath } from "../../lib/recordPath";
 import "../../styles/collection-modern.css";
+import "../../styles/print.css";
 
 export const metadata = pageMetadata(
 	"CD and vinyl index · Rait Nigol",
@@ -26,7 +27,7 @@ export default async function RecordIndex() {
 			a.title.localeCompare(b.title, "en")
 	);
 	return (
-		<section className="rr-room site-shell rr-index-page">
+		<section className="rr-room site-shell rr-index-page print-records">
 			<PlinthHost />
 			<h1 className="rr-heading">Record index</h1>
 			<nav className="rr-index" aria-label="Collection">
@@ -72,6 +73,9 @@ export default async function RecordIndex() {
 					</li>
 				))}
 			</ul>
+			<p className="print-origin">
+				www.nigol.ee/records · {releases.length} releases
+			</p>
 		</section>
 	);
 }

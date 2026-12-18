@@ -1,5 +1,5 @@
 import { IntentLink } from "../../components/IntentLink";
-import { firstPost, postDate, postTime } from "../../data/writing";
+import { posts, postDate, postTime } from "../../data/writing";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/writing.css";
 
@@ -17,20 +17,22 @@ export default function BlogPage() {
 					$ ls ~/blog
 				</p>
 				<h1>Blog</h1>
-				<article>
-					<time dateTime={firstPost.published}>
-						{postDate(firstPost.published)}
-						<span>{postTime(firstPost.published)}</span>
-					</time>
-					<div>
-						<h2>
-							<IntentLink href={firstPost.path}>
-								{firstPost.title}
-							</IntentLink>
-						</h2>
-						<p>{firstPost.summary}</p>
-					</div>
-				</article>
+				{posts.map(post => (
+					<article key={post.path}>
+						<time dateTime={post.published}>
+							{postDate(post.published)}
+							<span>{postTime(post.published)}</span>
+						</time>
+						<div>
+							<h2>
+								<IntentLink href={post.path}>
+									{post.title}
+								</IntentLink>
+							</h2>
+							<p>{post.summary}</p>
+						</div>
+					</article>
+				))}
 			</section>
 		</div>
 	);

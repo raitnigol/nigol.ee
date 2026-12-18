@@ -295,3 +295,75 @@
 		padding: 0;
 	}
 }
+
+.blog-index article + article {
+	margin-top: 0;
+}
+.reading-progress {
+	appearance: none;
+	position: fixed;
+	pointer-events: none;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 3px;
+	z-index: 41;
+	border: 0;
+	color: var(--ink);
+	background: transparent;
+}
+.reading-progress::-webkit-progress-bar {
+	background: transparent;
+}
+.reading-progress::-webkit-progress-value {
+	background: currentColor;
+}
+.reading-progress::-moz-progress-bar {
+	background: currentColor;
+}
+.post-trace {
+	margin: 1.65rem 0;
+	font: 0.96rem/1.6 var(--mono);
+	border-block: 1px solid #37373c;
+	padding: 1.1rem 0;
+}
+.post-trace figcaption {
+	color: var(--ink);
+	margin-bottom: 0.75rem;
+}
+.post-trace dl > div {
+	display: grid;
+	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+	gap: 0 1rem;
+}
+.post-trace dt {
+	color: #b6b6bf;
+}
+.post-trace dl > div:nth-child(3) {
+	margin-top: 0.75rem;
+}
+.post-sources {
+	font-size: 1rem;
+	margin-top: 3.25rem;
+	padding-top: 1.6rem;
+	border-top: 1px solid #37373c;
+}
+.post-sources h2 {
+	font-size: 1.75rem;
+	margin: 0 0 0.75rem;
+}
+.post-sources a {
+	display: inline-block;
+	padding-block: 0.3rem;
+}
+@media (max-width: 39rem) {
+	.post-trace dl > div {
+		display: block;
+	}
+	.post-trace dl > div + div {
+		margin-top: 0.75rem;
+	}
+	.post-trace {
+		font-size: 0.875rem;
+	}
+}
