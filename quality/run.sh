@@ -28,6 +28,7 @@ serve() {
 serve . 3160
 npm run check:site -- "$site"
 node quality/browser.mjs "$site"
+node quality/journeys.mjs "$site"
 
 for device in mobile-1 mobile-2 mobile-3 desktop; do
   options=()
@@ -44,3 +45,6 @@ if [[ -n "${BASE_DIR:-}" ]]; then
   serve "$BASE_DIR" 3161
   node quality/visual.mjs http://127.0.0.1:3161 "$site"
 fi
+
+node quality/health.mjs "$site"
+node quality/performance.mjs "$site"
