@@ -9,6 +9,10 @@ const sectionCards: Record<string, { url: string; alt: string }> = {
 		url: SITE_URL + "/profile.png",
 		alt: "Rait Nigol, CISO and System Administrator at the Estonian Internet Foundation, beside a blue server stack"
 	},
+	"/network": {
+		url: SITE_URL + "/network.png",
+		alt: "One visit to nigol.ee, from DNS to the record shelf. A computer connects to a server over HTTPS."
+	},
 	"/music": {
 		url: SITE_URL + "/music.png",
 		alt: "$.pohhu¥, Tartu, Estonia. The collective’s tattoo in front of a print at Kivi Baar."

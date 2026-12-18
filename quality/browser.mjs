@@ -543,6 +543,34 @@ async function terminal(page) {
 	);
 }
 
+async function network(page) {
+	const choices = page.getByRole("group", { name: "Request steps" });
+	const scene = page.locator("#network-scene");
+	const next = page.getByRole("button", { name: "Next", exact: true });
+	for (const title of [
+		"Connect securely",
+		"Get the homepage",
+		"Draw the profile",
+		"Fill the shelf"
+	]) {
+		await next.click();
+		await scene.getByRole("heading", { name: title }).waitFor();
+	}
+	assert.match(await scene.innerText(), /collection-preview/);
+	await page.getByRole("button", { name: "Replay" }).click();
+	await choices.getByRole("button", { name: /CDN/ }).press("Enter");
+	assert.match(await scene.innerText(), /HIT/);
+	assert.equal(
+		await scene
+			.locator("svg")
+			.evaluate(el => el.getAnimations({ subtree: true }).length),
+		0
+	);
+	await page.locator(".network summary").click();
+	assert.equal(await page.locator(".network details li").count(), 5);
+	await scan(page, "Network text alternative");
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -561,6 +589,7 @@ async function check(browser, origin, viewport, columns) {
 		"/digital-art",
 		"/blog",
 		"/blog/building-nigol-ee",
+		"/network",
 		"/colophon",
 		"/physical-media",
 		"/records",
@@ -577,6 +606,7 @@ async function check(browser, origin, viewport, columns) {
 			await musicNavigation(page);
 		} else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);
+		if (path === "/network") await network(page);
 		if (path === "/records") await checkArtistLinks(page);
 		if (path === "/digital-art") {
 			assert.equal(await page.locator(".verse p").count(), 4);

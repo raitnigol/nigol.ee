@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/digital-art",
 		"/blog",
 		firstPost.path,
+		"/network",
 		"/colophon"
 	];
 

@@ -122,6 +122,13 @@ const shortcuts: SearchHit[] = [
 	},
 	{
 		kind: "Page",
+		name: "One visit to nigol.ee",
+		href: "/network",
+		detail: "Network walkthrough",
+		tags: "network DNS HTTP HTTPS TLS CDN Vercel browser"
+	},
+	{
+		kind: "Page",
 		name: "Colophon",
 		detail: "How nigol.ee is built",
 		href: "/colophon",

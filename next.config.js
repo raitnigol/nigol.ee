@@ -56,7 +56,7 @@ const config = {
 				headers: securityHeaders
 			},
 			// scripts/static-csp.mjs adds per-document hashes after Next renders these pages.
-			...["/", "/music", "/music/kivi-baar", "/digital-art", "/blog", "/blog/building-nigol-ee", "/colophon"].map(source => ({
+			...["/", "/music", "/music/kivi-baar", "/digital-art", "/blog", "/blog/building-nigol-ee", "/network", "/colophon"].map(source => ({
 				source,
 				headers: [{ key: "Content-Security-Policy", value: basePolicy }]
 			})),

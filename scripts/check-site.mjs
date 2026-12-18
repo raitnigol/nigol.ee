@@ -12,6 +12,7 @@ const target = new URL(process.argv[2] ?? origin);
 const shelf = "/records/shelves/mobb-deep";
 const cards = {
 	"/": "/profile.png",
+	"/network": "/network.png",
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
 	"/blog/building-nigol-ee": "/blog.png",

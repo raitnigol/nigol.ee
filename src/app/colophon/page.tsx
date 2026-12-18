@@ -37,6 +37,11 @@ export default async function Colophon() {
 					builds a preview for each pull request and publishes the
 					site when I merge it.
 				</p>
+				<p>
+					<IntentLink href="/network">
+						Follow a visit from DNS to the record shelf →
+					</IntentLink>
+				</p>
 				<div className="build-sections">
 					<section>
 						<h2>Build</h2>
