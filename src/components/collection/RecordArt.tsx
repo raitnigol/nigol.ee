@@ -3,6 +3,7 @@
 import { translator } from "../../lib/i18n";
 import { useLocale } from "../useLocale";
 import Image, { getImageProps } from "next/image";
+import { useCallback } from "react";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 
 export { formatNames } from "../../lib/recordPath";
@@ -45,6 +46,16 @@ function canOptimize(source: string) {
 const archiveCover =
 	/^(https:\/\/coverartarchive\.org\/release(?:-group)?\/[a-f0-9-]{36}\/front)(?:-(250|500|1200))?$/i;
 
+// Retry a failed thumbnail at its original URL, then use local artwork.
+function recoverCover(image: HTMLImageElement, source: string) {
+	if (image.hasAttribute("srcset")) {
+		image.removeAttribute("srcset");
+		image.src = source;
+	} else if (image.getAttribute("src") !== fallbackArt) {
+		image.src = fallbackArt;
+	}
+}
+
 export function RecordArt({
 	record,
 	slot,
@@ -55,6 +66,14 @@ export function RecordArt({
 	priority?: boolean;
 }) {
 	const source = record.image || fallbackArt;
+	// Server-rendered images can fail before React attaches onError.
+	const checkCover = useCallback(
+		(image: HTMLImageElement | null) => {
+			if (image?.complete && !image.naturalWidth && image.currentSrc)
+				recoverCover(image, source);
+		},
+		[source]
+	);
 	const optimized = canOptimize(source);
 	const { width, sizes } = coverSlots[slot];
 	const archive = archiveCover.exec(source);
@@ -78,18 +97,12 @@ export function RecordArt({
 		// eslint-disable-next-line @next/next/no-img-element -- Both native and Next image candidates use the same error fallback.
 		<img
 			key={source}
+			ref={checkCover}
 			{...props}
 			alt=""
 			sizes={archive ? sizes ?? `${width}px` : props.sizes}
 			srcSet={archiveSrcSet || props.srcSet}
-			onError={({ currentTarget: image }) => {
-				// A native thumbnail or CDN transformation can fail independently of its source.
-				const hadCandidates = image.hasAttribute("srcset");
-				image.removeAttribute("srcset");
-				if (hadCandidates) image.src = source;
-				else if (image.getAttribute("src") !== fallbackArt)
-					image.src = fallbackArt;
-			}}
+			onError={event => recoverCover(event.currentTarget, source)}
 		/>
 	);
 }

@@ -520,6 +520,29 @@ async function coverWall(page) {
 		await tiles.count(),
 		Number(await page.locator('[data-band="pink"] .rr-total').innerText())
 	);
+
+	// A direct link can start loading artwork before hydration. Fail both
+	// the thumbnail and its original. The tile should still open by keyboard.
+	const images = /i\.scdn\.co/;
+	const offline = route => route.abort();
+	await page.route(images, offline);
+	try {
+		await page.goto("/physical-media?view=wall&colour=pink#collection");
+		const fallback = tiles
+			.filter({
+				has: page.locator('img[src$="/covers/placeholder.jpg"]')
+			})
+			.first();
+		await fallback.waitFor();
+		await fallback.locator("img").evaluate(image => image.decode());
+		assert.match(await fallback.ariaSnapshot(), /link ".+ · (CD|Vinyl)/);
+		await fallback.press("Enter");
+		await modal.waitFor();
+		await page.keyboard.press("Escape");
+		await modal.waitFor({ state: "detached" });
+	} finally {
+		await page.unroute(images, offline);
+	}
 }
 
 async function checkArtistLinks(page) {
