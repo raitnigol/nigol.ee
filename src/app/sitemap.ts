@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/blog",
 		...posts.map(post => post.path),
 		"/network",
+		"/et",
 		"/colophon"
 	];
 

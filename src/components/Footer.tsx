@@ -29,7 +29,7 @@ function BuildBadge() {
 
 export default function Footer() {
 	return (
-		<footer className="site-footer">
+		<footer className="site-footer" lang="en">
 			<p className="site-footer__copy">
 				<span>
 					© 2026 Nigol Enterprises /{" "}

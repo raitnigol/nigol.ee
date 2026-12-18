@@ -14,6 +14,7 @@ const cards = {
 	"/": "/profile.png",
 	"/network": "/network.png",
 	"/blog/what-happens-when-you-type-nigol-ee": "/network.png",
+	"/et": "/et.png",
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
 	"/blog/building-nigol-ee": "/blog.png",
@@ -83,6 +84,25 @@ async function checkPage(path, image) {
 	const meta = key =>
 		attr(`meta[property="${key}"],meta[name="${key}"]`, "content");
 	const title = page.querySelector("title")?.text.trim();
+	assert.equal(
+		attr("html", "lang"),
+		path === "/et" ? "et" : "en",
+		path + " document language"
+	);
+	if (path === "/" || path === "/et") {
+		for (const [code, route] of [
+			["en", "/"],
+			["et", "/et"],
+			["x-default", "/"]
+		]) {
+			assert.equal(
+				new URL(attr('link[hreflang="' + code + '"]', "href")).href,
+				origin + route,
+				code + " alternate on " + path
+			);
+		}
+		assert.equal(meta("og:locale"), path === "/et" ? "et_EE" : "en_US");
+	}
 	assert(title, "Missing title");
 	assert(meta("description")?.trim(), "Missing description");
 	assert.equal(page.querySelectorAll("h1").length, 1, "Expected one H1");

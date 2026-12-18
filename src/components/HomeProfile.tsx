@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import { socials } from "../data/socials";
 import { plinthHref } from "../lib/plinthLink";
@@ -110,6 +111,9 @@ export function HomeProfile() {
 					<a href="#music">
 						Music <span aria-hidden="true">↓</span>
 					</a>
+					<Link prefetch={false} href="/et" hrefLang="et" lang="et">
+						Eesti keeles <span aria-hidden="true">→</span>
+					</Link>
 				</nav>
 			</div>
 			<nav
@@ -181,6 +185,15 @@ export function HomeDetails() {
 								aria-hidden="true"
 							/>
 						</a>
+						<Link
+							prefetch={false}
+							href="/et#work"
+							hrefLang="et"
+							lang="et"
+						>
+							Töö ja tunnustus eesti keeles{" "}
+							<span aria-hidden="true">→</span>
+						</Link>
 					</div>
 				</div>
 			</section>

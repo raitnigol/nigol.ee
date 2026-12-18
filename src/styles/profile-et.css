@@ -1,0 +1,45 @@
+.profile-et {
+	overflow-wrap: anywhere;
+}
+
+.profile-et .home-profile {
+	grid-template-areas: "intro bio";
+	grid-template-rows: auto;
+	padding-bottom: var(--site-page-space);
+	border-bottom: var(--home-rule);
+}
+
+.profile-et__bio {
+	grid-area: bio;
+}
+
+.profile-et .home-profile__bio {
+	margin-block: 0 0.75rem;
+	max-width: 39ch;
+	font-size: clamp(1.125rem, 1.65vw, 1.375rem);
+}
+
+.profile-et .home-profile__role {
+	text-wrap: balance;
+}
+
+.profile-et .home-section {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+@media (max-width: 48rem) {
+	.profile-et .home-profile {
+		grid-template: "intro" auto "bio" auto / minmax(0, 1fr);
+		row-gap: 1.25rem;
+	}
+
+	.profile-et .home-profile__bio {
+		font-size: var(--site-type-body);
+		margin-bottom: 0.4rem;
+	}
+
+	.profile-et__bio .home-section__links {
+		margin-top: 0;
+	}
+}

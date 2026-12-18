@@ -29,7 +29,7 @@ const pages = [
 export default function SiteHeader() {
 	const pathname = usePathname();
 	return (
-		<header className="site-header">
+		<header className="site-header" lang="en">
 			<div className="site-shell site-header__inner">
 				<IntentLink
 					href="/"

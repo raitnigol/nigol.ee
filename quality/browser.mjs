@@ -546,6 +546,9 @@ async function terminal(page) {
 async function network(page) {
 	const choices = page.getByRole("group", { name: "Request steps" });
 	const scene = page.locator("#network-scene");
+	const pagerTop = () =>
+		page.locator(".network-pager").evaluate(el => el.offsetTop);
+	const initialTop = await pagerTop();
 	const next = page.getByRole("button", { name: "Next", exact: true });
 	for (const title of [
 		"Connect securely",
@@ -555,6 +558,11 @@ async function network(page) {
 	]) {
 		await next.click();
 		await scene.getByRole("heading", { name: title }).waitFor();
+		assert.equal(
+			await pagerTop(),
+			initialTop,
+			"Step controls moved on " + title
+		);
 	}
 	assert.match(await scene.innerText(), /collection-preview/);
 	await page.getByRole("button", { name: "Replay" }).click();
@@ -586,6 +594,23 @@ async function article(page) {
 	assert.equal(await page.locator('.post a[href="/network"]').count(), 1);
 }
 
+async function languages(page) {
+	const lang = () => page.locator("html").getAttribute("lang");
+	assert.equal(await lang(), "et");
+	await page.locator('#work a[href="/#work"]').click();
+	await page.waitForURL("**/#work");
+	await page.locator('#work a[href="/et#work"]').waitFor();
+	assert.equal(await lang(), "en");
+	await page.locator('#work a[href="/et#work"]').click();
+	await page.waitForURL("**/et#work");
+	await page.locator(".profile-et").waitFor();
+	assert.equal(await lang(), "et");
+	await page.locator('.primary-nav [href="/blog"]').click();
+	await page.waitForURL("**/blog");
+	await page.locator(".blog-index").waitFor();
+	assert.equal(await lang(), "en");
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -606,6 +631,7 @@ async function check(browser, origin, viewport, columns) {
 		"/blog/building-nigol-ee",
 		"/network",
 		"/blog/what-happens-when-you-type-nigol-ee",
+		"/et",
 		"/colophon",
 		"/physical-media",
 		"/records",
@@ -634,6 +660,7 @@ async function check(browser, origin, viewport, columns) {
 			assert.equal(await page.locator(".print-origin").isVisible(), true);
 			await page.emulateMedia({ media: "screen" });
 		}
+		if (path === "/et") await languages(page);
 		if (path === "/network") await network(page);
 		if (path === "/records") await checkArtistLinks(page);
 		if (path === "/digital-art") {

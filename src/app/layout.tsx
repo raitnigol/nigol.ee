@@ -1,3 +1,4 @@
+import { SiteDocument } from "../components/SiteDocument";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
@@ -43,32 +44,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
 	return (
-		<html
-			data-scroll-behavior="smooth"
-			lang="en"
+		<SiteDocument
 			className={[bodyFace.variable, spartan.variable].join(" ")}
 		>
-			<body>
-				<div className="site min-h-screen text-white">
-					<a className="skip-link" href="#main-content">
-						Skip to content
-					</a>
-					<SiteHeader />
-					<main
-						id="main-content"
-						tabIndex={-1}
-						className="min-w-0 text-lg"
-					>
-						{children}
-					</main>
-					<div className="site-shell site-footer-wrap">
-						<Footer />
-					</div>
-					<NekoCompanion />
-					<Analytics />
-					<SpeedInsights />
-				</div>
-			</body>
-		</html>
+			<SiteHeader />
+			<main id="main-content" tabIndex={-1} className="min-w-0 text-lg">
+				{children}
+			</main>
+			<div className="site-shell site-footer-wrap">
+				<Footer />
+			</div>
+			<NekoCompanion />
+			<Analytics />
+			<SpeedInsights />
+		</SiteDocument>
 	);
 }

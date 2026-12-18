@@ -19,6 +19,13 @@ const shortcuts: SearchHit[] = [
 		detail: "Home",
 		tags: "whoami profile CISO administrator"
 	},
+	{
+		kind: "Page",
+		name: "Rait Nigol eesti keeles",
+		href: "/et",
+		detail: "Töö ja tunnustus",
+		tags: "profile estonian infoturbejuht süsteemiadministraator eesti interneti sihtasutus"
+	},
 	...(room
 		? [
 				{

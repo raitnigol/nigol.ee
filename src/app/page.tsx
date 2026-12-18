@@ -9,11 +9,20 @@ import { JsonLd } from "../components/JsonLd";
 import { profileSchema } from "../lib/profileSchema";
 import { pageMetadata } from "../lib/metadata";
 
-export const metadata = pageMetadata(
+const home = pageMetadata(
 	"Rait Nigol — CISO & System Administrator",
 	"Rait Nigol — Chief Information Security Officer & System Administrator at Estonian Internet Foundation.",
 	"/"
 );
+
+export const metadata = {
+	...home,
+	alternates: {
+		...home.alternates,
+		languages: { en: "/", et: "/et", "x-default": "/" }
+	},
+	openGraph: { ...home.openGraph, alternateLocale: "et_EE" }
+};
 
 export default function Home() {
 	return (
