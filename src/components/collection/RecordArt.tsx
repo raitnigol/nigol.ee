@@ -9,6 +9,10 @@ export { formatNames } from "../../lib/recordPath";
 const fallbackArt = "/images/physical-media/covers/placeholder.jpg";
 
 const coverSlots = {
+	wall: {
+		width: 128,
+		sizes: "(max-width: 32rem) 25vw, (max-width: 52rem) 16vw, (max-width: 70rem) 12vw, min(10vw, 8rem)"
+	},
 	grid: {
 		width: 256,
 		sizes: "(max-width: 44rem) 46vw, (max-width: 58rem) 30vw, (max-width: 78rem) 23vw, 16rem"

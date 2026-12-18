@@ -1,7 +1,10 @@
 import type { PublishedRecord } from "./publishedRecord";
 
 // The shelf is already ordered. Grouping and sorting IDs belong to the server.
-export type ShelfRecord = Omit<PublishedRecord, "collectionId" | "sortOrder">;
+export type ShelfRecord = Omit<
+	PublishedRecord,
+	"collectionId" | "sortOrder"
+> & { coverRank?: number };
 
 // Leave optional details out of the server component payload when unset.
 // Keep actual edition data and notes local for instant search and dialogs.
@@ -35,7 +38,9 @@ export function shelfPayload(row: PublishedRecord) {
 		...(row.references.length > 0 && { references: row.references })
 	};
 }
-export type ShelfPayload = ReturnType<typeof shelfPayload>;
+export type ShelfPayload = ReturnType<typeof shelfPayload> & {
+	coverRank?: number;
+};
 
 export function unpackShelfRecord(row: ShelfPayload): ShelfRecord {
 	return {

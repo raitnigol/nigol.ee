@@ -62,6 +62,8 @@ import { LazyListeningRoom } from "./LazyListeningRoom";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { ShelfPager, useShelfColumns } from "./ShelfPager";
 import { RecordDetail } from "./RecordDetail";
+import { Spectrum, WallTile } from "./CoverWall";
+import { type Tone, wallRecords } from "../../lib/coverColours";
 import { RecordArt } from "./RecordArt";
 import { formatName } from "../../lib/recordLabels";
 import { formatLabels, unit } from "./collectionLabels";
@@ -152,7 +154,9 @@ export function CollectionShowcase({
 		records.some(record => record.spotifyUrl);
 	const [format, setFormat] = useState<Format>(initial.format);
 	const [sort, setSort] = useState<Sort>(initial.sort);
-	const [view, setView] = useState<"grid" | "list">(initial.view);
+	const [view, setView] = useState(initial.view);
+	const [colour, setColour] = useState<Tone | undefined>(initial.colour);
+	const wall = view === "wall";
 	const [query, setQuery] = useState(initial.query);
 	const [anchor, setAnchor] = useState(initialStart);
 	const columns = useShelfColumns();
@@ -202,16 +206,24 @@ export function CollectionShowcase({
 		setQuery(value);
 		setAnchor(0);
 	}
-	const filtered = useMemo(
+	const matches = useMemo(
 		() => filterRecords(records, format, query, sort),
 		[records, format, query, sort]
 	);
 
-	const { start, end, page, pages, size } = shelfPage(
-		filtered.length,
-		columns,
-		anchor
+	const filtered = useMemo(
+		() => (wall ? wallRecords(matches, colour, sort === "shelf") : matches),
+		[wall, matches, colour, sort]
 	);
+	const { start, end, page, pages, size } = wall
+		? {
+				start: 0,
+				end: filtered.length,
+				page: 1,
+				pages: 1,
+				size: filtered.length
+		  }
+		: shelfPage(filtered.length, columns, anchor);
 	const visible = useMemo(
 		() => filtered.slice(start, end),
 		[filtered, start, end]
@@ -372,18 +384,24 @@ export function CollectionShowcase({
 				setFormat(saved.format);
 				setSort(saved.sort);
 				setView(saved.view);
+				setColour(saved.colour);
 				setQuery(saved.query);
-				const card =
-					saved.anchor &&
-					locateCopy(
-						saved.anchor,
-						filterRecords(
-							records,
-							saved.format,
-							saved.query,
-							saved.sort
-						)
-					);
+				const restored = filterRecords(
+					records,
+					saved.format,
+					saved.query,
+					saved.sort
+				);
+				const card = locateCopy(
+					saved.anchor,
+					saved.view === "wall"
+						? wallRecords(
+								restored,
+								saved.colour,
+								saved.sort === "shelf"
+						  )
+						: restored
+				);
 				setListening(saved.listening);
 				// Paging is transient. A refresh starts on the first page with
 				// the URL's filters, preserving the reader's place below the shelf.
@@ -422,19 +440,19 @@ export function CollectionShowcase({
 	useEffect(() => {
 		const url = new URL(location.href);
 		url.searchParams.delete("shelfStart");
-		setFilters(url.searchParams, { query, format, sort, view });
+		setFilters(url.searchParams, { query, format, sort, view, colour });
 		if (url.href !== location.href)
 			history.replaceState(history.state, "", url);
-	}, [query, format, sort, view]);
+	}, [query, format, sort, view, colour]);
 
 	useEffect(
 		() =>
 			trackShelf(
-				{ format, sort, view, query, listening },
+				{ format, sort, view, colour, query, listening },
 				visible,
 				start
 			),
-		[format, sort, view, query, listening, visible, start]
+		[format, sort, view, colour, query, listening, visible, start]
 	);
 	function reset() {
 		syncFormatLink("all");
@@ -442,6 +460,7 @@ export function CollectionShowcase({
 		setFormat("all");
 		setSort("shelf");
 		setView("grid");
+		setColour(undefined);
 		setAnchor(0);
 	}
 	function pick(pool: ShelfRecord[]) {
@@ -612,7 +631,13 @@ export function CollectionShowcase({
 					</div>
 					<div className="rr-shelf-actions">
 						<CopyLink
-							key={JSON.stringify([format, sort, view, query])}
+							key={JSON.stringify([
+								format,
+								sort,
+								view,
+								colour,
+								query
+							])}
 							label={t("Copy shelf link", "Kopeeri riiuli link")}
 							className="rr-shelf-share"
 							icon={
@@ -622,7 +647,13 @@ export function CollectionShowcase({
 									aria-hidden="true"
 								/>
 							}
-							href={shelfPath({ format, sort, view, query })}
+							href={shelfPath({
+								format,
+								sort,
+								view,
+								query,
+								colour
+							})}
 						/>
 						{filtered.length > 0 && (
 							<button
@@ -717,7 +748,9 @@ export function CollectionShowcase({
 							}}
 						>
 							<option value="shelf">
-								{t("Shelf order", "Riiulijärjestus")}
+								{wall
+									? t("By colour", "Värvi järgi")
+									: t("Shelf order", "Riiulijärjestus")}
 							</option>
 							<option value="artist">Artist A–Z</option>
 							<option value="title">
@@ -741,22 +774,31 @@ export function CollectionShowcase({
 						role="group"
 						aria-label={t("Collection display", "Plaadikogu vaade")}
 					>
-						{(["grid", "list"] as const).map(mode => (
+						{(["grid", "list", "wall"] as const).map(mode => (
 							<button
 								type="button"
 								key={mode}
 								title={
 									mode === "grid"
 										? t("Cover gallery", "Kaanepildid")
+										: mode === "wall"
+										? t("Cover wall", "Kaante sein")
 										: t("Compact index", "Loend")
 								}
 								aria-label={
 									mode === "grid"
 										? t("Cover gallery", "Kaanepildid")
+										: mode === "wall"
+										? t("Cover wall", "Kaante sein")
 										: t("Compact index", "Loend")
 								}
 								aria-pressed={view === mode}
-								onClick={() => setView(mode)}
+								onClick={() => {
+									if (mode === view) return;
+									if (wall || mode === "wall") setAnchor(0);
+									setView(mode);
+									setColour(undefined);
+								}}
 							>
 								<svg
 									aria-hidden="true"
@@ -769,6 +811,33 @@ export function CollectionShowcase({
 								>
 									{mode === "grid" ? (
 										<path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z" />
+									) : mode === "wall" ? (
+										<g stroke="none">
+											{[
+												"#fa8a8b",
+												"#f9bf75",
+												"#ffe18e",
+												"#74e1bc",
+												"#7dc5ff",
+												"#a697ef",
+												"#ea8cbf",
+												"#e1e2e8",
+												"#9999a4"
+											].map((fill, i) => (
+												<rect
+													key={fill}
+													x={2 + (i % 3) * 7}
+													y={
+														2 +
+														Math.floor(i / 3) * 7
+													}
+													width="6"
+													height="6"
+													rx=".7"
+													fill={fill}
+												/>
+											))}
+										</g>
 									) : (
 										<path d="M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13" />
 									)}
@@ -889,55 +958,76 @@ export function CollectionShowcase({
 						onPage={switchPage}
 					/>
 				</div>
+				{wall && (
+					<Spectrum
+						records={matches}
+						selected={colour}
+						onSelect={setColour}
+					/>
+				)}
 				{filtered.length ? (
 					<ul
 						id="shelf-records"
 						data-start={start}
 						className={`rr-catalogue rr-${view}`}
 					>
-						{visible.map(record => (
-							<li key={record.copyId}>
-								<a
-									href={localPath(recordPath(record), locale)}
-									className="rr-record"
-									onFocus={event =>
-										revealTitle(event.currentTarget)
-									}
-									onClick={event => {
-										if (
-											event.button !== 0 ||
-											event.metaKey ||
-											event.ctrlKey ||
-											event.altKey ||
-											event.shiftKey
-										)
-											return;
-										event.preventDefault();
-										openRecord(record);
-									}}
-								>
-									<span className="rr-record-cover">
-										<RecordArt
-											record={record}
-											slot={view}
-										/>
-									</span>
-									<span className="rr-record-meta">
-										<span
-											className={`rr-tag rr-tag-${record.format}`}
-										>
-											{formatName(record.format, locale)}
+						{visible.map(record =>
+							wall ? (
+								<WallTile
+									key={record.copyId}
+									record={record}
+									onOpen={openRecord}
+								/>
+							) : (
+								<li key={record.copyId}>
+									<a
+										href={localPath(
+											recordPath(record),
+											locale
+										)}
+										className="rr-record"
+										onFocus={event =>
+											revealTitle(event.currentTarget)
+										}
+										onClick={event => {
+											if (
+												event.button !== 0 ||
+												event.metaKey ||
+												event.ctrlKey ||
+												event.altKey ||
+												event.shiftKey
+											)
+												return;
+											event.preventDefault();
+											openRecord(record);
+										}}
+									>
+										<span className="rr-record-cover">
+											<RecordArt
+												record={record}
+												slot={view}
+											/>
 										</span>
-										<span>{record.year}</span>
-									</span>
-									<strong>{record.title}</strong>
-									<span className="rr-record-artist">
-										{record.artist}
-									</span>
-								</a>
-								<ShelfLink record={record} compact />
-							</li>
-						))}
+										<span className="rr-record-meta">
+											<span
+												className={`rr-tag rr-tag-${record.format}`}
+											>
+												{formatName(
+													record.format,
+													locale
+												)}
+											</span>
+											<span>{record.year}</span>
+										</span>
+										<strong>{record.title}</strong>
+										<span className="rr-record-artist">
+											{record.artist}
+										</span>
+									</a>
+									<ShelfLink record={record} compact />
+								</li>
+							)
+						)}
 					</ul>
 				) : (
 					<div className="rr-empty">
