@@ -464,6 +464,87 @@ async function shelf(page, columns) {
 	await scan(page, "/physical-media#spotify-listening");
 }
 
+async function coverWall(page) {
+	const tiles = page.locator("#shelf-records.rr-wall .rr-record");
+	assert.equal(await tiles.count(), 0);
+	await page.getByRole("button", { name: "Cover wall" }).click();
+	const total = Number(
+		await page.locator(".rr-formats button span").first().innerText()
+	);
+	assert.equal(
+		await page.locator("#shelf-records.rr-wall .rr-record:visible").count(),
+		total,
+		"An old pagination rule hid part of the wall"
+	);
+	const recently = page.getByRole("button", { name: "Recently viewed" });
+	await recently.click();
+	const optIn = page.getByRole("switch", { name: "Remember records" });
+	assert.equal(await optIn.getAttribute("aria-checked"), "false");
+	await optIn.click();
+	await page.locator('[data-band="pink"]').click();
+	await page.waitForURL(/colour=pink/);
+	const modal = page.locator("dialog.rr-dialog[open]");
+	const first = tiles.first();
+	await first.press("ArrowRight");
+	assert(await tiles.nth(1).evaluate(el => el === document.activeElement));
+	await page.keyboard.press("Enter");
+	await modal.waitFor();
+	await page.keyboard.press("ArrowLeft");
+	await page.keyboard.press("Escape");
+	await modal.waitFor({ state: "detached" });
+	await page.waitForFunction(
+		() =>
+			document.activeElement ===
+			document.querySelector(".rr-wall .rr-record")
+	);
+	const list = page.locator("#rr-recent li");
+	assert.equal(await list.count(), 2);
+	const titles = await list.locator("b").allTextContents();
+	await tiles.nth(1).click();
+	await modal.waitFor();
+	await page.keyboard.press("Escape");
+	await modal.waitFor({ state: "detached" });
+	assert.deepEqual(
+		await list.locator("b").allTextContents(),
+		titles.reverse()
+	);
+	await scan(page, "Pink wall and recent records");
+	await page.getByRole("button", { name: "Clear list" }).click();
+	assert.equal(await list.count(), 0);
+	await optIn.click();
+	assert.equal(await optIn.getAttribute("aria-checked"), "false");
+	await page.locator(".language-switch a").click();
+	await page.waitForURL(/\/et\/physical-media.*colour=pink/);
+	await page.locator('[data-band="pink"][aria-pressed=true]').waitFor();
+	assert.equal(
+		await tiles.count(),
+		Number(await page.locator('[data-band="pink"] .rr-total').innerText())
+	);
+
+	// A direct link can start loading artwork before hydration. Fail both
+	// the thumbnail and its original. The tile should still open by keyboard.
+	const images = /i\.scdn\.co/;
+	const offline = route => route.abort();
+	await page.route(images, offline);
+	try {
+		await page.goto("/physical-media?view=wall&colour=pink#collection");
+		const fallback = tiles
+			.filter({
+				has: page.locator('img[src$="/covers/placeholder.jpg"]')
+			})
+			.first();
+		await fallback.waitFor();
+		await fallback.locator("img").evaluate(image => image.decode());
+		assert.match(await fallback.ariaSnapshot(), /link ".+ · (CD|Vinyl)/);
+		await fallback.press("Enter");
+		await modal.waitFor();
+		await page.keyboard.press("Escape");
+		await modal.waitFor({ state: "detached" });
+	} finally {
+		await page.unroute(images, offline);
+	}
+}
+
 async function checkArtistLinks(page) {
 	// Use the most represented artist so the mobile grid spans several rows.
 	const entries = await page
@@ -531,6 +612,16 @@ async function terminal(page) {
 	await page.locator("#terminal button[type=submit]").click();
 	await output.getByText(/shelf is empty/).waitFor();
 	await page.unroute("**/api/search", empty);
+	await field.fill("meow");
+	await field.press("Enter");
+	await output.locator('.terminal-pick a[href^="/records/"]').waitFor();
+	await page.getByRole("button", { name: "Let Neko sleep" }).click();
+	await page.getByRole("button", { name: "Wake Neko" }).click();
+	assert.equal(
+		await page.locator("[data-neko]").count(),
+		0,
+		"Respect reduced motion"
+	);
 	await page
 		.locator(".terminal-hints")
 		.getByRole("button", { name: "clear" })
@@ -773,8 +864,10 @@ async function check(browser, origin, viewport, columns) {
 			await search(page);
 			await terminal(page);
 			await musicNavigation(page);
-		} else if (path === "/physical-media") await shelf(page, columns);
-		else await scan(page, path);
+		} else if (path === "/physical-media") {
+			await shelf(page, columns);
+			await coverWall(page);
+		} else await scan(page, path);
 		if (path === "/blog/what-happens-when-you-type-nigol-ee")
 			await article(page);
 		if (

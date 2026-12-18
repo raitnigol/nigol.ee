@@ -1,3 +1,4 @@
+import { readTone } from "../../lib/coverColours";
 import {
 	formats,
 	sorts,
@@ -261,7 +262,11 @@ export function takeReloadPosition():
 					Number.isFinite(saved.anchor.offset))) &&
 			formats.includes(saved.format) &&
 			sorts.includes(saved.sort) &&
-			(saved.view === "grid" || saved.view === "list") &&
+			(saved.view === "grid" ||
+				saved.view === "list" ||
+				saved.view === "wall") &&
+			(saved.colour === undefined ||
+				(saved.view === "wall" && readTone(saved.colour))) &&
 			typeof saved.query === "string" &&
 			(saved.below === undefined ||
 				(Number.isFinite(saved.below) && saved.below <= 0)) &&

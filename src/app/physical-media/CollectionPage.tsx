@@ -1,5 +1,7 @@
 import { HandpickedShelves } from "../../components/collection/HandpickedShelves";
 import "../../styles/handpicked.css";
+import { lookupCoverRank } from "../../lib/coverIndex";
+import "../../styles/cover-wall.css";
 import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
 import { CollectionShowcase } from "../../components/collection/CollectionShowcase";
@@ -8,6 +10,7 @@ import { shelfPayload } from "../../lib/shelfRecord";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
 import "../../styles/collection-insights.css";
+import "../../styles/recent-records.css";
 
 import { type Locale, translator } from "../../lib/i18n";
 
@@ -52,7 +55,10 @@ export async function CollectionPage({
 					: 0
 			}
 			initial={readFilters(params)}
-			catalogue={records.map(shelfPayload)}
+			catalogue={records.map(row => ({
+				...shelfPayload(row),
+				coverRank: lookupCoverRank(row.image)
+			}))}
 			selections={<HandpickedShelves records={records} locale={locale} />}
 		/>
 	);

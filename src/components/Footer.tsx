@@ -1,4 +1,5 @@
 "use client";
+import { NekoCompanion } from "./NekoCompanion";
 import { useLocale } from "./useLocale";
 import { translator } from "../lib/i18n";
 import { CodeBracketIcon } from "@heroicons/react/20/solid";
@@ -71,6 +72,7 @@ export default function Footer() {
 					>
 						{t("Colophon", "Veebilehest")}
 					</IntentLink>
+					<NekoCompanion />
 				</span>
 			</p>
 

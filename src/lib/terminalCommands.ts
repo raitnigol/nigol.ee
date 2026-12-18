@@ -56,7 +56,7 @@ const commands = [
 	...shortcuts.map(([name]) => name),
 	...actions.map(([name]) => name)
 ];
-export type Command = (typeof commands)[number];
+export type Command = (typeof commands)[number] | "meow";
 
 function normalize(input: string) {
 	return input.trim().toLowerCase().replace(/\s+/g, " ");
@@ -64,6 +64,8 @@ function normalize(input: string) {
 
 export function parseCommand(input: string) {
 	const text = normalize(input);
+	// This one stays out of help and autocomplete.
+	if (text === "meow") return text;
 	return commands.find(name => name === text);
 }
 
@@ -87,7 +89,7 @@ export function remember(history: Command[], name: Command) {
 
 // The public search index already contains one path per published release.
 // Reject other hit kinds, external URLs, nested routes and encoded separators.
-export function randomRelease(items: unknown, random = Math.random) {
+export function randomRecordHit(items: unknown, random = Math.random) {
 	if (!Array.isArray(items)) throw Error("No search index");
 	const records = items.filter(
 		item =>
@@ -97,5 +99,13 @@ export function randomRelease(items: unknown, random = Math.random) {
 			item.href !== "/records/artists"
 	);
 	if (!records.length) return null;
-	return records[Math.floor(random() * records.length)].href as string;
+	const record = records[Math.floor(random() * records.length)];
+	return {
+		href: record.href as string,
+		name: typeof record.name === "string" ? record.name : "",
+		detail: typeof record.detail === "string" ? record.detail : ""
+	};
+}
+export function randomRelease(items: unknown, random = Math.random) {
+	return randomRecordHit(items, random)?.href ?? null;
 }

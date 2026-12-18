@@ -6,12 +6,13 @@ import {
 	actionsFor,
 	completions,
 	parseCommand,
-	randomRelease,
+	randomRecordHit,
 	remember,
 	sharedPrefix,
 	shortcutsFor,
 	type Command
 } from "../lib/terminalCommands";
+import { NekoFace } from "./NekoFace";
 import { IntentLink } from "./IntentLink";
 
 function pagesFor(locale: Locale) {
@@ -35,7 +36,9 @@ type Output =
 	| "unknown"
 	| "loading"
 	| "empty"
-	| "offline";
+	| "offline"
+	| "meow-offline"
+	| NonNullable<ReturnType<typeof randomRecordHit>>;
 
 export function TerminalPrompt({
 	locale,
@@ -59,27 +62,32 @@ export function TerminalPrompt({
 
 	useEffect(() => () => pending.current?.abort(), []);
 
-	async function pickRecord() {
+	async function pickRecord(neko = false) {
 		const request = new AbortController();
 		pending.current = request;
 		setResult("loading");
 		try {
-			const res = await fetch("/api/search", {
-				cache: "no-store",
-				signal: AbortSignal.any([
-					request.signal,
-					AbortSignal.timeout(10000)
-				])
-			});
+			const res = await fetch(
+				locale === "et" ? "/api/search?lang=et" : "/api/search",
+				{
+					cache: "no-store",
+					signal: AbortSignal.any([
+						request.signal,
+						AbortSignal.timeout(10000)
+					])
+				}
+			);
 			if (!res.ok) throw Error();
-			const href = randomRelease(await res.json());
+			const hit = randomRecordHit(await res.json());
 			if (request.signal.aborted) return;
-			if (href) {
+			if (hit && neko) setResult(hit);
+			else if (hit) {
 				setResult(null);
-				window.location.assign(localPath(href, locale));
+				window.location.assign(localPath(hit.href, locale));
 			} else setResult("empty");
 		} catch {
-			if (!request.signal.aborted) setResult("offline");
+			if (!request.signal.aborted)
+				setResult(neko ? "meow-offline" : "offline");
 		}
 	}
 
@@ -107,8 +115,9 @@ export function TerminalPrompt({
 			case "neofetch":
 				setResult(command);
 				break;
+			case "meow":
 			case "shelf --random":
-				void pickRecord();
+				void pickRecord(command === "meow");
 				break;
 			default: {
 				const link = shortcuts.find(([name]) => name === command);
@@ -224,7 +233,23 @@ export function TerminalPrompt({
 							t("Picking a record…", "Valin plaati…")}
 						{result === "empty" &&
 							t("The shelf is empty.", "Riiul on tühi.")}
-						{result === "offline" && (
+						{result && typeof result === "object" && (
+							<div className="terminal-pick">
+								<NekoFace />
+								<div>
+									<span>
+										{t("Neko’s pick", "Neko valik")}
+									</span>{" "}
+									<IntentLink href={result.href}>
+										{result.name ||
+											t("Open record", "Ava plaat")}
+									</IntentLink>
+									{result.detail && <p>{result.detail}</p>}
+								</div>
+							</div>
+						)}
+						{(result === "offline" ||
+							result === "meow-offline") && (
 							<>
 								{t(
 									"The shelf is unavailable.",
@@ -232,7 +257,13 @@ export function TerminalPrompt({
 								)}{" "}
 								<button
 									type="button"
-									onClick={() => run("shelf --random")}
+									onClick={() =>
+										run(
+											result === "meow-offline"
+												? "meow"
+												: "shelf --random"
+										)
+									}
 								>
 									{t("Try again", "Proovi uuesti")}
 								</button>

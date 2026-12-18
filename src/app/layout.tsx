@@ -9,7 +9,6 @@ import "../styles/index.scss";
 import "../styles/site-modern.css";
 import SiteHeader from "../components/Navbar";
 import Footer from "../components/Footer";
-import { NekoCompanion } from "../components/NekoCompanion";
 import { SITE_URL } from "../lib/site";
 
 // Preload only Latin faces used in the header and first screen. The
@@ -54,7 +53,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 			<div className="site-shell site-footer-wrap">
 				<Footer />
 			</div>
-			<NekoCompanion />
 			<Analytics />
 			<SpeedInsights />
 		</SiteDocument>

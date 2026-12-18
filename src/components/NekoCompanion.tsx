@@ -1,10 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { NekoFace } from "./NekoFace";
+import { translator } from "../lib/i18n";
+import { useLocale } from "./useLocale";
+import { useEffect, useState, useRef } from "react";
 import type { Neko } from "neko-ts";
 
 export function NekoCompanion() {
+	const t = translator(useLocale());
+	const [asleep, setAsleep] = useState(false);
+	const interacted = useRef(false);
+	const label = asleep
+		? t("Wake Neko", "Ärata Neko")
+		: t("Let Neko sleep", "Pane Neko magama");
 	useEffect(() => {
+		if (asleep) return;
 		const preference = window.matchMedia(
 			"(pointer: fine) and (prefers-reduced-motion: no-preference)"
 		);
@@ -40,7 +50,10 @@ export function NekoCompanion() {
 				cat = undefined;
 			}
 		};
-		const timer = window.setTimeout(onChange, 2500);
+		const timer = window.setTimeout(
+			onChange,
+			interacted.current ? 0 : 2500
+		);
 		preference.addEventListener("change", onChange);
 		return () => {
 			disposed = true;
@@ -48,6 +61,19 @@ export function NekoCompanion() {
 			preference.removeEventListener("change", onChange);
 			cat?.destroy();
 		};
-	}, []);
-	return null;
+	}, [asleep]);
+	return (
+		<button
+			className="neko-switch focus-ring"
+			type="button"
+			aria-label={label}
+			title={label}
+			onClick={() => {
+				interacted.current = true;
+				setAsleep(!asleep);
+			}}
+		>
+			<NekoFace asleep={asleep} />
+		</button>
+	);
 }

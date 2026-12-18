@@ -1,3 +1,4 @@
+import { readTone, type Tone } from "./coverColours";
 import type { ShelfRecord } from "./shelfRecord";
 import { formatNames } from "./recordPath";
 import { recordDescription, recordValue } from "./recordLabels";
@@ -10,12 +11,15 @@ export type ShelfFilters = {
 	format: Format;
 	query: string;
 	sort: Sort;
-	view: "grid" | "list";
+	view: "grid" | "list" | "wall";
+	colour?: Tone;
 };
 
 export const queryLimit = 160;
 
 export function readFilters(params: URLSearchParams): ShelfFilters {
+	const view = params.get("view");
+	const colour = view === "wall" ? readTone(params.get("colour")) : undefined;
 	const query = (params.get("q") ?? "").slice(0, queryLimit);
 	return {
 		format: parseRecordQuery(query).format
@@ -23,7 +27,8 @@ export function readFilters(params: URLSearchParams): ShelfFilters {
 			: formats.find(f => f === params.get("format")) ?? "all",
 		query,
 		sort: sorts.find(s => s === params.get("sort")) ?? "shelf",
-		view: params.get("view") === "list" ? "list" : "grid"
+		view: view === "list" || view === "wall" ? view : "grid",
+		...(colour && { colour })
 	};
 }
 
@@ -33,7 +38,8 @@ export function setFilters(params: URLSearchParams, filters: ShelfFilters) {
 		q: query,
 		format: format === "all" ? "" : format,
 		sort: sort === "shelf" ? "" : sort,
-		view: view === "grid" ? "" : view
+		view: view === "grid" ? "" : view,
+		colour: view === "wall" ? filters.colour ?? "" : ""
 	};
 	for (const [key, value] of Object.entries(fields)) {
 		if (value) params.set(key, value);
