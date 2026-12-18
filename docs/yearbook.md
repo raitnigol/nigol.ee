@@ -13,6 +13,8 @@ The December 2026 sample covers 7–18 December in Europe/Tallinn. Both language
 
 Keep the exact history points and observation cutoff together. Compare them with the source at review time. Future readings can advance the endpoint's `asOf`. One point gives a total. Multiple points give the net difference between first and last. Neither identifies who bought what. Never recalculate a past edition from today's catalogue.
 
+Draft shelf links open the public collection on www.nigol.ee in the selected language. A preview without Record Room access uses the migration snapshot and has no history feed. Do not copy production credentials to a preview. Published editions use normal relative links.
+
 The two physical releases in `src/data/pohhu.ts` predate this sample. Benakanister and mehkel made *12 LIITRIT* (2024). SKIZØ and Benakanister made *PÄRNU–TARTU* (2025). Credit $.pohhu¥ × 963 Records for funding the physical editions. Only include a release with a verified date, matching year and an approved slug. A release year alone cannot establish a day.
 
 No dated additions, personal discoveries or saved listening summary are available for this edition. Leave missing sections empty in the data. A rolling chart cannot establish an annual ranking. If a dated snapshot is approved later, check the date, artist, title, track ID and period before adding it. The page never polls Spotify or creates a new history.

@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { physicalReleasesFor } from "../data/pohhu";
 import { posts, postFor } from "../data/writing";
 import { count, parseCountHistory, type CountPoint } from "./collectionHistory";
-import type { Locale } from "./i18n";
+import { localPath, type Locale } from "./i18n";
+import { SITE_URL } from "./site";
 import type { PublishedRecord } from "./publishedRecord";
 import { recordPath } from "./recordPath";
 
@@ -92,6 +93,16 @@ export function visibleEdition(edition: Edition, env: NodeJS.ProcessEnv) {
 	if (env.VERCEL_ENV)
 		return env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "development";
 	return env.NODE_ENV === "development" || env.YEARBOOK_PREVIEW === "1";
+}
+
+// A preview can use the migration snapshot and have no history feed.
+// Check the dated totals against the public shelf without giving previews a token.
+export function yearbookLink(edition: Edition, path: string, locale: Locale) {
+	const href = localPath(path, locale);
+	return edition.status === "draft" &&
+		/^\/physical-media(?:[?#]|$)/.test(path)
+		? SITE_URL + href
+		: href;
 }
 
 export function archiveLinks(all: readonly Edition[], current: number) {

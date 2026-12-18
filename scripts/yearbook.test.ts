@@ -13,6 +13,7 @@ import {
 	shelfSummary,
 	visibleCopies,
 	visibleEdition,
+	yearbookLink,
 	type Edition
 } from "../src/lib/yearbook";
 
@@ -271,4 +272,29 @@ test("previous editions link only to older, published years, newest first", () =
 		[2025, 2024]
 	);
 	assert.deepEqual(archiveLinks(editions, december.year), []);
+});
+
+test("draft shelf links use the real public history without changing published navigation", () => {
+	for (const locale of ["en", "et"] as const) {
+		const prefix = locale === "et" ? "/et" : "";
+		for (const path of [
+			"/physical-media#collection-history",
+			"/physical-media?format=vinyl#collection",
+			"/physical-media?view=wall#collection"
+		]) {
+			assert.equal(
+				yearbookLink({ ...december, status: "draft" }, path, locale),
+				"https://www.nigol.ee" + prefix + path
+			);
+			assert.equal(
+				yearbookLink(
+					{ ...december, status: "published" },
+					path,
+					locale
+				),
+				prefix + path
+			);
+		}
+		assert.equal(yearbookLink(december, "/blog", locale), prefix + "/blog");
+	}
 });

@@ -8,7 +8,7 @@ import { editions } from "../../data/yearbooks";
 import { artworkHash, fullView } from "../../lib/artwork";
 import { formatFor, releasePath } from "../../data/pohhu";
 import { postDate } from "../../data/writing";
-import { localPath, translator, type Locale } from "../../lib/i18n";
+import { translator, type Locale } from "../../lib/i18n";
 import { SITE_SOURCE_URL } from "../../lib/site";
 import { readLiveCollection } from "../../lib/publishedCollection";
 import { formatName } from "../../lib/recordLabels";
@@ -16,6 +16,7 @@ import {
 	archiveLinks,
 	articlesFor,
 	releasesFor,
+	yearbookLink,
 	dateLabel,
 	inEdition,
 	visibleEdition,
@@ -36,7 +37,7 @@ export async function Yearbook({
 }) {
 	if (!visibleEdition(book, process.env)) notFound();
 	const t = translator(locale);
-	const to = (path: string) => localPath(path, locale);
+	const to = (path: string) => yearbookLink(book, path, locale);
 	const date = (day: string) => dateLabel(day, locale);
 	const preview = book.status === "draft";
 	const art = coverFor(book, locale);
@@ -307,6 +308,13 @@ export async function Yearbook({
 									}
 								>
 									{m[locale]}
+									{preview &&
+										to(m.href).startsWith("https://") && (
+											<>
+												{" "}
+												<ArrowUpRightIcon className="yb-arrow" />
+											</>
+										)}
 								</a>
 								<a
 									className="yb-ref"

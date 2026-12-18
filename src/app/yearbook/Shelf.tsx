@@ -1,6 +1,12 @@
+import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import type { Locale } from "../../lib/i18n";
-import { localPath, translator } from "../../lib/i18n";
-import { dateLabel, shelfSummary, type Edition } from "../../lib/yearbook";
+import { translator } from "../../lib/i18n";
+import {
+	dateLabel,
+	shelfSummary,
+	yearbookLink,
+	type Edition
+} from "../../lib/yearbook";
 
 export function Shelf({ book, locale }: { book: Edition; locale: Locale }) {
 	const snapshot = shelfSummary(book);
@@ -27,13 +33,26 @@ export function Shelf({ book, locale }: { book: Edition; locale: Locale }) {
 				</p>
 				<h2 id="yb-shelf-heading">{label}</h2>
 				<a
-					href={localPath(
+					href={yearbookLink(
+						book,
 						"/physical-media#collection-history",
 						locale
 					)}
 				>
-					{t("Collection history", "Kogu ajalugu")}{" "}
-					<span aria-hidden="true">→</span>
+					{book.status === "draft" ? (
+						<>
+							{t(
+								"Collection history on nigol.ee",
+								"Plaadikogu ajalugu lehel nigol.ee"
+							)}{" "}
+							<ArrowUpRightIcon className="yb-arrow" />
+						</>
+					) : (
+						<>
+							{t("Collection history", "Plaadikogu ajalugu")}{" "}
+							<span aria-hidden="true">→</span>
+						</>
+					)}
 				</a>
 			</div>
 			<div>

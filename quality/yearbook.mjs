@@ -53,6 +53,20 @@ async function checkDraft(page, path) {
 		assert.equal(url.pathname, path + "/share.png");
 	}
 	assert.equal(await page.locator(".yb-totals b").innerText(), "155");
+	const origin =
+		"https://www.nigol.ee" +
+		(path.startsWith("/et/") ? "/et" : "") +
+		"/physical-media";
+	assert.deepEqual(
+		await page
+			.locator('.yb a[href^="https://www.nigol.ee"]')
+			.evaluateAll(links => links.map(a => a.href)),
+		[
+			origin + "#collection-history",
+			origin + "?format=vinyl#collection",
+			origin + "?view=wall#collection"
+		]
+	);
 	assert.equal(await page.locator("#writing article").count(), 2);
 	assert.equal(await page.locator("#site li").count(), 4);
 	await page.locator(".yb-jacket img").evaluate(image => image.decode());
