@@ -1,3 +1,8 @@
+import next from "next/package.json";
+import react from "react/package.json";
+import { shortcuts } from "../lib/terminalCommands";
+import { IntentLink } from "./IntentLink";
+import { TerminalPrompt } from "./TerminalPrompt";
 import { copypastas } from "../data/copypastas";
 import { CowsayTerminal } from "./CowsayTerminal";
 import Spotify from "./Spotify";
@@ -21,6 +26,7 @@ export function HomeTerminals() {
 			<TerminalWindow
 				title="guest@nigol.ee — ssh"
 				ariaLabel="SSH session"
+				id="terminal"
 			>
 				<SshTranscript />
 				<TerminalCommand command="help">
@@ -28,17 +34,20 @@ export function HomeTerminals() {
 						className="home-terminal__shortcuts"
 						aria-label="Terminal shortcuts"
 					>
-						<a href="#profile">whoami</a>
-						<a href="#links">ls links/</a>
-						<a href="#projects">cat projects.txt</a>
-						<a href="#work">cat work.txt</a>
-						<a href="#about">cat about.txt</a>
-						<a href="#music">cat music.txt</a>
-						<a href="#spotify">spotifyctl status</a>
-						<a href="#cowsay">cowsay</a>
+						{shortcuts.map(([name, href, label]) =>
+							href.startsWith("#") ? (
+								<a key={name} href={href} title={label}>
+									{name}
+								</a>
+							) : (
+								<IntentLink key={name} href={href}>
+									{name}
+								</IntentLink>
+							)
+						)}
 					</nav>
 				</TerminalCommand>
-				<IdlePrompt />
+				<TerminalPrompt next={next.version} react={react.version} />
 			</TerminalWindow>
 
 			<TerminalWindow

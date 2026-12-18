@@ -500,6 +500,49 @@ async function checkArtistLinks(page) {
 	await scan(page, artist);
 }
 
+async function terminal(page) {
+	const field = page.getByRole("textbox", { name: "Terminal command" });
+	const output = page.locator("#terminal .terminal-output");
+	await field.fill("cat w");
+	await field.press("Tab");
+	assert.equal(await field.inputValue(), "cat work.txt");
+	await field.press("Enter");
+	await page.waitForURL("**/#work");
+	await field.fill("unrecognised");
+	await field.press("Enter");
+	await output.getByText(/Unknown command/).waitFor();
+	await field.press("ArrowUp");
+	assert.equal(await field.inputValue(), "cat work.txt");
+	await field.press("ArrowDown");
+	assert.equal(await field.inputValue(), "");
+	const help = page
+		.locator(".terminal-hints")
+		.getByRole("button", { name: "help" });
+	if (page.viewportSize().width < 600) await help.tap();
+	else await help.click();
+	await output.getByRole("button", { name: "neofetch" }).click();
+	await output.getByText(/Next.js/).waitFor();
+	await scan(page, "Terminal output");
+	const empty = route => route.fulfill({ json: [] });
+	await page.route("**/api/search", empty);
+	await field.fill("shelf --random");
+	await page.locator("#terminal button[type=submit]").click();
+	await output.getByText(/shelf is empty/).waitFor();
+	await page.unroute("**/api/search", empty);
+	await page
+		.locator(".terminal-hints")
+		.getByRole("button", { name: "clear" })
+		.click();
+	assert.equal(await output.innerText(), "");
+	const cow = page.locator("#cow-output pre");
+	const previous = await cow.innerText();
+	await page.locator(".home-cowsay-random").click();
+	await page.waitForFunction(
+		old => document.querySelector("#cow-output pre").innerText !== old,
+		previous
+	);
+}
+
 async function check(browser, origin, viewport, columns) {
 	const page = await setupPage(browser, origin, viewport);
 	const errors = [];
@@ -530,6 +573,7 @@ async function check(browser, origin, viewport, columns) {
 		await page.evaluate(axe.source);
 		if (path === "/") {
 			await search(page);
+			await terminal(page);
 			await musicNavigation(page);
 		} else if (path === "/physical-media") await shelf(page, columns);
 		else await scan(page, path);

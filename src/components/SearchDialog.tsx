@@ -80,6 +80,13 @@ const shortcuts: SearchHit[] = [
 				}
 		  ]
 		: []),
+	{
+		kind: "Page",
+		name: "Terminal",
+		href: "/#terminal",
+		detail: "Keyboard shortcuts",
+		tags: "commands shell help history neofetch"
+	},
 	{ kind: "Page", name: "Now playing", href: "/#spotify", detail: "Spotify" },
 	{
 		kind: "Page",

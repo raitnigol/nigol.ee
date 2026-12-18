@@ -1,5 +1,6 @@
 import "../styles/home-terminal.scss";
 import "../styles/home-modern.css";
+import "../styles/terminal-prompt.css";
 import { Clock } from "../components/Clock";
 import { HomeDetails, HomeProfile } from "../components/HomeProfile";
 import { HomeShelf } from "../components/HomeShelf";
