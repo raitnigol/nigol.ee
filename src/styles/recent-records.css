@@ -111,8 +111,22 @@
 	}
 	.rr-shelf-actions .rr-shelf-share span {
 		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+	.rr-shelf-share[data-copied] svg {
+		display: none;
+	}
+	.rr-shelf-share[data-copied]::before {
+		content: "";
+		height: 1.05rem;
+		width: 0.6rem;
+		transform: translateY(-0.1rem) rotate(45deg);
+		border: solid #77e7c7;
+		border-width: 0 2px 2px 0;
 	}
 }
 @media (max-width: 22rem) {

@@ -76,7 +76,19 @@ export function Spectrum({
 							onSelect(band === selected ? undefined : band)
 						}
 					>
-						{names[locale][band ?? "all"]} <span>{count}</span>
+						{band ? (
+							names[locale][band]
+						) : (
+							<>
+								<span className="rr-full-all">
+									{names[locale].all}
+								</span>
+								<span className="rr-short-all">
+									{t("All", "Kõik")}
+								</span>
+							</>
+						)}{" "}
+						<span className="rr-total">{count}</span>
 					</button>
 				);
 			})}
@@ -130,11 +142,7 @@ export function WallTile({
 	onOpen: (r: ShelfRecord) => void;
 }) {
 	const locale = useLocale();
-	const label = [
-		record.artist + " – " + record.title,
-		formatName(record.format, locale),
-		record.catalogNumber
-	]
+	const edition = [formatName(record.format, locale), record.catalogNumber]
 		.filter(Boolean)
 		.join(" · ");
 	return (
@@ -142,8 +150,7 @@ export function WallTile({
 			<a
 				className="rr-record"
 				href={localPath(recordPath(record), locale)}
-				aria-label={label}
-				title={label}
+				title={record.artist + " – " + record.title + " · " + edition}
 				onKeyDown={navigate}
 				onClick={e => {
 					if (
@@ -161,10 +168,10 @@ export function WallTile({
 				<span className="rr-record-cover">
 					<RecordArt record={record} slot="wall" />
 				</span>
-				<span className="rr-wall-caption" aria-hidden="true">
-					{record.artist}
-					<b>{record.title}</b>
+				<span className="rr-wall-caption">
+					{record.artist} <b>{record.title}</b>
 				</span>
+				<span className="rr-sr"> · {edition}</span>
 			</a>
 		</li>
 	);

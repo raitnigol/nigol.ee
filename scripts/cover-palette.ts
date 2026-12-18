@@ -33,8 +33,13 @@ export function coverRank(rgb: Uint8Array) {
 				: 4 + (r - g) / spread);
 		if (hue < -15) hue += 360;
 		if (hue >= 345) hue -= 360;
+		// Pale reds read as pink. Give strongly coloured backgrounds more
+		// influence than low-chroma warm midtones in portraits.
+		if (hue < 7 && lo > 112 && hi >= 185) hue = 342;
 		const bin = bins[edges.findIndex(edge => edge > hue) - 1];
-		const weight = Math.min(1, spread / 110);
+		const weight =
+			Math.min(1, spread / 110) *
+			(hue >= 15 && hue < 43 && spread < 100 ? 0.68 : 1);
 		bin.weight += weight;
 		bin.hue += hue * weight;
 	}

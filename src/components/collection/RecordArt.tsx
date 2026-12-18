@@ -11,7 +11,7 @@ const fallbackArt = "/images/physical-media/covers/placeholder.jpg";
 const coverSlots = {
 	wall: {
 		width: 128,
-		sizes: "(max-width: 32rem) 25vw, (max-width: 52rem) 16vw, (max-width: 70rem) 12vw, min(10vw, 8rem)"
+		sizes: "(max-width: 36rem) 25vw, (max-width: 52rem) 16vw, (max-width: 70rem) 12vw, min(10vw, 8rem)"
 	},
 	grid: {
 		width: 256,

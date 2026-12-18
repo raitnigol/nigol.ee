@@ -27,6 +27,7 @@ export function CopyLink({
 		<>
 			<button
 				className={className}
+				data-copied={status === "copied" || undefined}
 				type="button"
 				onClick={async () => {
 					const url = new URL(

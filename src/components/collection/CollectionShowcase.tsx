@@ -164,6 +164,11 @@ export function CollectionShowcase({
 	const columns = useShelfColumns();
 	const [listening, setListening] = useState<RoomState>();
 	const [position, setPosition] = useState<Position | null>();
+	const displayNames = {
+		grid: t("Cover gallery", "Kaanepildid"),
+		list: t("Compact index", "Loend"),
+		wall: t("Cover wall", "Kaanesein")
+	};
 	const [recentOpen, setRecentOpen] = useState(false);
 	const [selected, setSelected] = useState<ShelfRecord>();
 
@@ -798,20 +803,8 @@ export function CollectionShowcase({
 							<button
 								type="button"
 								key={mode}
-								title={
-									mode === "grid"
-										? t("Cover gallery", "Kaanepildid")
-										: mode === "wall"
-										? t("Cover wall", "Kaante sein")
-										: t("Compact index", "Loend")
-								}
-								aria-label={
-									mode === "grid"
-										? t("Cover gallery", "Kaanepildid")
-										: mode === "wall"
-										? t("Cover wall", "Kaante sein")
-										: t("Compact index", "Loend")
-								}
+								title={displayNames[mode]}
+								aria-label={displayNames[mode]}
 								aria-pressed={view === mode}
 								onClick={() => {
 									if (mode === view) return;

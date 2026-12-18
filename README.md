@@ -22,6 +22,14 @@ Record URLs identify an edition. Keep the ID-to-name entries in `src/data/record
 
 Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. The grid shows three rows per page. Opening a record or Plinth leaves the page and filters intact. Reloading returns to page one with the URL filters. **Reset shelf** restores the unfiltered grid in shelf order.
 
+### Browsing by cover
+
+Open [the cover wall](https://www.nigol.ee/physical-media?view=wall#collection) and select a colour, or combine a colour with the existing search and format filters. The arrow keys move between covers. Home and End reach the first and last match. The shelf link includes the colour and view. Grid and list keep their three-row pages.
+
+To refresh the colour index, prepare a JSON object mapping exact public cover URLs to approved local image filenames. Use the same path for a site asset that the public shelf uses. Keep this input outside the repository. Run `node --import tsx scripts/cover-palette.ts /path/to/inputs.json` with the full selection, then run `npm test`. The offline tool samples 48 × 48 pixels per cover. Only a URL digest and colour rank go into `data/generated/coverRanks.json`. A new or replaced image appears under **Unsorted** until it has a match. Refresh the index if artwork changes at the same URL.
+
+**Recently viewed** starts off. Enabling it stores up to six copy IDs under `nigol:recent-copies:v1` in the visitor’s browser. Each title and image comes from the current public catalogue. Clearing the list keeps the preference. Switching it off removes the key. If storage is unavailable, the list lasts only for the current page session.
+
 ## Site search and music
 
 Open **Search** with `/`, Ctrl+K or Cmd+K. Combine plain text with `format:vinyl`, `format:cd`, `format:mixed`, `year:2016` and `signed` in either search. The year matches the displayed album year. Plain text also searches pressing dates. On the shelf, the year and signature controls edit those same filters. Use the arrow keys to browse a filtered selection and Escape to return to the last record viewed.
