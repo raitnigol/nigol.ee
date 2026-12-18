@@ -15,6 +15,7 @@ const recordFonts = [
 	"./node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff",
 	"./node_modules/@fontsource/outfit/files/outfit-latin-800-normal.woff"
 ];
+const yearbookAssets = [...recordFonts, "./src/assets/art/pink-blossoms-butterflies.webp"];
 const staticPages = require("./src/data/staticPages.json");
 
 /** @type {import("next").NextConfig} */
@@ -25,6 +26,8 @@ const config = {
 	},
 	poweredByHeader: false,
 	outputFileTracingIncludes: {
+		"/2026/share.png": yearbookAssets,
+		"/et/2026/share.png": yearbookAssets,
 		"/records/**/share.png": recordFonts,
 		"/et/records/**/share.png": recordFonts,
 		"/api/shelves/ar/**": ["./node_modules/@fontsource/inter/files/inter-*-600-normal.woff"]

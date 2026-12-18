@@ -4,6 +4,7 @@ import { join, sep } from "node:path";
 import { test } from "node:test";
 import ts from "typescript";
 import sitemap from "../src/app/sitemap";
+import { editions } from "../src/data/yearbooks";
 import {
 	certifiedArtistsFor,
 	physicalReleases,
@@ -93,6 +94,9 @@ test("the sitemap and page metadata agree on every reciprocal language pair", ()
 			.filter(
 				page =>
 					!page.includes("[") &&
+					!editions.some(
+						e => e.status === "draft" && String(e.year) === page
+					) &&
 					page !== "et" &&
 					!page.startsWith("et/")
 			)

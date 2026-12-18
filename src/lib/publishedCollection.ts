@@ -39,7 +39,7 @@ function requestOptions(token: string, accept: string): RequestInit {
 	};
 }
 
-async function readLiveCollection() {
+export async function readLiveCollection() {
 	const token = process.env.RECORD_ROOM_READ_TOKEN;
 	if (!token) throw new Error("Record Room access is unavailable");
 	const response = await fetch(

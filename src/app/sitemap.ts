@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { physicalReleases, releasePath } from "../data/pohhu";
+import { editions } from "../data/yearbooks";
 import { posts } from "../data/writing";
 import { languageUrls } from "../lib/metadata";
 import { locales } from "../lib/i18n";
@@ -18,7 +19,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/blog",
 		...posts.map(post => post.path),
 		"/network",
-		"/colophon"
+		"/colophon",
+		...editions
+			.filter(book => book.status === "published")
+			.map(book => "/" + book.year)
 	];
 
 	return paths.flatMap(path => {
