@@ -10,6 +10,7 @@ import { shelfPayload } from "../../lib/shelfRecord";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
 import "../../styles/collection-insights.css";
+import "../../styles/recent-records.css";
 
 import { type Locale, translator } from "../../lib/i18n";
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { rememberRecord } from "../../lib/recentRecords";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/20/solid";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { physicalReleases, releasePath } from "../../data/pohhu";
@@ -210,6 +211,7 @@ export function RecordContent({
 }) {
 	const locale = useLocale();
 	const t = translator(locale);
+	useEffect(() => rememberRecord(record.copyId), [record.copyId]);
 	const Heading = standalone ? "h1" : "h2";
 	const [play, setPlay] = useState(false);
 	const digital = record.metadataKind === "digital";

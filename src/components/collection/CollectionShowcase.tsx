@@ -4,6 +4,7 @@ import { useLocale } from "../useLocale";
 
 import Link from "next/link";
 import {
+	ClockIcon,
 	LinkIcon,
 	MagnifyingGlassIcon,
 	ArrowPathIcon,
@@ -62,6 +63,7 @@ import { LazyListeningRoom } from "./LazyListeningRoom";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { ShelfPager, useShelfColumns } from "./ShelfPager";
 import { RecordDetail } from "./RecordDetail";
+import { RecentRecords } from "./RecentRecords";
 import { Spectrum, WallTile } from "./CoverWall";
 import { type Tone, wallRecords } from "../../lib/coverColours";
 import { RecordArt } from "./RecordArt";
@@ -162,6 +164,7 @@ export function CollectionShowcase({
 	const columns = useShelfColumns();
 	const [listening, setListening] = useState<RoomState>();
 	const [position, setPosition] = useState<Position | null>();
+	const [recentOpen, setRecentOpen] = useState(false);
 	const [selected, setSelected] = useState<ShelfRecord>();
 
 	const [missingRecord, setMissingRecord] = useState(false);
@@ -291,7 +294,7 @@ export function CollectionShowcase({
 		history.pushState(
 			{ ...history.state, collectionDialog: record.id },
 			"",
-			`#record=${encodeURIComponent(record.id)}`
+			`#record=${encodeURIComponent(record.copyId)}`
 		);
 		setSelected(record);
 	}, []);
@@ -630,6 +633,20 @@ export function CollectionShowcase({
 						)}
 					</div>
 					<div className="rr-shelf-actions">
+						<button
+							type="button"
+							className="rr-recent-toggle"
+							aria-expanded={recentOpen}
+							aria-controls={recentOpen ? "rr-recent" : undefined}
+							onClick={() => setRecentOpen(!recentOpen)}
+						>
+							<ClockIcon
+								width={18}
+								height={18}
+								aria-hidden="true"
+							/>
+							{t("Recently viewed", "Viimati vaadatud")}
+						</button>
 						<CopyLink
 							key={JSON.stringify([
 								format,
@@ -679,6 +696,9 @@ export function CollectionShowcase({
 						)}
 					</div>
 				</div>
+				{recentOpen && (
+					<RecentRecords records={records} onOpen={openRecord} />
+				)}
 				<div className="rr-tools">
 					<div
 						className="rr-formats"
