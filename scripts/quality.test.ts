@@ -116,6 +116,9 @@ test("Cover Art Archive mirrors may only serve the requested MusicBrainz release
 		"https://ia801234.us.archive.org/21/items/mbid-" + id + "/front.jpg"
 	);
 	assert.equal(allowed(mirror, source), true);
+	const ca = new URL(mirror.href.replace("ia801234.us", "dn710709.ca"));
+	assert.equal(allowed(ca, source), true);
+	assert.equal(allowed(new URL(ca.href.replace(id, "other")), source), false);
 	assert.equal(allowed(mirror, external), false);
 	assert.equal(allowed(new URL("/other", mirror), source), false);
 	assert.equal(

@@ -148,7 +148,7 @@ export function allowed(url, start = url) {
 		start.pathname.match(/^\/release\/([0-9a-f-]{36})\//i)?.[1];
 	const mirror =
 		release &&
-		/^ia\d+\.[a-z]+\.archive\.org$/.test(url.hostname) &&
+		/^(?:ia|dn)\d+\.[a-z]+\.archive\.org$/.test(url.hostname) &&
 		url.pathname.includes("/mbid-" + release + "/");
 	return (
 		url.protocol === "https:" &&
