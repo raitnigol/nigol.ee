@@ -8,6 +8,7 @@ import { contentSecurityPolicy } from "./lib/contentSecurity.mjs";
 export const config = {
 	matcher: [
 		"/physical-media",
+		"/2026",
 		"/records/:path*",
 		"/music/releases/:slug",
 		"/et/:path*"

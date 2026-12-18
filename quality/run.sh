@@ -48,3 +48,7 @@ fi
 
 node quality/health.mjs "$site"
 node quality/performance.mjs "$site"
+
+# Exercise the draft on a separate local server. The normal build must return 404.
+YEARBOOK_PREVIEW=1 serve . 3162
+node quality/yearbook.mjs "$site" http://127.0.0.1:3162
