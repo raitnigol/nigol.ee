@@ -66,7 +66,7 @@ const fixtures = new Map([
 ]);
 
 // Keep the real catalogue, search index and local image optimizer in the test.
-export async function setupPage(browser, origin, viewport) {
+export async function setupPage(browser, origin, viewport, options = {}) {
 	const site = new URL(origin);
 	assert(
 		["127.0.0.1", "localhost"].includes(site.hostname),
@@ -76,9 +76,11 @@ export async function setupPage(browser, origin, viewport) {
 	const page = await browser.newPage({
 		baseURL: site.origin,
 		viewport,
-		isMobile: mobile,
+		// Firefox uses the same CSS viewport but has no isMobile emulation.
+		isMobile: mobile && browser.browserType().name() !== "firefox",
 		hasTouch: mobile,
-		reducedMotion: "reduce"
+		reducedMotion: "reduce",
+		...options
 	});
 	page.setDefaultTimeout(15000);
 	await page.route("**/*", route => {

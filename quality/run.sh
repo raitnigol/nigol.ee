@@ -28,6 +28,7 @@ serve() {
 serve . 3160
 npm run check:site -- "$site"
 node quality/browser.mjs "$site"
+node quality/journeys.mjs "$site"
 
 for device in mobile-1 mobile-2 mobile-3 desktop; do
   options=()

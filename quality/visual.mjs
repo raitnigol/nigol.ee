@@ -16,10 +16,22 @@ const views = [
 	["home", "/"],
 	["music", "/music"],
 	["art", "/digital-art"],
-	["collection", "/physical-media"]
+	["collection", "/physical-media"],
+	[
+		"filtered",
+		"/physical-media?format=cd&sort=artist&shelfStart=0#collection",
+		"#collection"
+	],
+	[
+		"dialog",
+		"/et/physical-media?q=completely+different&shelfStart=0#collection",
+		"#collection"
+	],
+	["history", "/physical-media#collection-history", "#collection-history"],
+	["verse", "/et/digital-art", ".verse"]
 ];
 
-async function screenshot(browser, origin, viewport, path) {
+async function screenshot(browser, origin, viewport, path, name, section) {
 	const page = await setupPage(browser, origin, viewport);
 	try {
 		const response = await page.goto(path);
@@ -29,6 +41,35 @@ async function screenshot(browser, origin, viewport, path) {
 			await page.locator("#pohhu-contents [aria-current]").waitFor();
 		if (path === "/physical-media")
 			await page.locator(".rr-record").first().waitFor();
+		if (section) {
+			const anchor = page.locator(section);
+			await anchor.waitFor();
+			if (name === "filtered" || name === "dialog") {
+				await page.waitForFunction(
+					() => !location.search.includes("shelfStart")
+				);
+				await page
+					.locator("#shelf-records .rr-record")
+					.first()
+					.waitFor();
+			}
+			await page.evaluate(() => document.fonts.ready);
+			await anchor.evaluate(el =>
+				el.scrollIntoView({ block: "start", behavior: "instant" })
+			);
+			if (name === "history")
+				await page.locator(".history-plot").waitFor();
+			if (name === "dialog") {
+				await page
+					.locator("#shelf-records .rr-record")
+					.filter({ hasText: "completely different" })
+					.click();
+				await page
+					.locator("dialog.rr-dialog[open] img")
+					.first()
+					.waitFor();
+			}
+		}
 		await page.evaluate(async () => {
 			await document.fonts.ready;
 			await Promise.all(
@@ -36,6 +77,7 @@ async function screenshot(browser, origin, viewport, path) {
 					.filter(
 						img =>
 							img.getBoundingClientRect().top < innerHeight &&
+							img.getBoundingClientRect().bottom > 0 &&
 							img.offsetWidth
 					)
 					.map(img => img.decode())
@@ -57,9 +99,23 @@ try {
 		{ width: 390, height: 844 },
 		{ width: 1366, height: 890 }
 	]) {
-		for (const [name, path] of views) {
-			const before = await screenshot(browser, base, viewport, path);
-			const after = await screenshot(browser, candidate, viewport, path);
+		for (const [name, path, section] of views) {
+			const before = await screenshot(
+				browser,
+				base,
+				viewport,
+				path,
+				name,
+				section
+			);
+			const after = await screenshot(
+				browser,
+				candidate,
+				viewport,
+				path,
+				name,
+				section
+			);
 			const a = PNG.sync.read(before);
 			const b = PNG.sync.read(after);
 			const diff = new PNG({ width: a.width, height: a.height });
@@ -74,11 +130,11 @@ try {
 			const prefix = results + "/" + name + "-" + viewport.width;
 			const percent = ((100 * count) / (a.width * a.height)).toFixed(2);
 			summary.push(
-				`| ${path} | ${viewport.width} | ${count} (${percent}%) |`
+				`| ${name} · ${path} | ${viewport.width} | ${count} (${percent}%) |`
 			);
+			if (section || count) await writeFile(prefix + "-after.png", after);
 			if (count) {
 				await writeFile(prefix + "-before.png", before);
-				await writeFile(prefix + "-after.png", after);
 				await writeFile(prefix + "-diff.png", PNG.sync.write(diff));
 				console.log(
 					`::warning::Review ${path} at ${viewport.width}px. ${percent}% changed.`

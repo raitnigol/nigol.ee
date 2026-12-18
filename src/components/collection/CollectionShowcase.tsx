@@ -66,6 +66,24 @@ import { RecordArt } from "./RecordArt";
 import { formatName } from "../../lib/recordLabels";
 import { formatLabels, unit } from "./collectionLabels";
 
+// A tall cover can be partly visible while its title is below the fold.
+// Firefox may leave it there when tabbing at high zoom. Let the browser
+// finish normal focus scrolling before revealing just the hidden label.
+function revealTitle(card: HTMLAnchorElement) {
+	if (!card.matches(":focus-visible")) return;
+	requestAnimationFrame(() => {
+		if (document.activeElement !== card) return;
+		const title = card.querySelector("strong");
+		if (!title) return;
+		const rect = title.getBoundingClientRect();
+		const top =
+			document.querySelector(".site-header")?.getBoundingClientRect()
+				.bottom ?? 0;
+		if (rect.top < Math.max(0, top) || rect.bottom > window.innerHeight)
+			title.scrollIntoView({ block: "center", behavior: "instant" });
+	});
+}
+
 function Sleeve({
 	record,
 	priority,
@@ -887,6 +905,9 @@ export function CollectionShowcase({
 								<a
 									href={localPath(recordPath(record), locale)}
 									className="rr-record"
+									onFocus={event =>
+										revealTitle(event.currentTarget)
+									}
 									onClick={event => {
 										if (
 											event.button !== 0 ||

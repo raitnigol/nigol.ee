@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 22
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       PLINTH_SHELVES_ENABLED: "1"
@@ -38,6 +38,9 @@ jobs:
           npm install -g npm@11.19.1
           npm ci --no-fund --no-audit
           npm ci --prefix quality --ignore-scripts --no-fund --no-audit
+
+      - name: Install pinned Firefox and WebKit
+        run: node quality/node_modules/playwright-core/cli.js install --with-deps firefox webkit
 
       - name: Types, lint and tests
         id: tests
