@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ListeningHistory } from "../lib/listeningHistory";
 import { ListeningRetry, type Recovery } from "./ListeningRetry";
+import { RankedShelf } from "./collection/RankedShelf";
+import type { ShelfRecord } from "../lib/shelfRecord";
 import { ChartCarousel } from "./ChartCarousel";
 
 const periods = {
@@ -100,10 +102,12 @@ function TopGenresLine({
 
 export function ListeningHistoryCharts({
 	history,
+	records,
 	recovery
 }: {
 	recovery: Recovery;
 	history: ListeningHistory | null;
+	records?: ShelfRecord[];
 }) {
 	const [period, setPeriod] = useState<Period>("short");
 	return (
@@ -132,6 +136,17 @@ export function ListeningHistoryCharts({
 						history?.unavailable?.[kind].includes(range)
 							? recovery
 							: undefined
+					}
+					footer={
+						kind === "tracks" &&
+						records &&
+						history &&
+						!history.unavailable?.tracks.includes(range) ? (
+							<RankedShelf
+								tracks={history.tracks[range]}
+								records={records}
+							/>
+						) : null
 					}
 					onActivate={() => setPeriod(range)}
 				/>

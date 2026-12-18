@@ -32,7 +32,10 @@ const spartan = localFont({
 	variable: "--spartan"
 });
 
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
+export const metadata: Metadata = {
+	metadataBase: new URL(SITE_URL),
+	icons: { icon: "/favicon.ico" }
+};
 export const viewport: Viewport = {
 	themeColor: "#000000",
 	colorScheme: "dark"

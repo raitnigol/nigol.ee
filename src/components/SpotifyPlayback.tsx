@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import useSWR from "swr";
+import { usePlaybackIcon } from "./usePlaybackIcon";
 
 import type { NowPlayingResponseSuccess } from "../lib/nowPlaying";
 import { formatPlayedAt } from "../lib/spotify";
@@ -103,5 +104,16 @@ export default function SpotifyPlayback({
 	isVisible: boolean;
 	children: (state: PlaybackState) => ReactNode;
 }) {
-	return children(useNowPlaying(isVisible));
+	const state = useNowPlaying(isVisible);
+	const { data, progressMs } = state;
+	usePlaybackIcon(
+		!!(
+			isVisible &&
+			data?.isPlayingNow &&
+			!data.isPaused &&
+			data.track &&
+			progressMs < data.track.duration_ms
+		)
+	);
+	return children(state);
 }

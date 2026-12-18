@@ -10,6 +10,7 @@ export interface RankedTrack {
 	image: string | null;
 	artists: string;
 	year: string | null;
+	album?: { id: string | null; name: string; artists: string[] };
 }
 
 export interface RankedArtist {
@@ -67,7 +68,22 @@ export function projectListeningHistory(data: Rankings): ListeningHistory {
 				url: track.external_urls.spotify,
 				image: track.album.images[0]?.url ?? null,
 				artists: track.artists.map(artist => artist.name).join(", "),
-				year: getReleaseYear(track.album.release_date)
+				year: getReleaseYear(track.album.release_date),
+				album: {
+					id:
+						typeof track.album.id === "string"
+							? track.album.id
+							: null,
+					name:
+						typeof track.album.name === "string"
+							? track.album.name
+							: "",
+					artists: Array.isArray(track.album.artists)
+						? track.album.artists.flatMap(a =>
+								typeof a?.name === "string" ? [a.name] : []
+						  )
+						: []
+				}
 			})
 		);
 		history.genres[range] = topGenres(data.artists[range]?.items ?? []);

@@ -1,3 +1,5 @@
+import { HandpickedShelves } from "../../components/collection/HandpickedShelves";
+import "../../styles/handpicked.css";
 import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
 import { CollectionShowcase } from "../../components/collection/CollectionShowcase";
@@ -5,6 +7,7 @@ import { getPublishedCollection } from "../../lib/publishedCollection";
 import { shelfPayload } from "../../lib/shelfRecord";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
+import "../../styles/collection-insights.css";
 
 export const metadata = pageMetadata(
 	"Rait Nigol’s CD and Vinyl Collection · $.pohhu¥",
@@ -27,6 +30,7 @@ export default async function PhysicalMediaPage({
 		<CollectionShowcase
 			initial={readFilters(params)}
 			catalogue={records.map(shelfPayload)}
+			selections={<HandpickedShelves records={records} />}
 		/>
 	);
 }

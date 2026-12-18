@@ -64,6 +64,7 @@ function clearStaleAnchor() {
 		![
 			"collection",
 			"collection-history",
+			"selections",
 			"listening",
 			"spotify-listening",
 			"grail"

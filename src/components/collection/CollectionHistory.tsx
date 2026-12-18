@@ -1,4 +1,6 @@
 "use client";
+import { CollectionInsights } from "./CollectionInsights";
+import type { ShelfRecord } from "../../lib/shelfRecord";
 import { useState } from "react";
 import useSWR from "swr";
 import { useInView } from "react-intersection-observer";
@@ -43,8 +45,10 @@ async function load(
 	return res.json();
 }
 export function CollectionHistory({
-	counts
+	counts,
+	records
 }: {
+	records: ShelfRecord[];
 	counts: Record<Series, number>;
 }) {
 	const { ref, inView } = useInView({
@@ -240,6 +244,11 @@ export function CollectionHistory({
 					)}
 				</p>
 			)}
+			<CollectionInsights
+				records={records}
+				series={series}
+				history={data}
+			/>
 		</section>
 	);
 }
