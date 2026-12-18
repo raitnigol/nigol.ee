@@ -4,6 +4,8 @@ For each change, record the commit, URLs, browser and viewport, what passed, and
 
 ## Automated checks
 
+The Next.js preset supplies compatibility helpers for the React and import plugins. Three pinned plugin versions still declare ESLint peers through v9, so `package.json` points only those versions at the project's ESLint 10. Run `npm ci --strict-peer-deps`, `npm run lint` and `npm test` when updating them. The lint test checks that the real preset catches deliberately invalid JSX, imports and hooks. Remove each override when its plugin declares support.
+
 The Site quality workflow tests the proposed merge into `main` without production credentials. It runs types, lint, unit tests, the production build and the deployment checks below. It runs Chromium at 390 and 1366 pixels wide, checking keyboard and touch search, shelf pagination, history controls, the 404 page, axe findings, horizontal overflow, page exceptions and blocked resources. A failed check is visible on the PR. Review the results before merging.
 
 The job summary shows three mobile Lighthouse runs and one desktop run for the homepage. The colophon displays the complete mobile run with the median performance score. The thresholds apply to every run. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic count history and Spotify responses and placeholder images for external artwork.
@@ -63,7 +65,11 @@ Run `node quality/field.mjs ../visits.json` locally. Keep credentials, raw event
 
 The required job checks the local fixture, sitemaps, search totals, headings, artwork references and share cards. External requests are excluded. The separate **Public site health** workflow runs on Tuesdays at 05:43 UTC, on changes to the monitor and on manual dispatch. For the same public scan run `node quality/health.mjs --live`. It only reads published data. Check `health.md` and `health.json` in the workflow artifact within seven days. The report omits query strings and uses row numbers for catalogue findings.
 
-The scan includes the main sitemap, curated shelves in both languages and all English pressing pages. It checks metadata on those pages, verifies card bytes on core pages and curated shelves, and rotates through one pressing in both languages each week. It compares both record sitemaps and checks published IDs where the public shelf feed is available. The ID feed omits some edition details and may reject invalid rows before the scanner sees them. A missing feed leaves those checks incomplete. Check the source when that happens. Do not silently substitute sample inventory.
+Each run reads every unique URL in the main, English catalogue and Estonian catalogue sitemaps. The report shows loaded and expected page counts and a language breakdown. Duplicate URLs, missing pairs, unreadable pages, incorrect canonical or language links and mismatches with either search index fail the check. New releases, artist pages and curated shelves enter the scan as soon as the sitemaps list them.
+
+The scanner checks the sharing metadata on every page and the cover on each pressing page in both languages. It verifies the actual images for core pages, shelves and artist summaries, deduplicating repeated URLs. Artist summaries may use approved remote covers. The separate download of a generated pressing card rotates through one release per week in both languages.
+
+The scanner checks published IDs where the public shelf feed is available. The ID feed omits some edition details and may reject invalid rows before the scanner sees them. A missing feed leaves those checks incomplete. Check the source when that happens. Do not silently substitute sample inventory.
 
 An HTTPS allowlist applies to external requests and each redirect. The scanner contacts each provider serially and skips further URLs on a rate limit or block. Investigate skipped requests and review items separately. This example shows how to read the report.
 
