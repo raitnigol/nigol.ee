@@ -77,6 +77,10 @@ function revealTitle(card: HTMLAnchorElement) {
 	if (!card.matches(":focus-visible")) return;
 	requestAnimationFrame(() => {
 		if (document.activeElement !== card) return;
+		// Back can restore focus just before the reader scrolls to the pager.
+		// Reveal a partly visible card, never pull a departed row back.
+		const rect = card.getBoundingClientRect();
+		if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
 		const title = card.querySelector("strong");
 		if (!title) return;
 		title.scrollIntoView({ block: "nearest", behavior: "instant" });
