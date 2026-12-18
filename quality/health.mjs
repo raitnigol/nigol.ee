@@ -4,6 +4,14 @@ import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { catalogue, publicOrigin, allowed } from "./health-checks.mjs";
 import { inspect } from "./health-http.mjs";
+import {
+	isRelease,
+	languageErrors,
+	matchesSearch,
+	pagePlan,
+	sitemapPaths,
+	validShareImage
+} from "./health-pages.mjs";
 
 const require = createRequire(import.meta.url);
 const { parse } = require("next/dist/compiled/node-html-parser");
@@ -19,7 +27,9 @@ const issues = [],
 	cooldown = new Set(),
 	skipped = [];
 const counts = {
+	expectedPages: 0,
 	pages: 0,
+	byLanguage: { en: 0, et: 0 },
 	covers: 0,
 	links: 0,
 	images: 0,
@@ -93,20 +103,15 @@ async function read(path) {
 	throw Error("Could not verify public page " + url.pathname);
 }
 async function sitemap(path) {
-	const data = await read(path);
-	const urls = [...data.matchAll(/<loc>(.*?)<\/loc>/g)].map(
-		m => new URL(m[1])
-	);
-	assert(
-		urls.length > 0 && urls.every(url => url.origin === publicOrigin),
-		"Invalid sitemap " + path
-	);
-	return urls.map(url => url.pathname);
+	return sitemapPaths(await read(path));
 }
 
 async function checkPage(path, fetchCard = true) {
 	const page = parse(await read(path));
 	counts.pages++;
+	counts.byLanguage[/^\/et(?:\/|$)/.test(path) ? "et" : "en"]++;
+	for (const reason of languageErrors(page, path))
+		report("error", reason, path);
 	// The collection heading can arrive in a streamed segment outside main.
 	if (page.querySelectorAll("h1").length !== 1)
 		report("error", "Expected one page heading", path);
@@ -120,8 +125,7 @@ async function checkPage(path, fetchCard = true) {
 	const image = meta("og:image");
 	const wide = meta("twitter:card") === "summary_large_image";
 	if (
-		!image ||
-		!image.startsWith(publicOrigin + "/") ||
+		!validShareImage(image, path, wide) ||
 		image !== meta("twitter:image") ||
 		!meta("og:title") ||
 		!meta("twitter:title") ||
@@ -135,7 +139,7 @@ async function checkPage(path, fetchCard = true) {
 		add(a.getAttribute("href"), "link", path);
 	for (const img of page.querySelectorAll("img[src]"))
 		add(img.getAttribute("src"), "image", path);
-	if (/^\/records\/[^/]+$/.test(path) && path !== "/records/artists") {
+	if (isRelease(path)) {
 		const cover = page
 			.querySelector(".rr-detail-art img")
 			?.getAttribute("src");
@@ -144,16 +148,7 @@ async function checkPage(path, fetchCard = true) {
 	}
 }
 
-async function main() {
-	const core = await sitemap("/sitemap.xml");
-	const records = await sitemap("/records/sitemap.xml");
-	const et = await sitemap("/et/records/sitemap.xml");
-	const partners = new Set(et);
-	if (
-		et.length !== records.length ||
-		records.some(page => !partners.has("/et" + page))
-	)
-		report("error", "Unpaired record URLs", "sitemaps");
+async function checkCatalogue(records, et) {
 	const copies = JSON.parse(await read("/api/collection-preview")).counts;
 	const total = copies.cd + copies.vinyl + copies.mixed;
 	let rows;
@@ -184,48 +179,52 @@ async function main() {
 				);
 		}
 	}
-	const index = JSON.parse(await read("/api/search")).filter(
-		row => row.kind === "Record"
-	);
-	const entries = new Set(
-		records.filter(path => /^\/records\/[^/]+$/.test(path))
-	);
-	if (
-		!entries.size ||
-		new Set(index.map(r => r.href)).size !== index.length ||
-		entries.size !== index.length ||
-		index.some(r => !entries.has(r.href)) ||
-		index.reduce((n, r) => n + r.copies.length, 0) !== total
-	)
+	counts.copies = total;
+	counts.idRows = Array.isArray(rows) ? rows.length : null;
+	for (const [url, paths, label] of [
+		["/api/search", records, "English catalogue"],
+		["/api/search?lang=et", et, "Estonian catalogue"]
+	]) {
+		try {
+			const index = JSON.parse(await read(url));
+			if (!matchesSearch(index, paths, total))
+				report(
+					"error",
+					"Catalogue, search and sitemap totals disagree",
+					label
+				);
+		} catch {
+			report("error", "Could not read search index", label);
+		}
+	}
+}
+
+async function main() {
+	const core = await sitemap("/sitemap.xml");
+	const records = await sitemap("/records/sitemap.xml");
+	const et = await sitemap("/et/records/sitemap.xml");
+	const plan = pagePlan(core, records, et);
+	counts.expectedPages = plan.pages.size;
+	for (const issue of plan.issues) report("error", issue, "sitemaps");
+	try {
+		await checkCatalogue(records, et);
+	} catch {
 		report(
 			"error",
-			"Catalogue, search and sitemap totals disagree",
-			"public records"
+			"Could not verify catalogue and search",
+			"public catalogue"
 		);
-	const shelves = records.filter(path =>
-		path.startsWith("/records/shelves/")
-	);
-	// Every release contributes its links, cover and metadata. Check actual
-	// image bytes for a rotating record card and all main and shelf cards.
-	assert(entries.size > 0, "No records to sample");
-	const sample = [...entries][
-		Math.floor(Date.now() / 604800000) % entries.size
-	];
-	const pages = new Set([
-		...core,
-		...shelves,
-		...shelves.map(p => "/et" + p),
-		...entries,
-		"/et" + sample
-	]);
-	await pool(pages, live ? 2 : 4, async path => {
+	}
+	await pool(plan.pages, live ? 2 : 4, async path => {
 		try {
-			await checkPage(path, !entries.has(path) || path === sample);
+			await checkPage(path, plan.fetchCard(path));
 		} catch {
 			report("error", "Unable to check page", path);
 		}
 		if (live) await wait(150);
 	});
+	if (counts.pages !== counts.expectedPages)
+		report("error", "Incomplete page coverage", "sitemaps");
 	const dest = [...destinations.values()];
 	const groups = Object.groupBy(dest, item => item.url.hostname);
 	await pool(Object.values(groups), 4, async group => {
@@ -269,8 +268,6 @@ async function main() {
 			if (live) await wait(local ? 140 : 300);
 		}
 	});
-	counts.copies = total;
-	counts.idRows = Array.isArray(rows) ? rows.length : null;
 }
 try {
 	await main();
@@ -293,9 +290,16 @@ const summary = [
 	"### " + (live ? "Public website" : "Local fixture") + " health",
 	"",
 	counts.pages +
-		" pages · " +
-		counts.covers +
-		" record covers found · " +
+		"/" +
+		counts.expectedPages +
+		" sitemap pages loaded · " +
+		counts.byLanguage.en +
+		" English · " +
+		counts.byLanguage.et +
+		" Estonian",
+	"",
+	counts.covers +
+		" record pages with covers · " +
 		counts.images +
 		" images checked · " +
 		counts.cards +
