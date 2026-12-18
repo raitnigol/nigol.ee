@@ -4,6 +4,8 @@ For each change, record the commit, URLs, browser and viewport, what passed, and
 
 ## Automated checks
 
+The Next.js preset supplies compatibility helpers for the React and import plugins. Three pinned plugin versions still declare ESLint peers through v9, so `package.json` points only those versions at the project's ESLint 10. Run `npm ci --strict-peer-deps`, `npm run lint` and `npm test` when updating them. The lint test checks that the real preset catches deliberately invalid JSX, imports and hooks. Remove each override when its plugin declares support.
+
 The Site quality workflow tests the proposed merge into `main` without production credentials. It runs types, lint, unit tests, the production build and the deployment checks below. It runs Chromium at 390 and 1366 pixels wide, checking keyboard and touch search, shelf pagination, history controls, the 404 page, axe findings, horizontal overflow, page exceptions and blocked resources. A failed check is visible on the PR. Review the results before merging.
 
 The job summary shows three mobile Lighthouse runs and one desktop run for the homepage. The colophon displays the complete mobile run with the median performance score. The thresholds apply to every run. Accessibility, best practices or SEO below 95 fail the job. Performance below 90 triggers a warning because runner speed varies. These local runs exclude Vercel telemetry and requests for remote covers. The browser checks use the bundled catalogue, synthetic count history and Spotify responses and placeholder images for external artwork.
