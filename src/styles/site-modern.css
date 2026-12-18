@@ -374,3 +374,31 @@ body:has(.site-finder[open]) {
 .site-footer__pair a:focus-visible img {
 	filter: brightness(1.16);
 }
+.winter-mark {
+	position: absolute;
+	left: -0.1em;
+	top: 0.06em;
+	width: 0.47em;
+	height: 0.47em;
+	color: #b3e4ff;
+	pointer-events: none;
+}
+.neko-switch {
+	display: inline-grid;
+	place-items: center;
+	color: #e3e3ed;
+	min-width: 44px;
+	min-height: 36px;
+}
+.neko-switch:is(:hover, :focus-visible) {
+	color: #77e7c7;
+}
+[data-neko] {
+	pointer-events: none !important;
+}
+@media print {
+	.winter-mark,
+	.neko-switch {
+		display: none;
+	}
+}

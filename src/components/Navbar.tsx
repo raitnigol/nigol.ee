@@ -1,5 +1,6 @@
 "use client";
 
+import { WinterMark } from "./WinterMark";
 import Image from "next/image";
 import monogram from "../assets/nigol.png";
 import { SiteSearch } from "./SiteSearch";
@@ -50,7 +51,11 @@ export default function SiteHeader() {
 						loading="eager"
 					/>
 					<span>
-						nigol<span className="text-blue-400">.ee</span>
+						nigol
+						<span className="text-blue-400 relative">
+							<WinterMark />
+							.ee
+						</span>
 					</span>
 				</IntentLink>
 				<nav

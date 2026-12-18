@@ -94,3 +94,13 @@ test("navigation works with the initial markup and the prompt has no submit fiel
 	assert.match(html, /id="terminal-command"/);
 	assert.doesNotMatch(html, /<input[^>]*\bname=/);
 });
+
+test("the cat command is exact, local and hidden until typed", () => {
+	assert.equal(parseCommand(" MEOW "), "meow");
+	assert.deepEqual(completions("me"), []);
+	assert.equal(parseCommand("meow --random"), undefined);
+	assert.doesNotMatch(
+		renderToStaticMarkup(createElement(HomeTerminals)),
+		/meow/
+	);
+});
