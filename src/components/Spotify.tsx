@@ -331,7 +331,11 @@ export default function Spotify({ showArtwork = true }: SpotifyProps) {
 	const loading = <SpotifyTerminal showArtwork={showArtwork} />;
 
 	return (
-		<div ref={rootRef} className="spotify-root">
+		<div
+			ref={rootRef}
+			className="spotify-root"
+			data-visible={isVisible || undefined}
+		>
 			{hasAppeared ? (
 				<Suspense fallback={loading}>
 					<SpotifyPlayback isVisible={isVisible}>

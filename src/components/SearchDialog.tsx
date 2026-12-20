@@ -1,5 +1,6 @@
 "use client";
 
+import "../styles/search-dialog.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { firstPost, posts, postDate, postFor } from "../data/writing";
 import { digitalArtFor } from "../data/digitalArt";
