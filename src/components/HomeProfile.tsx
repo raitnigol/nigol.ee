@@ -124,7 +124,13 @@ export function HomeProfile({ locale = "en" }: { locale?: Locale }) {
 					<a href="#about">
 						{t("About", "Minust")} <span aria-hidden="true">↓</span>
 					</a>
-					<a href="#music">
+					<a
+						href="#music"
+						aria-label={t(
+							"Music and art on this page",
+							"Muusika ja kunst sellel lehel"
+						)}
+					>
 						{t("Music", "Muusika")}{" "}
 						<span aria-hidden="true">↓</span>
 					</a>
@@ -288,6 +294,10 @@ export function HomeDetails({ locale = "en" }: { locale?: Locale }) {
 						<IntentLink
 							href="/music"
 							className="home-section__music"
+							aria-label={t(
+								"Music by $.pohhu¥",
+								"Muusika – $.pohhu¥"
+							)}
 						>
 							{t("Music", "Muusika")}{" "}
 							<span aria-hidden="true">→</span>

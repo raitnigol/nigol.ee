@@ -1,0 +1,125 @@
+.site-finder__head button {
+	font: 0.75rem/1.35 ui-monospace, Menlo, Consolas, monospace;
+	padding: 0.18rem 0.36rem;
+	border: 1px solid #44444d;
+	color: var(--text-muted);
+	border-radius: 0.3rem;
+}
+body:has(.site-finder[open]) {
+	overflow: hidden;
+}
+.site-finder {
+	position: fixed;
+	margin: 0 auto;
+	inset: min(13svh, 7rem) 0 auto;
+	width: min(39rem, calc(100% - 1.5rem));
+	max-width: none;
+	border: 1px solid #44444d;
+	border-radius: 0.85rem;
+	padding: 0;
+	background: #131316;
+	box-shadow: 0 2rem 6rem #0009;
+	color: #fafafa;
+	overflow: hidden;
+}
+.site-finder::backdrop {
+	background: #000a;
+	backdrop-filter: blur(5px);
+}
+.site-finder__head,
+.site-finder__status,
+.site-finder__list a {
+	display: flex;
+	gap: 0.85rem;
+	align-items: center;
+	justify-content: space-between;
+}
+.site-finder__head {
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid #ffffff20;
+}
+.site-finder__head > span {
+	color: #72b2ff;
+	font: 600 1rem monospace;
+}
+.site-finder__head input {
+	min-width: 0;
+	flex: 1;
+	font: 500 1.125rem/2.1 "Outfit", var(--outfit), sans-serif;
+	outline: none;
+	background: transparent;
+	color: white;
+}
+.site-finder__head button {
+	min-height: 2rem;
+	min-width: 2.55rem;
+}
+.site-finder__list {
+	max-height: min(50dvh, 26rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0.4rem;
+}
+.site-finder__group {
+	padding: 0.55rem 0.8rem 0.3rem;
+	color: #7de6c8;
+	font: 0.8rem/1.45 ui-monospace, Menlo, Consolas, monospace;
+}
+.site-finder__group span {
+	color: #b9bfcc;
+}
+.site-finder__list [role="group"] + [role="group"] {
+	margin-top: 0.4rem;
+	border-top: 1px solid #ffffff20;
+}
+.site-finder__list a {
+	padding: 0.6rem 0.8rem;
+	border-radius: 0.42rem;
+	min-height: 48px;
+	line-height: 1.3;
+}
+.site-finder__list [aria-selected="true"] {
+	background: #243550;
+	color: #fff;
+}
+.site-finder__name {
+	font-weight: 550;
+	overflow-wrap: anywhere;
+}
+.site-finder__name small {
+	display: block;
+	color: #b9bfcc;
+	font-weight: 400;
+	font-size: 0.875rem;
+	margin-top: 0.115rem;
+}
+.site-finder__kind,
+.site-finder__status {
+	color: #98bdf0;
+	font: 0.8rem/1.45 ui-monospace, Menlo, Consolas, monospace;
+	white-space: nowrap;
+}
+.site-finder__status {
+	padding: 0.75rem 1rem;
+	border-top: 1px solid #ffffff20;
+	color: var(--text-subtle);
+	flex-wrap: wrap;
+}
+@media (max-width: 42rem) {
+	.site-finder {
+		top: 0.75rem;
+	}
+	.site-finder__head {
+		gap: 0.6rem;
+		padding-inline: 0.75rem;
+	}
+	.site-finder__head input {
+		font-size: 1rem;
+	}
+	.site-finder__status span + span {
+		display: none;
+	}
+	.site-finder__list {
+		max-height: min(48dvh, 23rem);
+	}
+}
