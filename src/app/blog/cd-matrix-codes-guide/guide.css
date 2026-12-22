@@ -120,6 +120,7 @@
 	color: #f6f6f8;
 	font-weight: 700;
 	background: #1c1c23;
+	overflow-wrap: normal;
 }
 .post-copy .cd-guide :is(a, .cd-table):focus-visible {
 	outline: 2px solid var(--ink);
