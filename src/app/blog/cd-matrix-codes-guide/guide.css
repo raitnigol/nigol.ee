@@ -1,4 +1,5 @@
-.post-copy .cd-guide {
+.post-copy .cd-guide,
+.post-copy .cd-guide :is(.cd-layout, .cd-sections) {
 	min-width: 0;
 }
 .post-copy .cd-guide :is(h2, h3, [id]) {
@@ -65,6 +66,9 @@
 }
 .post-copy .cd-guide .cd-toc :is(ol, ul) {
 	margin: 0;
+}
+.post-copy .cd-guide .cd-toc-heading {
+	margin: 0 0 0.75rem;
 }
 .post-copy .cd-guide .cd-toc li + li {
 	margin-top: 0.15rem;
@@ -192,6 +196,75 @@
 	text-anchor: middle;
 	dominant-baseline: central;
 }
+@media screen and (min-width: 64rem) {
+	.post-copy .cd-guide > p,
+	.post-copy .cd-guide .cd-sections > :is(p, ul, ol, blockquote) {
+		max-width: var(--post-prose-width, 80ch);
+	}
+	.post-copy .cd-guide .cd-diagram {
+		display: grid;
+		grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.2fr);
+		align-items: center;
+		column-gap: clamp(1.5rem, 3vw, 3rem);
+	}
+	.post-copy .cd-guide .cd-diagram svg {
+		width: min(100%, 24rem);
+		margin-block: 0;
+	}
+	.post-copy .cd-guide .cd-diagram figcaption ol {
+		margin-bottom: 0;
+	}
+}
+@media screen and (64rem <= width < 80rem) {
+	.post-copy .cd-guide .cd-toc ol {
+		columns: 2;
+		column-gap: 2.5rem;
+	}
+	.post-copy .cd-guide .cd-toc li {
+		break-inside: avoid;
+	}
+}
+@media screen and (min-width: 80rem) {
+	.post-copy .cd-guide .cd-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(17rem, 18vw, 19rem);
+		column-gap: clamp(2rem, 4vw, 4rem);
+		align-items: start;
+		margin-top: 2.5rem;
+	}
+	.post-copy .cd-guide .cd-sections {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.post-copy .cd-guide .cd-sections > :first-child {
+		margin-top: 0;
+	}
+	.post-copy .cd-guide .cd-toc {
+		grid-column: 2;
+		grid-row: 1;
+		position: sticky;
+		top: calc(var(--site-header-bar-height, 4.25rem) + 1.25rem);
+		max-height: calc(
+			100dvh - var(--site-header-bar-height, 4.25rem) - 3rem
+		);
+		overflow-y: auto;
+		scrollbar-gutter: stable;
+		scrollbar-width: thin;
+		margin: 0;
+		padding: 0.25rem 0.65rem 0.25rem 1.5rem;
+		border-block: 0;
+		border-left: 1px solid #44444d;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+	}
+	.post-copy .cd-guide .cd-toc ol {
+		list-style: none;
+		padding-left: 0;
+	}
+	.post-copy .cd-guide .cd-toc a {
+		padding-block: 0.45rem;
+	}
+}
 @media (max-width: 30rem) {
 	.post-copy .cd-guide .cd-toc,
 	.post-copy .cd-guide .cd-callout {
@@ -202,6 +275,9 @@
 	}
 }
 @media print {
+	.post-copy .cd-guide .cd-layout {
+		display: block;
+	}
 	.post-copy .cd-guide h3 {
 		font-size: 12pt;
 		break-after: avoid;

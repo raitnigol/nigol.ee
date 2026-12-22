@@ -688,6 +688,37 @@ async function article(page) {
 	assert.equal(await page.locator('.post a[href="/network"]').count(), 1);
 }
 
+async function cdGuide(page) {
+	const missing = await page
+		.locator(".cd-toc a")
+		.evaluateAll(links =>
+			links
+				.filter(link => !document.getElementById(link.hash.slice(1)))
+				.map(link => link.hash)
+		);
+	assert.deepEqual(missing, [], "CD guide contents has a broken anchor");
+	await page.locator('.cd-toc a[href="#worked-example"]').click();
+	await page.waitForURL(/#worked-example$/);
+	await page.waitForFunction(() => {
+		const top = document
+			.getElementById("worked-example")
+			.getBoundingClientRect().top;
+		return top >= 0 && top < innerHeight;
+	});
+	const position = await page.evaluate(() => ({
+		heading: document
+			.getElementById("worked-example")
+			.getBoundingClientRect().top,
+		header: document.querySelector(".site-header").getBoundingClientRect()
+			.bottom
+	}));
+	assert(
+		position.heading >= position.header - 1,
+		"The CD guide contents scrolls a heading behind the site header"
+	);
+	await scan(page, "CD guide worked example");
+}
+
 async function languages(page) {
 	const lang = () => page.locator("html").getAttribute("lang");
 	const toggle = page.locator(".language-switch a");
@@ -823,6 +854,7 @@ async function translatedPages(page) {
 		}
 		if (path === "/digital-art")
 			assert.equal(await page.locator(".verse p").count(), 4);
+		if (path === "/blog/cd-matrix-codes-guide") await cdGuide(page);
 		if (path === "/records" || path.startsWith("/blog/")) {
 			await page.emulateMedia({ media: "print" });
 			assert.equal(await page.locator(".print-origin").isVisible(), true);
@@ -873,6 +905,7 @@ async function check(browser, origin, viewport, columns) {
 		} else await scan(page, path);
 		if (path === "/blog/what-happens-when-you-type-nigol-ee")
 			await article(page);
+		if (path === "/blog/cd-matrix-codes-guide") await cdGuide(page);
 		if (
 			path === "/blog/what-happens-when-you-type-nigol-ee" ||
 			path === "/blog/cd-matrix-codes-guide" ||

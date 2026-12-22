@@ -1,4 +1,5 @@
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
@@ -11,6 +12,16 @@ const summary = [
 	"",
 	"| Page | Width | Changed pixels |",
 	"| --- | ---: | ---: |"
+];
+const blogViews = [
+	["blog", "/blog"],
+	["blog-et", "/et/blog"],
+	["article", "/blog/building-nigol-ee"],
+	["article-et", "/et/blog/building-nigol-ee"]
+];
+const guideViews = [
+	["cd-guide", "/blog/cd-matrix-codes-guide"],
+	["cd-guide-et", "/et/blog/cd-matrix-codes-guide"]
 ];
 const views = [
 	["home", "/"],
@@ -28,7 +39,8 @@ const views = [
 		"#collection"
 	],
 	["history", "/physical-media#collection-history", "#collection-history"],
-	["verse", "/et/digital-art", ".verse"]
+	["verse", "/et/digital-art", ".verse"],
+	...blogViews
 ];
 
 async function screenshot(browser, origin, viewport, path, name, section) {
@@ -83,6 +95,24 @@ async function screenshot(browser, origin, viewport, path, name, section) {
 					.map(img => img.decode())
 			);
 		});
+		if (/^\/(et\/)?blog(?:\/|$)/.test(path)) {
+			const layout = await page.evaluate(() => ({
+				overflow:
+					document.documentElement.scrollWidth -
+					document.documentElement.clientWidth,
+				articleWidth: Math.round(
+					document.querySelector(".writing").getBoundingClientRect()
+						.width
+				),
+				paragraphWidth: Math.round(
+					document
+						.querySelector(".post-copy p, .blog-index article p")
+						?.getBoundingClientRect().width || 0
+				)
+			}));
+			assert(layout.overflow <= 0, `Blog overflow on ${path}`);
+			console.log("BLOG_LAYOUT", origin, viewport.width, path, layout);
+		}
 		return await page.screenshot({ animations: "disabled" });
 	} finally {
 		await page.close();
@@ -97,9 +127,13 @@ const browser = await chromium.launch({
 try {
 	for (const viewport of [
 		{ width: 390, height: 844 },
-		{ width: 1366, height: 890 }
+		{ width: 1366, height: 890 },
+		{ width: 1920, height: 1080 },
+		{ width: 2560, height: 1440 }
 	]) {
-		for (const [name, path, section] of views) {
+		for (const [name, path, section] of viewport.width > 1366
+			? blogViews
+			: views) {
 			const before = await screenshot(
 				browser,
 				base,
@@ -138,6 +172,33 @@ try {
 				await writeFile(prefix + "-diff.png", PNG.sync.write(diff));
 				console.log(
 					`::warning::Review ${path} at ${viewport.width}px. ${percent}% changed.`
+				);
+			}
+		}
+	}
+	// This guide does not exist on the comparison branch. Capture the new
+	// page separately, including the inner-ring diagram and wide tables.
+	for (const viewport of [
+		{ width: 320, height: 740 },
+		{ width: 390, height: 844 },
+		{ width: 1366, height: 890 },
+		{ width: 1920, height: 1080 },
+		{ width: 2560, height: 1440 }
+	]) {
+		for (const [name, path] of guideViews) {
+			for (const section of [undefined, "#disc-map", "#worked-example"]) {
+				const shot = await screenshot(
+					browser,
+					candidate,
+					viewport,
+					path,
+					name,
+					section
+				);
+				const suffix = section ? "-" + section.slice(1) : "";
+				await writeFile(
+					`${results}/${name}-${viewport.width}${suffix}-after.png`,
+					shot
 				);
 			}
 		}

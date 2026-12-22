@@ -44,7 +44,7 @@ export function BlogArticle({
 	const t = translator(locale);
 	const url = SITE_URL + localPath(post.path, locale);
 	return (
-		<div className="site-shell site-main">
+		<div className="site-shell site-main blog-shell">
 			<JsonLd
 				data={{
 					"@context": "https://schema.org",
