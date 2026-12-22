@@ -2,7 +2,7 @@ import { localPath, translator, type Locale } from "./i18n";
 import { formatName, recordValue } from "./recordLabels";
 import { recordPath } from "./recordPath";
 import type { PublishedRecord } from "./publishedRecord";
-import { firstPost, networkPost, postFor } from "../data/writing";
+import { posts, postFor } from "../data/writing";
 import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "./site";
 
@@ -65,7 +65,7 @@ function sectionCard(path: string, locale: Locale) {
 				"Rait Nigoli digikunst. Roosad õied, liblikad ja teose värvipalett."
 			)
 		);
-	const post = [firstPost, networkPost].find(p => p.path === path);
+	const post = posts.find(p => p.path === path);
 	if (post)
 		return card(
 			post.image,

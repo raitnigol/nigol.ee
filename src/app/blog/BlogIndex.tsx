@@ -21,7 +21,7 @@ export function BlogIndex({ locale }: { locale: Locale }) {
 	const t = translator(locale);
 	const entries = posts.map(post => postFor(post, locale));
 	return (
-		<div className="site-shell site-main">
+		<div className="site-shell site-main blog-shell">
 			<section className="writing blog-index">
 				<p className="shell-path" aria-hidden="true">
 					$ ls ~/blog

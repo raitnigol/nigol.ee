@@ -9,6 +9,10 @@
 	overflow-wrap: anywhere;
 	line-height: 1.55;
 }
+.site-shell.blog-shell {
+	--site-max: 100rem;
+	--post-prose-width: 80ch;
+}
 .writing :is(h1, h2),
 .lost-page h1 {
 	font-family: var(--site-font-heading);
@@ -107,6 +111,22 @@
 .post-copy h2 {
 	color: white;
 	margin-top: 1.8em;
+}
+@media screen and (min-width: 64rem) {
+	.blog-shell :is(.blog-index, .post),
+	.blog-shell .post-copy {
+		max-width: none;
+	}
+	.blog-shell .blog-index article {
+		grid-template-columns: 12rem minmax(0, 1fr);
+		column-gap: clamp(2rem, 4vw, 4rem);
+	}
+	.blog-shell .blog-index article p {
+		max-width: 76ch;
+	}
+	.blog-shell .post-copy > :is(p, ul, ol, blockquote) {
+		max-width: var(--post-prose-width);
+	}
 }
 .lost-page {
 	--ink: #70eabb;
