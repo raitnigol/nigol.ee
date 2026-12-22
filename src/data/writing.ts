@@ -55,8 +55,7 @@ export const cdGuidePost = {
 	image: "/collection.png",
 	title: "How CDs work: a guide to matrix codes and pressings",
 	author: "Rait Nigol",
-	// Draft timestamp: set this to the actual publication time before release.
-	published: "2026-12-22T21:30:00Z",
+	published: "2026-12-22T22:22:53Z",
 	summary:
 		"How CDs store audio, what matrix and IFPI codes mean, and how to identify your exact CD release on Discogs."
 };
