@@ -50,7 +50,18 @@ export const networkPost = {
 		"Why the first response has no homepage, the second has my name and a later one has my records."
 };
 
-export const posts = [networkPost, firstPost];
+export const cdGuidePost = {
+	path: "/blog/cd-matrix-codes-guide" as const,
+	image: "/collection.png",
+	title: "How CDs work: a guide to matrix codes and pressings",
+	author: "Rait Nigol",
+	// Draft timestamp: set this to the actual publication time before release.
+	published: "2026-12-22T21:30:00Z",
+	summary:
+		"How CDs store audio, what matrix and IFPI codes mean, and how to identify your exact CD release on Discogs."
+};
+
+export const posts = [cdGuidePost, networkPost, firstPost];
 
 export type Post = (typeof posts)[number] & { updated?: string };
 
@@ -64,6 +75,11 @@ const estonian = {
 		title: "Mis juhtub, kui kirjutad brauseri aadressiribale nigol.ee?",
 		summary:
 			"Miks esimeses vastuses polegi avalehte, teises on juba mu nimi ja alles hiljem jõuavad kohale plaadid?"
+	},
+	[cdGuidePost.path]: {
+		title: "Kuidas CD töötab ja kuidas oma plaadi väljaanne kindlaks teha",
+		summary:
+			"Mida tähendavad CD maatriksi- ja IFPI-koodid? Kuidas eristada väljaandeid, kontrollida Discogsi kirjeid ja leida oma plaadi kohta õige info."
 	}
 } satisfies Record<Post["path"], Pick<Post, "title" | "summary">>;
 

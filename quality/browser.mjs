@@ -182,6 +182,7 @@ async function search(page) {
 	await scan(page, "Site search");
 	for (const [query, href] of [
 		["building nigol", "/blog/building-nigol-ee"],
+		["IFPI", "/blog/cd-matrix-codes-guide"],
 		["colophon", "/colophon"],
 		["collection history", "/physical-media#collection-history"]
 	]) {
@@ -767,6 +768,7 @@ async function translatedPages(page) {
 		"/blog",
 		"/blog/building-nigol-ee",
 		"/blog/what-happens-when-you-type-nigol-ee",
+		"/blog/cd-matrix-codes-guide",
 		"/colophon",
 		"/digital-art",
 		"/network",
@@ -849,6 +851,7 @@ async function check(browser, origin, viewport, columns) {
 		"/blog/building-nigol-ee",
 		"/network",
 		"/blog/what-happens-when-you-type-nigol-ee",
+		"/blog/cd-matrix-codes-guide",
 		"/et",
 		"/colophon",
 		"/physical-media",
@@ -872,6 +875,7 @@ async function check(browser, origin, viewport, columns) {
 			await article(page);
 		if (
 			path === "/blog/what-happens-when-you-type-nigol-ee" ||
+			path === "/blog/cd-matrix-codes-guide" ||
 			path === "/records" ||
 			path === "/blog/building-nigol-ee"
 		) {

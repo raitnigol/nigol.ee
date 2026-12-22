@@ -17,6 +17,7 @@ const cards = {
 	"/music": "/music.png",
 	"/digital-art": "/digital-art.png",
 	"/blog/building-nigol-ee": "/blog.png",
+	"/blog/cd-matrix-codes-guide": "/collection.png",
 	"/physical-media": "/collection.png"
 };
 

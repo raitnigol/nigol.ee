@@ -2,7 +2,13 @@
 
 import "../styles/search-dialog.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { firstPost, posts, postDate, postFor } from "../data/writing";
+import {
+	cdGuidePost,
+	firstPost,
+	posts,
+	postDate,
+	postFor
+} from "../data/writing";
 import { digitalArtFor } from "../data/digitalArt";
 import { physicalReleasesFor, releasePath } from "../data/pohhu";
 import { socials } from "../data/socials";
@@ -154,10 +160,12 @@ function siteShortcuts(locale: Locale) {
 				detail: postDate(post.published, locale),
 				href: post.path,
 				tags:
-					"blog website veebileht " +
-					(post.path === firstPost.path
-						? "records catalogue pressing "
-						: "network DNS HTTPS CDN võrk brauser ") +
+					"blog " +
+					(post.path === cdGuidePost.path
+						? "CD compact disc matrix IFPI SID runout pressing Discogs CD-R maatriksikood väljaanne plaadikogu "
+						: post.path === firstPost.path
+						? "website veebileht records catalogue pressing "
+						: "website veebileht network DNS HTTPS CDN võrk brauser ") +
 					post.summary
 			})),
 		{
