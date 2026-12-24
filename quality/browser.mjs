@@ -105,7 +105,7 @@ export async function setupPage(browser, origin, viewport, options = {}) {
 	return page;
 }
 
-async function scan(page, label) {
+export async function scan(page, label) {
 	const { overflow, violations, review } = await page.evaluate(async () => {
 		await document.fonts.ready;
 		const root = document.documentElement;
