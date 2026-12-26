@@ -5,16 +5,20 @@ python3 discogs_cds.py                   # paste links, then a blank line
 python3 discogs_cds.py --file links.txt   # links or IDs separated by whitespace
 python3 discogs_cds.py ID [ID ...]        # release IDs or links as arguments
 python3 discogs_cds.py --from-raw OLD.json  # offline, also accepts .json.gz
+python3 discogs_cds.py --save-token       # enter or replace a local token
+python3 discogs_cds.py --forget-token     # delete the saved token
 
+Each occurrence is one owned copy. Repeated IDs share a single lookup.
 Share the *-compact.json file. Keep *-raw.json.gz as a full local backup.
 Both go to ~/Downloads by default. Each run uses new filenames.
 
 Use a personal access token from https://www.discogs.com/settings/developers.
-Enter it at the hidden prompt or use DISCOGS_TOKEN. Never share the token.
+Priority: DISCOGS_TOKEN, saved token, hidden prompt. Never share the token.
 Only GET /releases/{id} is requested. This file never modifies any collection.
 Review the compact file before adding a release to Record Room.
 """
 import argparse
+from collections import Counter
 import datetime as dt
 import getpass
 import gzip
@@ -23,6 +27,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 import tempfile
 import time
@@ -32,6 +37,7 @@ import warnings
 import zlib
 
 API = 'https://api.discogs.com/releases/'
+TOKEN_PATH = Path.home() / '.config' / 'nigol.ee' / 'discogs.token'
 RAW_SCHEMA = 'discogs-release-export-v1'
 COMPACT_SCHEMA = 'discogs-release-compact-v1'
 MANUFACTURING = {
@@ -62,10 +68,57 @@ def parse_ids(values):
             ids.append(int(next(g for g in match.groups() if g)))
     if not ids:
         raise ValueError('No releases supplied.')
-    unique = list(dict.fromkeys(ids))
-    if len(ids) != len(unique):
-        print('Repeated IDs will be fetched once. No additional copies assumed.', file=sys.stderr)
-    return unique
+    return ids
+
+
+def validated_token(value):
+    token = value.strip()
+    if not re.fullmatch(r'[A-Za-z0-9._~-]{12,256}', token):
+        raise ValueError('Expected a Discogs personal access token.')
+    return token
+
+
+def prompt_token():
+    print('Personal access token: https://www.discogs.com/settings/developers')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', getpass.GetPassWarning)
+        try:
+            return validated_token(getpass.getpass('Discogs token (hidden): '))
+        except getpass.GetPassWarning:
+            raise ValueError('Hidden input unavailable. Run in an interactive terminal.') from None
+
+
+def check_token_directory():
+    info = TOKEN_PATH.parent.lstat()
+    if (not stat.S_ISDIR(info.st_mode)
+            or (os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o022))):
+        raise ValueError(f'Use a private directory you own for {TOKEN_PATH.parent}.')
+
+
+def load_token():
+    override = os.environ.get('DISCOGS_TOKEN', '').strip()
+    if override:
+        return validated_token(override)
+    try:
+        check_token_directory()
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        fd = os.open(TOKEN_PATH, flags)
+    except FileNotFoundError:
+        print('Using a one-time token. Run with --save-token to store it for future exports.')
+        return prompt_token()
+    with os.fdopen(fd, 'rb') as source:
+        info = os.fstat(source.fileno())
+        if (not stat.S_ISREG(info.st_mode)
+                or (os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077))):
+            raise ValueError(f'Expected an owner-only token file (chmod 600 {TOKEN_PATH}).')
+        try:
+            # At most 256 token characters and a line ending. Never accept a truncated file.
+            value = source.read(259)
+            if len(value) > 258:
+                raise ValueError
+            return validated_token(value.decode('ascii'))
+        except ValueError:
+            raise ValueError('Invalid saved token. Run --save-token to replace it.') from None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -121,10 +174,10 @@ def fetch(release_id, token, opener, pause=time.sleep):
 
 def flags(obj):
     formats = obj.get('formats') or []
-    names = {str(f.get('name', '')).casefold() for f in formats}
+    names = {str(f.get('name', '')).strip().casefold() for f in formats}
     desc = [str(d).lower() for f in formats for d in (f.get('descriptions') or [])]
     notes = []
-    if 'cd' not in names:
+    if not names.intersection({'cd', 'vinyl'}):
         notes.append('check format')
     if names.intersection({'cdr', 'cd-r'}):
         notes.append('CD-R')
@@ -211,15 +264,23 @@ def validate_release(obj):
         raise ValueError('Invalid nested release data.') from exc
 
 
+def copy_metadata(counts):
+    """Counts refer to owned copies, independently of the discs in a pressing."""
+    return {'copy_counts': counts, 'total_copies': sum(counts.values()),
+            'unique_releases': len(counts)}
+
+
 def compact_bytes(report):
     """Ordinary UTF-8 JSON with one line per release, plus batch status."""
     def encode(value):
         return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
 
-    fields = ('source', 'requested_ids', 'review', 'errors', 'pending_ids', 'complete', 'updated_utc')
+    fields = ('source', 'requested_ids', 'copy_counts', 'total_copies', 'unique_releases',
+              'review', 'errors', 'pending_ids', 'complete', 'updated_utc')
     meta = {k: report[k] for k in fields if k in report}
     header = encode({'schema': COMPACT_SCHEMA, **meta})
-    rows = (encode(compact_release(r)) for r in report['releases'])
+    rows = (encode({**compact_release(r), 'copies': report['copy_counts'][str(r['id'])]})
+            for r in report['releases'])
     return (header[:-1] + ',"releases":[\n' + ',\n'.join(rows) + '\n]}\n').encode('utf-8')
 
 
@@ -281,6 +342,15 @@ def read_raw(path):
                 or len(set(ids)) != len(ids) or sorted(ids) != sorted(requested)
                 or report.get('complete') is not complete):
             raise ValueError(f'{path}: inconsistent IDs or batch status.')
+        if {'copy_counts', 'total_copies', 'unique_releases'} & report.keys():
+            counts = report.get('copy_counts')
+            if (not isinstance(counts, dict) or set(counts) != set(map(str, requested))
+                    or not all(type(n) is int and n > 0 for n in counts.values())
+                    or type(report.get('total_copies')) is not int
+                    or report['total_copies'] != sum(counts.values())
+                    or type(report.get('unique_releases')) is not int
+                    or report['unique_releases'] != len(requested)):
+                raise ValueError(f'{path}: inconsistent copy counts.')
         for release in report['releases']:
             validate_release(release)
     except (AttributeError, KeyError, TypeError) as exc:
@@ -288,10 +358,37 @@ def read_raw(path):
     return report
 
 
+def rebuild(report, overrides):
+    """Reapply current review rules without changing any Discogs response."""
+    if 'copy_counts' in report:
+        counts = report['copy_counts'].copy()
+    else:
+        print('Older export without copy counts. Assuming one per ID unless set by --copies.')
+        counts = dict.fromkeys(map(str, report['requested_ids']), 1)
+    seen = set()
+    for pair in overrides:
+        match = re.fullmatch(r'([1-9][0-9]{0,11})=([1-9][0-9]*)', pair)
+        if not match:
+            raise ValueError('Use --copies ID=COUNT with positive whole numbers.')
+        key, value = match.groups()
+        if key not in counts or key in seen:
+            raise ValueError(f'ID {key} must occur in the archive and only once in --copies.')
+        counts[key] = int(value)
+        seen.add(key)
+    review = [{'id': obj['id'], 'flags': notes}
+              for obj in report['releases'] if (notes := flags(obj))]
+    return {**report, **copy_metadata(counts), 'review': review}
+
+
 def run(ids, token, paths, opener, pause=time.sleep):
+    quantities = Counter(ids)
+    ids = list(quantities)  # First-seen order, one lookup per distinct release ID.
+    counts = {str(i): n for i, n in quantities.items()}
     report = {'schema': RAW_SCHEMA, 'source': 'Discogs',
+              **copy_metadata(counts),
               'requested_ids': ids, 'releases': [], 'review': [], 'errors': [],
               'pending_ids': list(ids), 'complete': False}
+    print(f'Copies: {report["total_copies"]} | Unique releases: {len(ids)}')
     checkpoint(paths, report)
     for n, release_id in enumerate(ids, 1):
         stop = False
@@ -302,7 +399,10 @@ def run(ids, token, paths, opener, pause=time.sleep):
             if notes:
                 report['review'].append({'id': release_id, 'flags': notes})
             report['releases'].append(obj)
-            msg = str(obj['title']) + (' [' + ', '.join(notes) + ']' if notes else '')
+            media = ' + '.join(str(f.get('name') or '?') for f in obj['formats'])
+            msg = str(obj['title']) + (f' ({media})' if media else '')
+            if notes:
+                msg += ' [' + ', '.join(notes) + ']'
         except (ValueError, StopBatch) as exc:
             msg = str(exc)
             report['errors'].append({'id': release_id, 'error': msg})
@@ -312,14 +412,16 @@ def run(ids, token, paths, opener, pause=time.sleep):
         report['updated_utc'] = dt.datetime.now(dt.timezone.utc).isoformat()
         checkpoint(paths, report)
         safe = ''.join(c for c in msg if c.isprintable())
-        print(f'[{n}/{len(ids)}] {release_id}  {safe}', flush=True)
+        copies = f' x{quantities[release_id]}' if quantities[release_id] > 1 else ''
+        print(f'[{n}/{len(ids)}] {release_id}{copies}  {safe}', flush=True)
         if stop:
             break
         if n < len(ids):
             pause(delay)
     missing = [e['id'] for e in report['errors']] + report['pending_ids']
     if missing:
-        print('Missing IDs to retry: ' + ' '.join(map(str, missing)), file=sys.stderr)
+        retry = (str(i) for i in missing for _ in range(quantities[i]))
+        print('Missing IDs to retry (one per copy): ' + ' '.join(retry), file=sys.stderr)
     print(f'{len(report["releases"])} of {len(ids)} fetched. {len(report["review"])} flagged for review.')
     return 1 if missing else 0
 
@@ -330,20 +432,43 @@ def main(argv=None):
     inputs.add_argument('--file', type=Path, help='plain text file containing IDs or URLs')
     inputs.add_argument('--from-raw', type=Path, nargs='+', metavar='PATH',
                         help='create a fresh pair from each earlier raw export without using Discogs')
+    inputs.add_argument('--save-token', action='store_true',
+                        help='prompt privately and save the token in ~/.config/nigol.ee/discogs.token')
+    inputs.add_argument('--forget-token', action='store_true', help='remove only the saved token')
+    parser.add_argument('--copies', metavar='ID=COUNT', nargs='+',
+                        help='set absolute copy counts when rebuilding a single raw export')
     parser.add_argument('--output-dir', type=Path, default=Path.home() / 'Downloads',
                         help='output directory (default: ~/Downloads)')
     parser.add_argument('--plain-raw', action='store_true',
                         help='write the local archive as uncompressed .json instead of .json.gz')
     parser.add_argument('links', nargs='*', help='release IDs or links')
     args = parser.parse_args(argv)
-    if args.links and (args.file or args.from_raw):
+    if args.links and (args.file or args.from_raw or args.save_token or args.forget_token):
         parser.error('Choose one input method.')
+    if args.copies and (not args.from_raw or len(args.from_raw) != 1):
+        parser.error('--copies requires exactly one --from-raw archive.')
+    if args.save_token:
+        TOKEN_PATH.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        check_token_directory()
+        print(f'Saving a local plaintext token in {TOKEN_PATH}.')
+        token = prompt_token()
+        atomic_write(TOKEN_PATH, (token + '\n').encode('ascii'))
+        print('Token saved. DISCOGS_TOKEN takes precedence when set.')
+        return 0
+    if args.forget_token:
+        if TOKEN_PATH.parent.exists():
+            check_token_directory()
+            TOKEN_PATH.unlink(missing_ok=True)
+        print('No saved token remains. DISCOGS_TOKEN is unchanged.')
+        return 0
     folder = args.output_dir.expanduser()
     if args.from_raw:
         incomplete = False
         for path in args.from_raw:
-            report = read_raw(path.expanduser())
-            print(f'Offline: {path} ({len(report["releases"])} releases)')
+            report = rebuild(read_raw(path.expanduser()), args.copies or [])
+            print(f'Offline: {path}')
+            print(f'Copies: {report["total_copies"]} | Unique releases: {report["unique_releases"]} '
+                  f'| Flagged: {len(report["review"])}')
             checkpoint(output_paths(folder, args.plain_raw), report)
             if not report['complete']:
                 print('Source batch is incomplete. Check errors and pending_ids.', file=sys.stderr)
@@ -367,18 +492,7 @@ def main(argv=None):
                 break
             lines.append(line)
         ids = parse_ids(lines)
-    print('Release IDs:', ', '.join(map(str, ids)))
-    token = os.environ.get('DISCOGS_TOKEN', '').strip()
-    if not token:
-        print('Personal access token: https://www.discogs.com/settings/developers')
-        with warnings.catch_warnings():
-            warnings.simplefilter('error', getpass.GetPassWarning)
-            try:
-                token = getpass.getpass('Discogs token (hidden, never saved): ').strip()
-            except getpass.GetPassWarning:
-                raise ValueError('Hidden input unavailable. Run in an interactive terminal.') from None
-    if not re.fullmatch(r'[A-Za-z0-9._~-]{12,256}', token):
-        raise ValueError('Expected a Discogs personal access token.')
+    token = load_token()
     paths = output_paths(folder, args.plain_raw)
     return run(ids, token, paths, urllib.request.build_opener(NoRedirect()))
 

@@ -24,7 +24,16 @@ Visitors can browse exact artist credits at `/records/artists`. Each artist page
 
 ### Export Discogs releases for review
 
-From the repository root, run `python3 scripts/discogs_cds.py` with Python 3.9 or newer. The script uses the standard library. Paste release links or IDs, finish with a blank line and enter a [Discogs personal token](https://www.discogs.com/settings/developers) at the hidden prompt. It also reads `DISCOGS_TOKEN` from the environment. Keep tokens and input lists outside Git.
+Use Python 3.9 or newer from the repository root. The exporter uses the standard library. Run the first command once to save a [Discogs personal token](https://www.discogs.com/settings/developers) at a hidden prompt. Run the second whenever you want to export. Paste release links or IDs, one occurrence per owned copy, then enter a blank line.
+
+```sh
+python3 scripts/discogs_cds.py --save-token
+python3 scripts/discogs_cds.py
+```
+
+Saving is optional. The exporter checks `DISCOGS_TOKEN` first, then `~/.config/nigol.ee/discogs.token`, then prompts for a one-time token. The saved token is plaintext outside the checkout, shared across clones for this user, with mode `0600` on macOS and Linux. Git also ignores `discogs.token` if copied into the checkout. Run `--save-token` again to replace it or `python3 scripts/discogs_cds.py --forget-token` to remove the local file. Keep credentials out of command arguments and input lists.
+
+Each distinct release ID gets one lookup in first-seen order. Only temporary failures can trigger retries. For example, `42 13 42` requests two releases and records three owned copies. A double LP entered once counts as one copy. CD and vinyl releases pass the format check. Other checks, including unofficial editions and missing barcodes, still apply.
 
 Each batch creates two timestamped files in `~/Downloads`. Share the **`*-compact.json`** file for review. Keep **`*-raw.json.gz`** locally to preserve every field in the release responses. Use `--plain-raw` for uncompressed JSON or `--output-dir PATH` to choose another folder. The script only reads Discogs and writes local files. Publishing remains a separate step in Record Room.
 
@@ -32,10 +41,13 @@ Each batch creates two timestamped files in `~/Downloads`. Share the **`*-compac
 git pull --ff-only
 python3 scripts/discogs_cds.py --file ~/Downloads/links.txt
 python3 scripts/discogs_cds.py --from-raw ~/Downloads/previous-export.json
+python3 scripts/discogs_cds.py --from-raw ~/Downloads/previous-raw.json.gz --copies 42=2 13=3
 python3 scripts/test_discogs_cds.py
 ```
 
-`--from-raw` rebuilds both files offline from an original JSON export or a raw gzip archive. It leaves the source untouched. Each online request updates both files. An incomplete batch has `complete: false`. Retry IDs in `errors` and `pending_ids`, then check `review` for flagged releases.
+Both files record `total_copies`, `unique_releases` and `copy_counts` keyed by release ID. These totals include pending and failed lookups. Each compact release also has a `copies` field. The raw archive keeps the original Discogs release objects intact. For an incomplete batch (`complete: false`), the retry line repeats missing IDs according to their quantities.
+
+`--from-raw` creates a fresh pair offline and recalculates review flags without changing the source. It uses saved counts when present. Earlier exporters discarded repetitions, so older files default to one copy per ID. With one input archive, use `--copies` to set the exact total for each listed ID. Other IDs keep their existing counts. The example above requires releases 42 and 13 in that archive.
 
 The compact JSON uses one line per release. It retains release and artist IDs, formats, labels, catalogue numbers, manufacturing details, notes, identifiers, a cover URL and ordered tracklists. Check the image when `cover_is_fallback` is true. Track entries default to `type_: "track"`. Headings and index containers retain their type and do not count towards `track_count`. This count can include video entries on enhanced CDs. The archive retains the full credits, additional images, videos, company list and community data.
 
