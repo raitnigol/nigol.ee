@@ -255,6 +255,30 @@ async function collection(page) {
 	await modal.waitFor({ state: "detached" });
 }
 
+async function winterMotion(page) {
+	// Exercise the seasonal header even when CI runs in summer.
+	await page.clock.setFixedTime(new Date("2026-12-26T12:00:00Z"));
+	await open(page, "/");
+	const flake = page.locator(".winter-mark");
+	assert.equal(await flake.evaluate(el => el.getAnimations().length), 0);
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	const travel = await flake.evaluate(async el => {
+		// Track the centre so rotation and scaling alone cannot pass.
+		const end = performance.now() + 3000;
+		let low = Infinity;
+		let high = -Infinity;
+		do {
+			await new Promise(resolve => requestAnimationFrame(resolve));
+			const rect = el.getBoundingClientRect();
+			const y = rect.top + rect.height / 2;
+			low = Math.min(low, y);
+			high = Math.max(high, y);
+		} while (high - low < 7 && performance.now() < end);
+		return high - low;
+	});
+	assert(travel >= 7, "Snowflake moved only " + travel + "px");
+}
+
 const tls = await loopbackTLS(local);
 try {
 	const rows = [
@@ -298,6 +322,8 @@ try {
 				try {
 					await navigation(page, screen);
 					await collection(page);
+					if (label === "desktop" || label === "phone")
+						await winterMotion(page);
 					assert.deepEqual(errors, []);
 					rows.push(
 						"| " +
@@ -337,7 +363,7 @@ try {
 	}
 	const report =
 		rows.join("\n") +
-		"\n\nZoom uses the CSS viewport and pixel ratio of a 1366 × 890 display at 200%. Contrast uses Chromium forced colors. All runs request reduced motion.\n";
+		"\n\nZoom uses the CSS viewport and pixel ratio of a 1366 × 890 display at 200%. Contrast uses Chromium forced colors. Navigation and collection checks use reduced motion. Desktop and phone also check the winter mark with motion on and off.\n";
 	await writeFile(results + "/journeys.md", report);
 	console.log(report);
 	if (process.env.GITHUB_STEP_SUMMARY)

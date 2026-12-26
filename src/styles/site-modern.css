@@ -268,19 +268,24 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.winter-mark {
-		animation: winter-drift 4.8s ease-in-out infinite;
+		/* Leave room for the rotating tips above the lettering. */
+		width: 0.56em;
+		height: 0.56em;
+		left: 0;
+		top: -0.21em;
 		transform-origin: center;
+		animation: winter-drift 1.2s ease-in-out infinite alternate,
+			winter-turn 7.2s linear infinite;
 	}
-	/* Each sixth of a turn returns the snowflake to the same silhouette. */
 	@keyframes winter-drift {
-		from {
-			transform: translateY(0) rotate(0deg) scale(1);
-		}
-		50% {
-			transform: translateY(-0.13em) rotate(30deg) scale(1.1);
-		}
 		to {
-			transform: translateY(0) rotate(60deg) scale(1);
+			translate: -0.14em -0.4em;
+			scale: 1.12;
+		}
+	}
+	@keyframes winter-turn {
+		to {
+			rotate: 1turn;
 		}
 	}
 }
