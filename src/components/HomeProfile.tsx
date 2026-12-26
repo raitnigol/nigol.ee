@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { type Locale, translator } from "../lib/i18n";
 import { profileText } from "../lib/profileSchema";
-import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import { socials } from "../data/socials";
 import { plinthHref } from "../lib/plinthLink";
 import {
@@ -66,16 +65,14 @@ function ProjectSpotlight({ locale }: { locale: Locale }) {
 							href={room}
 							className="home-project__link focus-ring"
 						>
-							{t("Enter Plinth in 3D", "Ava Plinth 3D-s")}{" "}
-							<span aria-hidden="true">→</span>
+							{t("Enter Plinth in 3D", "Ava Plinth 3D-s")}
 						</IntentLink>
 					)}
 					<IntentLink
 						href="/physical-media"
 						className="home-project__link focus-ring"
 					>
-						{t("Browse collection", "Sirvi plaadikogu")}{" "}
-						<span aria-hidden="true">→</span>
+						{t("Browse collection", "Sirvi plaadikogu")}
 					</IntentLink>
 				</div>
 			</div>
@@ -118,12 +115,8 @@ export function HomeProfile({ locale = "en" }: { locale?: Locale }) {
 					className="home-profile__jump"
 					aria-label={t("On this page", "Sellel lehel")}
 				>
-					<a href="#work">
-						{t("Work", "Töö")} <span aria-hidden="true">↓</span>
-					</a>
-					<a href="#about">
-						{t("About", "Minust")} <span aria-hidden="true">↓</span>
-					</a>
+					<a href="#work">{t("Work", "Töö")}</a>
+					<a href="#about">{t("About", "Minust")}</a>
 					<a
 						href="#music"
 						aria-label={t(
@@ -131,8 +124,7 @@ export function HomeProfile({ locale = "en" }: { locale?: Locale }) {
 							"Muusika ja kunst sellel lehel"
 						)}
 					>
-						{t("Music", "Muusika")}{" "}
-						<span aria-hidden="true">↓</span>
+						{t("Music", "Muusika")}
 					</a>
 				</nav>
 			</div>
@@ -210,11 +202,7 @@ export function HomeDetails({ locale = "en" }: { locale?: Locale }) {
 							{t(
 								"VOCO Aasta Tegija in 2020",
 								"2020. aastal esikoha"
-							)}{" "}
-							<ArrowUpRightIcon
-								className="home-external-arrow"
-								aria-hidden="true"
-							/>
+							)}
 						</a>{" "}
 						{t(
 							"and second in 2021.",
@@ -233,11 +221,7 @@ export function HomeDetails({ locale = "en" }: { locale?: Locale }) {
 							{t(
 								"Register a .ee domain",
 								"Kuidas registreerida .ee domeeni?"
-							)}{" "}
-							<ArrowUpRightIcon
-								className="home-external-arrow"
-								aria-hidden="true"
-							/>
+							)}
 						</a>
 					</div>
 				</div>
@@ -299,22 +283,19 @@ export function HomeDetails({ locale = "en" }: { locale?: Locale }) {
 								"Muusika – $.pohhu¥"
 							)}
 						>
-							{t("Music", "Muusika")}{" "}
-							<span aria-hidden="true">→</span>
+							{t("Music", "Muusika")}
 						</IntentLink>
 						<IntentLink
 							href="/physical-media"
 							className="home-section__collection"
 						>
-							{t("Media collection", "Plaadikogu")}{" "}
-							<span aria-hidden="true">→</span>
+							{t("Media collection", "Plaadikogu")}
 						</IntentLink>
 						<IntentLink
 							href="/digital-art"
 							className="home-section__art"
 						>
-							{t("Digital art", "Digikunst")}{" "}
-							<span aria-hidden="true">→</span>
+							{t("Digital art", "Digikunst")}
 						</IntentLink>
 					</div>
 				</div>

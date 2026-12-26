@@ -11,9 +11,7 @@ import {
 	ChevronDownIcon,
 	CalendarDaysIcon,
 	PencilIcon,
-	CheckIcon,
-	ArrowUpRightIcon,
-	ArrowDownIcon
+	CheckIcon
 } from "@heroicons/react/24/outline";
 import { CollectionHistory } from "./CollectionHistory";
 import { CopyLink } from "../CopyLink";
@@ -560,22 +558,12 @@ export function CollectionShowcase({
 							<ShelfLink />
 							<a href="#collection">
 								{t("Browse records", "Sirvi plaate")}
-								<ArrowDownIcon
-									aria-hidden="true"
-									width={16}
-									height={16}
-								/>
 							</a>
 							<Link
 								href={localPath("/records/artists", locale)}
 								prefetch={false}
 							>
 								{t("Artists", "Artistid")}
-								<ArrowUpRightIcon
-									aria-hidden="true"
-									width={16}
-									height={16}
-								/>
 							</Link>
 							{showListeningRoom && (
 								<a href="#listening">
@@ -584,11 +572,6 @@ export function CollectionShowcase({
 							)}
 							<a href="#spotify-listening">
 								{t("Listening history", "Kuulamisajalugu")}
-								<ArrowDownIcon
-									aria-hidden="true"
-									width={16}
-									height={16}
-								/>
 							</a>
 						</nav>
 					</div>

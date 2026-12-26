@@ -419,9 +419,6 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 										{locale === "et"
 											? kinds[hit.kind]
 											: hit.kind}
-										{hit.href.startsWith("https:")
-											? " ↗"
-											: ""}
 									</span>
 								</a>
 							);

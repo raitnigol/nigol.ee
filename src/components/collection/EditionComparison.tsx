@@ -79,10 +79,7 @@ export function EditionComparison({
 									<small>
 										{v.id === current
 											? t("Viewing", "Praegu avatud")
-											: t(
-													"View record →",
-													"Vaata plaati →"
-											  )}
+											: t("View record", "Vaata plaati")}
 									</small>
 								</th>
 							))}

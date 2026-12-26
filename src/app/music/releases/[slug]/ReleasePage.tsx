@@ -71,7 +71,7 @@ async function ShelfLinks({
 				className="collective-link"
 				href={localPath(recordPath(copy), locale)}
 			>
-				{t("View my CD", "Vaata minu CD-d")} →
+				{t("View my CD", "Vaata minu CD-d")}
 			</a>
 			<a
 				className="collective-link"
@@ -80,12 +80,11 @@ async function ShelfLinks({
 				{t("Artist page", "Esitaja leht")}{" "}
 				<span className="sr-only">
 					{t("for " + copy.artist, copy.artist)}
-				</span>{" "}
-				→
+				</span>
 			</a>
 			{room && (
 				<a className="collective-link" href={localPath(room, locale)}>
-					{t("Show in Plinth", "Näita Plinthis")} →
+					{t("Show in Plinth", "Näita Plinthis")}
 				</a>
 			)}
 		</div>
@@ -104,7 +103,7 @@ export async function ReleasePage(props: ReleaseProps & { locale: Locale }) {
 			<JsonLd data={releaseSchema(release, locale)} />
 			<nav className="music-subnav">
 				<a href={localPath("/music#pohhu-physical-media", locale)}>
-					← {t("Physical media", "Helikandjad")}
+					{t("Physical media", "Helikandjad")}
 				</a>
 				<CopyLink
 					href={releasePath(release)}
@@ -134,8 +133,7 @@ export async function ReleasePage(props: ReleaseProps & { locale: Locale }) {
 						{t(
 							"View full-size artwork",
 							"Vaata kaanepilti täissuuruses"
-						)}{" "}
-						<span aria-hidden="true">→</span>
+						)}
 						<span className="sr-only">
 							{" "}
 							{t(
@@ -203,7 +201,7 @@ export async function ReleasePage(props: ReleaseProps & { locale: Locale }) {
 							{other.artists.join(", ")} · {other.releaseYear} ·{" "}
 							{other.pressRun}
 						</small>
-						<strong>{other.title} →</strong>
+						<strong>{other.title}</strong>
 					</span>
 				</a>
 			)}

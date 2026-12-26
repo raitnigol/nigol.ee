@@ -15,13 +15,6 @@
 	text-underline-offset: 0.25em;
 }
 
-.home-external-arrow {
-	display: inline-block;
-	width: 0.9em;
-	height: 0.9em;
-	vertical-align: -0.07em;
-}
-
 .home-profile {
 	display: grid;
 	grid-template: "intro project" auto "links links" auto / minmax(0, 1.13fr) minmax(
@@ -46,8 +39,7 @@
 	color: var(--text-subtle);
 }
 
-.home-command b,
-.home-profile__jump span {
+.home-command b {
 	color: var(--home-blue);
 	font-weight: 400;
 }
@@ -109,8 +101,10 @@
 .home-terminal__shortcuts a {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.35em;
 	min-height: 2.75rem;
+	text-decoration: underline;
+	text-decoration-color: rgb(114 178 255 / 55%);
+	text-underline-offset: 0.25em;
 }
 
 .home-profile > .home-terminal {

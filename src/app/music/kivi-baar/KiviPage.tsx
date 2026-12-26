@@ -34,10 +34,10 @@ export function KiviPage({ locale }: { locale: Locale }) {
 		<article className="site-shell site-main collective music-archive">
 			<nav className="music-subnav">
 				<a href={localPath("/music#pohhu-kivi-art-show", locale)}>
-					← {t("$.pohhu¥ events", "$.pohhu¥ üritused")}
+					{t("$.pohhu¥ events", "$.pohhu¥ üritused")}
 				</a>
 				<a href={localPath("/digital-art", locale)}>
-					{t("Digital art", "Digikunst")} →
+					{t("Digital art", "Digikunst")}
 				</a>
 			</nav>
 			<KiviArchive items={show.images} />
@@ -54,7 +54,7 @@ export function KiviPage({ locale }: { locale: Locale }) {
 							className="collective-link"
 							href={link.href}
 						>
-							{link.caption} ↗
+							{link.caption}
 						</a>
 					))}
 				</div>

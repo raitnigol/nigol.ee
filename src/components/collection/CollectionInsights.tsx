@@ -295,7 +295,7 @@ export function CollectionInsights({
 								prefetch={false}
 								href={localPath("/records/artists", locale)}
 							>
-								{t("All artists →", "Kõik artistid →")}
+								{t("All artists", "Kõik artistid")}
 							</Link>
 						</p>
 					</>

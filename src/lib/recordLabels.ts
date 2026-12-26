@@ -1,4 +1,5 @@
 import type { Locale } from "./i18n";
+import type { PublishedRecord } from "./publishedRecord";
 import { formatNames } from "./recordPath";
 
 const estonianFormats: typeof formatNames = {
@@ -9,6 +10,25 @@ const estonianFormats: typeof formatNames = {
 
 export function formatName(format: keyof typeof formatNames, locale: Locale) {
 	return (locale === "et" ? estonianFormats : formatNames)[format];
+}
+
+export function referenceLabel(
+	source: PublishedRecord["references"][number],
+	locale: Locale
+) {
+	const path = new URL(source.url).pathname;
+	if (source.provider === "discogs") {
+		if (path.startsWith("/master/")) {
+			return locale === "et" ? "Discogsi koondkirje" : "Discogs master";
+		}
+		return "Discogs";
+	}
+	if (path.startsWith("/release-group/")) {
+		return locale === "et"
+			? "MusicBrainzi väljaannete rühm"
+			: "MusicBrainz release group";
+	}
+	return "MusicBrainz";
 }
 
 // Only translate known public wording. Keep new catalogue values and edits

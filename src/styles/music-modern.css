@@ -205,7 +205,9 @@
 .collective-back {
 	justify-content: center;
 	color: var(--music-muted);
-	text-decoration: none;
+	font-size: var(--site-type-caption);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
 }
 .collective-prose {
 	max-width: var(--site-prose-measure);
@@ -354,18 +356,11 @@
 .collective-release__edition strong {
 	color: #ded6fa;
 }
-.collective-release__links svg {
-	width: 1em;
-	height: 1em;
-	margin-left: 0.3em;
-}
 .collective-release__links .collective-link {
 	position: relative;
 	font-size: var(--site-type-caption);
 	color: var(--music-ink);
-	text-decoration: none;
 }
-.collective-release__links .collective-link:hover,
 .collective-release__links .music-details-link:hover {
 	text-decoration: underline;
 	text-underline-offset: 0.24em;

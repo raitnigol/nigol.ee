@@ -1,4 +1,3 @@
-import { ArrowRightIcon, ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -55,7 +54,7 @@ function Chapter({
 						"Tagasi sisukorda"
 					)}
 				>
-					↑
+					{translator(locale)("Contents", "Sisukord")}
 				</a>
 			</header>
 			{children}
@@ -209,7 +208,6 @@ function PhysicalReleases({ locale, copy }: ChapterProps) {
 													release.title
 												)}
 											</span>
-											<ArrowRightIcon aria-hidden="true" />
 										</a>
 										<a
 											className="collective-link"
@@ -225,7 +223,6 @@ function PhysicalReleases({ locale, copy }: ChapterProps) {
 													release.title
 												)}
 											</span>
-											<ArrowUpRightIcon aria-hidden="true" />
 										</a>
 									</div>
 								</li>
@@ -336,7 +333,7 @@ function Exhibition({ locale, copy }: ChapterProps) {
 							href={localPath("/music/kivi-baar", locale)}
 							className="collective-link music-details-link"
 						>
-							{t("Photo archive", "Fotoarhiiv")} →
+							{t("Photo archive", "Fotoarhiiv")}
 						</a>
 						{kiviArtShow.links.map(link => (
 							<a

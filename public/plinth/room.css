@@ -28,3 +28,13 @@
 @media (max-width:680px) and (orientation:portrait) {
   .pr-reader .pr-tools { margin-left:-46px }
 }
+
+/* Match the site's inline links without changing the pinned room assets. */
+.stage .ex-live a > span[aria-hidden="true"] { display: none; }
+.ld-history li a::after { content: none; }
+.stage .ex-live a > span:first-child,
+.ld-history li a {
+  text-decoration: underline;
+  text-decoration-color: #efba7d80;
+  text-underline-offset: 0.2em;
+}

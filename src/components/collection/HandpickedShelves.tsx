@@ -36,9 +36,7 @@ export function HandpickedShelves({
 						</span>
 						<span>
 							<strong>{s.name}</strong>
-							<span className="pick-count">
-								{s.count} <span aria-hidden="true">→</span>
-							</span>
+							<span className="pick-count">{s.count}</span>
 						</span>
 					</a>
 				))}

@@ -16,14 +16,11 @@
 	letter-spacing: -0.03em;
 }
 .pick-count {
-	display: flex;
-	gap: 1rem;
-	align-items: center;
+	display: block;
 	color: var(--rr-muted);
 	font: 0.88rem/1.6 var(--rr-mono);
 	margin-top: 0.35rem;
 }
-.pick-count span,
 .rr-picks a:hover strong,
 .pick-tools > span,
 .pick-meta span {

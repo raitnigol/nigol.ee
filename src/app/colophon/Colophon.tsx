@@ -59,8 +59,8 @@ export async function Colophon({ locale }: { locale: Locale }) {
 				<p>
 					<IntentLink href="/network">
 						{t(
-							"Follow a visit from DNS to the record shelf →",
-							"Jälgi päringu teekonda DNS-ist plaadiriiulini →"
+							"Follow a visit from DNS to the record shelf",
+							"Jälgi päringu teekonda DNS-ist plaadiriiulini"
 						)}
 					</IntentLink>
 				</p>
