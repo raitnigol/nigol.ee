@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import snapshot from "../data/generated/publishedCollection.json";
 import slugs from "../src/data/recordSlugs.json";
+import { referenceLabel } from "../src/lib/recordLabels";
 import { recordMetadata } from "../src/lib/metadata";
 import { findRelease, recordSlug, recordPath } from "../src/lib/recordPath";
 import { SITE_URL } from "../src/lib/site";
@@ -84,4 +85,34 @@ test("edition-specific links agree across search, structured data and share card
 		return url;
 	});
 	assert.notEqual(cards[0], cards[1]);
+});
+
+test("record sources distinguish the exact release from related editions in both languages", () => {
+	const sources = [
+		{ provider: "discogs", url: "https://www.discogs.com/release/123" },
+		{ provider: "discogs", url: "https://www.discogs.com/master/456" },
+		{ provider: "musicbrainz", url: "https://musicbrainz.org/release/123" },
+		{
+			provider: "musicbrainz",
+			url: "https://musicbrainz.org/release-group/456"
+		}
+	] as const;
+	assert.deepEqual(
+		sources.map(source => referenceLabel(source, "en")),
+		[
+			"Discogs",
+			"Discogs master",
+			"MusicBrainz",
+			"MusicBrainz release group"
+		]
+	);
+	assert.deepEqual(
+		sources.map(source => referenceLabel(source, "et")),
+		[
+			"Discogs",
+			"Discogsi koondkirje",
+			"MusicBrainz",
+			"MusicBrainzi väljaannete rühm"
+		]
+	);
 });

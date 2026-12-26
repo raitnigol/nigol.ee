@@ -33,8 +33,8 @@ export function NetworkPost({ locale }: { locale: Locale }) {
 			<p>
 				<IntentLink href="/network">
 					{t(
-						"Follow a visit step by step →",
-						"Vaata sammhaaval, kuidas leht avaneb →"
+						"Follow a visit step by step",
+						"Vaata sammhaaval, kuidas leht avaneb"
 					)}
 				</IntentLink>
 			</p>

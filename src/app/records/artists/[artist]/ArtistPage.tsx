@@ -94,7 +94,7 @@ export async function ArtistPage({
 				className="rr-back"
 				href={localPath("/records/artists", locale)}
 			>
-				← {t("All artists", "Kõik artistid")}
+				{t("All artists", "Kõik artistid")}
 			</Link>
 			<h1 className="rr-heading">{artist}</h1>
 			<div className="rr-results">
@@ -108,7 +108,7 @@ export async function ArtistPage({
 					href={localPath("/physical-media#collection", locale)}
 					className="rr-link-button rr-lucky"
 				>
-					{t("Browse shelves", "Sirvi plaate")} →
+					{t("Browse shelves", "Sirvi plaate")}
 				</a>
 			</div>
 			<ul className="rr-catalogue rr-grid">
@@ -157,7 +157,6 @@ export async function ArtistPage({
 										{" "}
 										{t("for " + r.title, "– " + r.title)}
 									</span>
-									<span aria-hidden="true">→</span>
 								</a>
 							)}
 							{versions.length > 1 && (
@@ -171,8 +170,7 @@ export async function ArtistPage({
 									{t(
 										`Compare ${versions.length} editions`,
 										`Võrdle ${versions.length} väljaannet`
-									)}{" "}
-									→
+									)}
 								</a>
 							)}
 							<ShelfLink

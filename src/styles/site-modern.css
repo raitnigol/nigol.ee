@@ -266,6 +266,24 @@
 	color: #b3e4ff;
 	pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+	.winter-mark {
+		animation: winter-drift 4.8s ease-in-out infinite;
+		transform-origin: center;
+	}
+	/* Each sixth of a turn returns the snowflake to the same silhouette. */
+	@keyframes winter-drift {
+		from {
+			transform: translateY(0) rotate(0deg) scale(1);
+		}
+		50% {
+			transform: translateY(-0.13em) rotate(30deg) scale(1.1);
+		}
+		to {
+			transform: translateY(0) rotate(60deg) scale(1);
+		}
+	}
+}
 .neko-switch {
 	display: inline-grid;
 	place-items: center;

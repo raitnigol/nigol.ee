@@ -66,7 +66,7 @@ export function Network({ locale }: { locale: Locale }) {
 						)}
 					</p>
 					<IntentLink className="focus-ring" href={networkPost.path}>
-						{t("Read the full article →", "Loe tervet postitust →")}
+						{t("Read the full article", "Loe tervet postitust")}
 					</IntentLink>
 				</div>
 				<div>

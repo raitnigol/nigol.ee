@@ -165,8 +165,10 @@
 	color: var(--rr-text);
 	font-weight: 550;
 }
-.rr-index a:not(.rr-shelf-link) svg {
-	color: #77e7c7;
+.rr-index a:not(.rr-shelf-link) {
+	text-decoration: underline;
+	text-decoration-color: rgb(119 231 199 / 55%);
+	text-underline-offset: 0.22em;
 }
 .rr-heading {
 	font-family: var(--site-font-heading);
@@ -938,6 +940,7 @@
 	}
 }
 .rr-facts dt {
+	text-wrap: balance;
 	font-size: var(--site-type-caption);
 	line-height: 1.6;
 }
@@ -1027,8 +1030,7 @@
 .rr-deck h3 {
 	margin: 0.4rem 0;
 }
-.rr-room .rr-spotify-link,
-.rr-source-links a {
+.rr-room .rr-spotify-link {
 	min-height: 44px;
 	display: inline-flex;
 	align-items: center;
@@ -1224,7 +1226,19 @@ body:has(.rr-dialog[open]) {
 .rr-source-links {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1rem;
+	gap: 0.35rem 1rem;
+}
+.rr-source-links a {
+	overflow-wrap: anywhere;
+	min-height: 1.5rem;
+	color: var(--rr-accent);
+	text-decoration: underline;
+	text-decoration-color: rgb(196 181 253 / 50%);
+	text-underline-offset: 0.2em;
+}
+.rr-source-links a:is(:hover, :focus-visible) {
+	color: var(--rr-text);
+	text-decoration-color: currentColor;
 }
 .rr-sr {
 	position: absolute;

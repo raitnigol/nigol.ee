@@ -15,7 +15,8 @@ import { useLocale } from "../useLocale";
 import {
 	formatName,
 	recordDescription,
-	recordValue
+	recordValue,
+	referenceLabel
 } from "../../lib/recordLabels";
 import { RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
@@ -274,7 +275,7 @@ export function RecordContent({
 						className="rr-artist rr-artist-link"
 						href={localPath(artistPath(record.artist), locale)}
 					>
-						{record.artist} <span aria-hidden="true">→</span>
+						{record.artist}
 					</a>
 				</div>
 				{record.description && (
@@ -291,6 +292,30 @@ export function RecordContent({
 							</div>
 						) : null
 					)}
+					{record.references.length > 0 && (
+						<div>
+							<dt>
+								{t(
+									"Data provided by",
+									record.references.length === 1
+										? "Andmeallikas"
+										: "Andmeallikad"
+								)}
+							</dt>
+							<dd className="rr-source-links">
+								{record.references.map(source => (
+									<a
+										key={source.url}
+										href={source.url}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										{referenceLabel(source, locale)}
+									</a>
+								))}
+							</dd>
+						</div>
+					)}
 				</dl>
 				{digital && !record.editionConfirmed && (
 					<p className="rr-credit">
@@ -300,26 +325,6 @@ export function RecordContent({
 						)}
 					</p>
 				)}
-				{record.references.length > 0 && (
-					<div className="rr-source-links">
-						{record.references.map((source, index) => (
-							<a
-								key={index}
-								href={source.url}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								{source.provider === "discogs"
-									? t(
-											"Data provided by Discogs",
-											"Andmed pärinevad Discogsist"
-									  )
-									: "MusicBrainz"}{" "}
-								↗
-							</a>
-						))}
-					</div>
-				)}
 				<div className="rr-detail-actions">
 					<ShelfLink record={record} />
 					{release && (
@@ -327,7 +332,7 @@ export function RecordContent({
 							href={localPath(releasePath(release), locale)}
 							className="rr-link-button"
 						>
-							{t("Release credits", "Väljaande tegijad")} →
+							{t("Release credits", "Väljaande tegijad")}
 						</a>
 					)}
 					{record.spotifyUrl && !play && (
@@ -359,8 +364,7 @@ export function RecordContent({
 							{t(
 								`Compare ${versions.length} editions`,
 								`Võrdle ${versions.length} väljaannet`
-							)}{" "}
-							↓
+							)}
 						</button>
 					)}
 				</div>

@@ -62,7 +62,7 @@ export async function ShelfPage({
 				className="rr-back"
 				href={localPath("/physical-media#selections", locale)}
 			>
-				← {t("Handpicked shelves", "Valik mu riiulitelt")}
+				{t("Handpicked shelves", "Valik mu riiulitelt")}
 			</a>
 			<h1 className="rr-heading">{shelf.name}</h1>
 			<p className="pick-intro">{shelf.description}</p>
@@ -121,7 +121,7 @@ export async function ShelfPage({
 							className="rr-back"
 							href={localPath(s.path, locale)}
 						>
-							{s.name} →
+							{s.name}
 						</a>
 					))}
 				</nav>

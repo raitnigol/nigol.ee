@@ -41,14 +41,14 @@ export async function ArtistDirectory({ locale }: { locale: Locale }) {
 					className="rr-back"
 					href={localPath("/physical-media#collection", locale)}
 				>
-					← {t("Media collection", "Plaadikogu")}
+					{t("Media collection", "Plaadikogu")}
 				</a>
 				<Link
 					prefetch={false}
 					className="rr-back"
 					href={localPath("/records", locale)}
 				>
-					{t("Record index", "Plaadiregister")} →
+					{t("Record index", "Plaadiregister")}
 				</Link>
 			</nav>
 			<h1 className="rr-heading">{t("Artists", "Artistid")}</h1>

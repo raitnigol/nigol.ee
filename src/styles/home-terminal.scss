@@ -175,16 +175,6 @@
 // Only the masks in the original sprite use these offsets.
 $social-icons: github, facebook, spotify, reddit, steam, linkedin, youtube;
 
-@mixin social-mark {
-	color: transparent;
-	background-color: var(--social-tint);
-	mask: var(
-		--social-mask,
-		url("../assets/social-masks.webp") var(--icon-position) center / 700%
-			100% no-repeat
-	);
-}
-
 .social-icon-link {
 	display: inline-flex;
 	align-items: center;
@@ -228,30 +218,24 @@ $social-icons: github, facebook, spotify, reddit, steam, linkedin, youtube;
 	}
 
 	&__image {
-		display: inline-grid;
-		place-content: center;
+		flex: none;
 		width: 1em;
 		height: 1em;
-		color: var(--social-tint);
+		background-color: var(--social-tint);
+		mask: var(
+			--social-mask,
+			url("../assets/social-masks.webp") var(--icon-position) center /
+				700% 100% no-repeat
+		);
 	}
 
 	&:is(:hover, :focus-visible) {
 		color: var(--social-tint);
-
-		.social-icon-link__image {
-			@include social-mark;
-		}
-	}
-
-	@media (hover: none) {
-		&--vinted .social-icon-link__image {
-			@include social-mark;
-		}
 	}
 
 	@media (max-width: 42rem) {
 		font-size: clamp(0.75rem, 3.6vw, 1rem);
-		gap: 0.125em;
+		gap: 0.25em;
 	}
 }
 

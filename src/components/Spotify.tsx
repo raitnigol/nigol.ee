@@ -72,7 +72,7 @@ export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
 							`${action} · „${copy.title}“ (${label}) Plinthis`
 						)}
 					>
-						{action} <span aria-hidden="true">→</span>
+						{action}
 					</IntentLink>
 				)}
 			</span>

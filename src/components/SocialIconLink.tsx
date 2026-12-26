@@ -1,5 +1,4 @@
 import { type Locale, translator } from "../lib/i18n";
-import { ArrowUpRightIcon } from "@heroicons/react/16/solid";
 import type { SocialInfo } from "../data/socials";
 
 export function SocialIconLink({
@@ -27,9 +26,7 @@ export function SocialIconLink({
 					<span className="home-connect">is</span>
 				)}
 			</span>
-			<span className="social-icon-link__image" aria-hidden="true">
-				<ArrowUpRightIcon className="home-external-arrow" />
-			</span>
+			<span className="social-icon-link__image" aria-hidden="true" />
 		</a>
 	);
 }
