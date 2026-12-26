@@ -22,6 +22,23 @@ Record URLs identify an edition. Keep the ID-to-name entries in `src/data/record
 
 Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. The grid shows three rows per page. Opening a record or Plinth leaves the page and filters intact. Reloading returns to page one with the URL filters. **Reset shelf** restores the unfiltered grid in shelf order.
 
+### Export Discogs releases for review
+
+From the repository root, run `python3 scripts/discogs_cds.py` with Python 3.9 or newer. The script uses the standard library. Paste release links or IDs, finish with a blank line and enter a [Discogs personal token](https://www.discogs.com/settings/developers) at the hidden prompt. It also reads `DISCOGS_TOKEN` from the environment. Keep tokens and input lists outside Git.
+
+Each batch creates two timestamped files in `~/Downloads`. Share the **`*-compact.json`** file for review. Keep **`*-raw.json.gz`** locally to preserve every field in the release responses. Use `--plain-raw` for uncompressed JSON or `--output-dir PATH` to choose another folder. The script only reads Discogs and writes local files. Publishing remains a separate step in Record Room.
+
+```sh
+git pull --ff-only
+python3 scripts/discogs_cds.py --file ~/Downloads/links.txt
+python3 scripts/discogs_cds.py --from-raw ~/Downloads/previous-export.json
+python3 scripts/test_discogs_cds.py
+```
+
+`--from-raw` rebuilds both files offline from an original JSON export or a raw gzip archive. It leaves the source untouched. Each online request updates both files. An incomplete batch has `complete: false`. Retry IDs in `errors` and `pending_ids`, then check `review` for flagged releases.
+
+The compact JSON uses one line per release. It retains release and artist IDs, formats, labels, catalogue numbers, manufacturing details, notes, identifiers, a cover URL and ordered tracklists. Check the image when `cover_is_fallback` is true. Track entries default to `type_: "track"`. Headings and index containers retain their type and do not count towards `track_count`. This count can include video entries on enhanced CDs. The archive retains the full credits, additional images, videos, company list and community data.
+
 ### Browsing by cover
 
 Open [the cover wall](https://www.nigol.ee/physical-media?view=wall#collection) and select a colour, or combine a colour with the existing search and format filters. The arrow keys move between covers. Home and End reach the first and last match. The shelf link includes the colour and view. Grid and list keep their three-row pages.

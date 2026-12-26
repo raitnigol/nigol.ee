@@ -35,3 +35,12 @@ yarn-error.log*
 
 /quality/node_modules/
 /quality/results/
+
+# Local Python helpers and private Discogs inputs/exports
+__pycache__/
+*.py[cod]
+discogs-cds-*.json
+discogs-cds-*.json.gz
+discogs-export.zip
+/scripts/links.txt
+/scripts/releases.txt
