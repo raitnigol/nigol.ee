@@ -46,14 +46,7 @@ function Chapter({
 				<h2 id={id}>
 					<FormattedText text={title} />
 				</h2>
-				<a
-					href="#pohhu-contents"
-					className="collective-back"
-					aria-label={translator(locale)(
-						"Back to music contents",
-						"Tagasi sisukorda"
-					)}
-				>
+				<a href="#pohhu-contents" className="collective-back">
 					{translator(locale)("Contents", "Sisukord")}
 				</a>
 			</header>
