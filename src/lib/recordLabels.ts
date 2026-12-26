@@ -20,6 +20,14 @@ const values = new Map([
 	["Europe", "Euroopa"],
 	["Germany, Austria, & Switzerland", "Saksamaa, Austria ja Šveits"],
 	["USA & Europe", "USA ja Euroopa"],
+	["USA, Canada & Europe", "USA, Kanada ja Euroopa"],
+	["USA & Canada", "USA ja Kanada"],
+	["UK", "Ühendkuningriik"],
+	["UK & Europe", "Ühendkuningriik ja Euroopa"],
+	["UK, Europe & US", "Ühendkuningriik, Euroopa ja USA"],
+	["Finland", "Soome"],
+	["Denmark", "Taani"],
+	["Netherlands", "Madalmaad"],
 	["Estonia", "Eesti"],
 	["Gold / yellow", "Kuldne / kollane"],
 	[
@@ -39,10 +47,107 @@ const values = new Map([
 	["Black / white", "Must / valge"],
 	["Metallic gold", "Metallikuldne"],
 	["Translucent orange", "Poolläbipaistev oranž"],
+	["Lilac", "Sirelililla"],
+	["Gold", "Kuldne"],
+	["Yellow", "Kollane"],
+	["Blue/pink and pink/blue", "Sinine/roosa ja roosa/sinine"],
+	["Purple", "Lilla"],
+	["Red", "Punane"],
+	["Orange with black splatter", "Oranž mustade pritsmetega"],
+	["Transparent green", "Läbipaistev roheline"],
+	["Translucent yellow", "Poolläbipaistev kollane"],
 	["Gatefold", "Lahtivolditav ümbris"]
 ]);
 
 const notes = new Map([
+	["Includes a four-page insert.", "Kaasas on neljaleheküljeline vaheleht."],
+	["Double LP pressed by GZ Media.", "GZ Media pressitud topeltvinüül."],
+	[
+		"Double LP with printed inner sleeves and a lyric poster.",
+		"Topeltvinüül trükitud siseümbristega. Kaasas on laulusõnadega plakat."
+	],
+	[
+		"7″ single at 45 RPM. Record Store Day 2021.",
+		"Seitsmetolline singel, mängukiirus 45 p/min. Record Store Day 2021 eriväljaanne."
+	],
+	["Gatefold sleeve.", "Lahtivolditav ümbris."],
+	[
+		"40th anniversary edition on 180 g translucent yellow vinyl. Limited to 750 numbered copies.",
+		"Albumi 40. aastapäevaks ilmunud väljaanne 180-grammisel poolläbipaistval kollasel vinüülil. Tiraaž oli 750 nummerdatud eksemplari."
+	],
+	[
+		"EP in a paper sleeve with two small prints.",
+		"Paberümbrises EP, kaasas kaks väikest trükipilti."
+	],
+	[
+		"Record Store Day 2023 reissue on 180 g purple vinyl.",
+		"Record Store Day 2023 kordusväljaanne 180-grammisel lillal vinüülil."
+	],
+	[
+		"Independent record shop edition on yellow vinyl. Includes the vinyl-only track “Daily News”.",
+		"Sõltumatutele plaadipoodidele mõeldud väljaanne kollasel vinüülil. Lugu „Daily News“ on ainult vinüülversioonil."
+	],
+	[
+		"Limited edition on yellow vinyl.",
+		"Piiratud tiraažiga väljaanne kollasel vinüülil."
+	],
+	[
+		"Double LP in a gatefold sleeve.",
+		"Topeltvinüül lahtivolditavas ümbrises."
+	],
+	["Lilac vinyl.", "Sirelililla vinüül."],
+	[
+		"White vinyl at 45 RPM. Record Store Day Black Friday 2022, limited to 1,500 copies.",
+		"Valge vinüül, mängukiirus 45 p/min. Record Store Day Black Friday 2022 eriväljaanne. Tiraaž oli 1500 eksemplari."
+	],
+	[
+		"Double LP with an embossed PHINE logo.",
+		"Topeltvinüül, mille ümbrisele on reljeefselt pressitud PHINE logo."
+	],
+	[
+		"First vinyl edition, limited to 750 numbered copies on gold vinyl.",
+		"Albumi esimesest vinüülväljaandest pressiti kuldsel vinüülil 750 nummerdatud eksemplari."
+	],
+	[
+		"First vinyl edition of the soundtrack. Record Store Day Black Friday 2023, limited to 1,500 purple copies.",
+		"Filmimuusika esimene vinüülväljaanne ilmus Record Store Day Black Friday 2023 puhul. Tiraaž oli 1500 eksemplari lillal vinüülil."
+	],
+	[
+		"Record Store Day Black Friday 2023 double LP on translucent orange vinyl, limited to 2,000 copies.",
+		"Record Store Day Black Friday 2023 eriväljaanne kahel poolläbipaistval oranžil vinüülplaadil. Tiraaž oli 2000 eksemplari."
+	],
+	[
+		"Red 12″ EP at 33⅓ RPM. Record Store Day Black Friday 2023.",
+		"Punane 12-tolline EP, mängukiirus 33⅓ p/min. Record Store Day Black Friday 2023 eriväljaanne."
+	],
+	[
+		"Record Store Day 2024 reissue on Lemon Pepper vinyl.",
+		"Record Store Day 2024 kordusväljaanne. Vinüüli värvitoon on „Lemon Pepper“."
+	],
+	[
+		"Heart-shaped red 7″ single at 45 RPM. Record Store Day 2024, limited to 1,000 copies.",
+		"Punane südamekujuline seitsmetolline singel, mängukiirus 45 p/min. Record Store Day 2024 eriväljaanne. Tiraaž oli 1000 eksemplari."
+	],
+	[
+		"“Fire Eyes” edition on orange vinyl with black splatter. Limited to 2,000 copies.",
+		"„Fire Eyes“ eriväljaanne mustade pritsmetega oranžil vinüülil. Tiraaž oli 2000 eksemplari."
+	],
+	[
+		"Record Store Day Black Friday 2024 reissue.",
+		"Record Store Day Black Friday 2024 kordusväljaanne."
+	],
+	[
+		"Record Store Day 2025 edition on gold vinyl in a gatefold sleeve.",
+		"Record Store Day 2025 eriväljaanne kuldsel vinüülil lahtivolditavas ümbrises."
+	],
+	[
+		"Remastered double LP on transparent green vinyl.",
+		"Uuesti masterdatud väljaanne kahel läbipaistval rohelisel vinüülplaadil."
+	],
+	[
+		"Two 45 RPM EPs in a gatefold sleeve. The blue and pink colours are reversed on the second disc. Limited to 1,500 copies.",
+		"Kaks EP-d lahtivolditavas ümbrises, mängukiirus 45 p/min. Teisel plaadil on sinine ja roosa omavahel kohad vahetanud. Tiraaž oli 1500 eksemplari."
+	],
 	[
 		"Castles I and Castles II on quad-split splatter vinyl.",
 		"„Castles I“ ja „Castles II“ neljaks sektoriks jagatud pritsmemustriga vinüülil."
