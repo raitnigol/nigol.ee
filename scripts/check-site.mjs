@@ -188,7 +188,7 @@ async function checkApex(from, to) {
 	});
 	response.resume();
 	assert.equal(response.statusCode, 308, "apex " + from);
-	assert.equal(response.headers.location, origin + to, "apex " + from);
+	assert.equal(new URL(response.headers.location).href, origin + to, "apex " + from);
 }
 
 async function checkEdition(prefix) {
@@ -238,6 +238,7 @@ async function checkDiscovery() {
 	await checkRedirect("/et/blog/", "/et/blog");
 	if (target.protocol === "http:" && target.hostname === "127.0.0.1") {
 		await checkApex("/", "/");
+		await checkApex("/?ref=legacy", "/?ref=legacy");
 		await checkApex("/music", "/music");
 		await checkApex("/et/blog/?ref=legacy", "/et/blog?ref=legacy");
 		await checkApex("/home/?ref=legacy", "/?ref=legacy");
