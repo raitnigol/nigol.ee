@@ -157,10 +157,8 @@ export function EstonianContent() {
 						<a href="https://www.worldradiohistory.com/Archive-Company-Publications/Philips-Technical-Review/80s/Philips-Technical-Review-1982.pdf">
 							Philips Technical Review, 1982
 						</a>
-						. Lugemise kontrollimisest:{" "}
-						<a href="https://www.iasa-web.org/tc04/optical-disc-selection-best-copy">
-							IASA juhend
-						</a>
+						. Kuidas helikoopiat kontrollida, selgitab{" "}
+						<a href="https://www.accuraterip.com/">AccurateRip</a>
 						.
 					</p>
 					<p>
@@ -938,9 +936,10 @@ export function EstonianContent() {
 						esitusprogramm rakendab vajalikku töötlust. Kui üks
 						programm märgistust ei leia, ei pruugi sellest veel
 						piisata. Säilita algne koopia ning tee töödeldud
-						kuulamisfail eraldi. Mõistet selgitab{" "}
-						<a href="https://iasa-web.org/cataloguing-rules/appendix-d-glossary">
-							IASA sõnastik
+						kuulamisfail eraldi. Käsud märgistuse kontrollimiseks
+						ja heli töötlemiseks leiad{" "}
+						<a href="https://amiaopensource.github.io/ffmprovisr/#cd-emph-check">
+							ffmprovisri juhendist
 						</a>
 						.
 					</p>
