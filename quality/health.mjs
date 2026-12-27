@@ -24,6 +24,8 @@ if (!live)
 	);
 const issues = [],
 	destinations = new Map(),
+	internalLinks = new Map(),
+	directPaths = new Set(),
 	cooldown = new Set(),
 	skipped = [];
 const counts = {
@@ -32,6 +34,8 @@ const counts = {
 	byLanguage: { en: 0, et: 0 },
 	covers: 0,
 	links: 0,
+	internalLinks: 0,
+	directLinks: 0,
 	images: 0,
 	cards: 0,
 	skipped: 0
@@ -54,12 +58,27 @@ function add(raw, kind, page) {
 	let url;
 	try {
 		url = new URL(raw, publicOrigin + page);
-		if (url.origin === publicOrigin && url.pathname === "/_next/image")
+		if (
+			kind === "image" &&
+			url.origin === publicOrigin &&
+			url.pathname === "/_next/image"
+		)
 			url = new URL(url.searchParams.get("url"), publicOrigin);
 	} catch {
 		return report("error", "Invalid " + kind + " URL", page);
 	}
-	if (kind === "link" && url.origin === publicOrigin) return;
+	if (
+		kind === "link" &&
+		["www.nigol.ee", "nigol.ee"].includes(url.hostname) &&
+		["http:", "https:"].includes(url.protocol) &&
+		!url.username &&
+		!url.password &&
+		!url.port
+	) {
+		const key = url.origin + url.pathname;
+		if (!internalLinks.has(key)) internalLinks.set(key, page);
+		return;
+	}
 	if (!allowed(url))
 		return report(
 			"review",
@@ -92,7 +111,10 @@ async function read(path) {
 				redirect: "error",
 				signal: AbortSignal.timeout(15000)
 			});
-			if (response.status === 200) return await response.text();
+			if (response.status === 200) {
+				if (!url.search) directPaths.add(url.pathname);
+				return await response.text();
+			}
 			await response.body?.cancel();
 			if (response.status === 429 || i === 1) break;
 		} catch {
@@ -104,6 +126,41 @@ async function read(path) {
 }
 async function sitemap(path) {
 	return sitemapPaths(await read(path));
+}
+
+async function checkInternalLinks() {
+	const media = /^\/(?:images|_next\/static)\/[\w./-]+\.(?:webp|jpe?g|png|gif|avif|svg)$/i;
+	counts.internalLinks = internalLinks.size;
+	for (const [href, source] of internalLinks) {
+		const url = new URL(href);
+		const path = url.pathname;
+		const where = source + " → " + safeLabel(url);
+		if (
+			url.origin !== publicOrigin ||
+			(path !== "/" && path.endsWith("/"))
+		) {
+			report("review", "Internal link uses a redirect", where);
+			continue;
+		}
+		// read() already rejected redirects for the sitemap and catalogue.
+		// Only probe public media paths. Never follow arbitrary hrefs.
+		if (directPaths.has(path)) counts.directLinks++;
+		else if (media.test(path)) {
+			try {
+				const response = await fetch(origin + path, {
+					redirect: "manual",
+					signal: AbortSignal.timeout(15000)
+				});
+				await response.body?.cancel();
+				if (response.status === 200) counts.directLinks++;
+				else
+					report("review", "Internal link HTTP " + response.status, where);
+			} catch {
+				report("review", "Unable to check internal link", where);
+			}
+			if (live) await wait(150);
+		} else report("review", "Unverified internal link", where);
+	}
 }
 
 async function checkPage(path, fetchCard = true) {
@@ -225,6 +282,7 @@ async function main() {
 	});
 	if (counts.pages !== counts.expectedPages)
 		report("error", "Incomplete page coverage", "sitemaps");
+	await checkInternalLinks();
 	const dest = [...destinations.values()];
 	const groups = Object.groupBy(dest, item => item.url.hostname);
 	await pool(Object.values(groups), 4, async group => {
@@ -297,6 +355,11 @@ const summary = [
 		" English · " +
 		counts.byLanguage.et +
 		" Estonian",
+	"",
+	counts.directLinks +
+		"/" +
+		counts.internalLinks +
+		" internal link paths returned 200 without redirects",
 	"",
 	counts.covers +
 		" record pages with covers · " +

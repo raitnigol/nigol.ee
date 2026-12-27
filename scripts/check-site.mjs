@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { get as httpGet } from "node:http";
 import { createRequire } from "node:module";
 import { cspHash } from "../src/lib/contentSecurity.mjs";
 
@@ -175,8 +176,24 @@ async function checkRedirect(from, to) {
 	assert.equal(new URL(location, target).href, new URL(to, target).href, from);
 }
 
+// Exercise the host matcher against the local production server, without
+// depending on the domain forwarding settings of a particular deployment.
+async function checkApex(from, to) {
+	const options = {
+		headers: { host: "nigol.ee" },
+		signal: AbortSignal.timeout(15000)
+	};
+	const response = await new Promise((resolve, reject) => {
+		httpGet(new URL(from, target), options, resolve).on("error", reject);
+	});
+	response.resume();
+	assert.equal(response.statusCode, 308, "apex " + from);
+	assert.equal(new URL(response.headers.location).href, origin + to, "apex " + from);
+}
+
 async function checkEdition(prefix) {
 	await checkRedirect(prefix + oldRecord, prefix + record);
+	await checkRedirect(prefix + oldRecord + "/", prefix + record);
 	await checkPage(prefix + record, prefix + record + "/share.png");
 }
 
@@ -187,6 +204,7 @@ async function checkCollectionRedirects(prefix, sitemap) {
 		const old = "artists/" + artist;
 		assert(listed(old + "."), "Missing canonical artist " + artist);
 		await checkRedirect(base + old, base + old + ".");
+		await checkRedirect(base + old + "/", base + old + ".");
 	}
 	// Offline builds still publish the original pages. Check each deployment
 	// against its own catalogue, without requiring the private feed in CI.
@@ -203,6 +221,7 @@ async function checkCollectionRedirects(prefix, sitemap) {
 		}
 		assert(listed(to), "Missing redirect target " + to);
 		await checkRedirect(base + from, base + to);
+		await checkRedirect(base + from + "/", base + to);
 		if (from === credit)
 			await checkRedirect(
 				base + credit.replaceAll("%2C", ","),
@@ -213,6 +232,21 @@ async function checkCollectionRedirects(prefix, sitemap) {
 
 async function checkDiscovery() {
 	await checkRedirect("/home", "/");
+	await checkRedirect("/home/?ref=legacy", "/?ref=legacy");
+	await checkRedirect("/projects/", "/");
+	await checkRedirect("/skills/", "/");
+	await checkRedirect("/et/blog/", "/et/blog");
+	if (target.protocol === "http:" && target.hostname === "127.0.0.1") {
+		await checkApex("/", "/");
+		await checkApex("/?ref=legacy", "/?ref=legacy");
+		await checkApex("/music", "/music");
+		await checkApex("/et/blog/?ref=legacy", "/et/blog?ref=legacy");
+		await checkApex("/home/?ref=legacy", "/?ref=legacy");
+		await checkApex(oldRecord, record);
+		const artist = "/et/records/artists/The%20Notorious%20B.I.G";
+		await checkApex(artist + "/", artist + ".");
+		await checkApex(artist + "./", artist + ".");
+	}
 	await checkRedirect("/index.html?ref=legacy", "/?ref=legacy");
 	await checkRedirect(
 		"/digital-art/tell-your-mother-you-love-her",
