@@ -109,10 +109,26 @@ const config = {
 		];
 	},
 	async redirects() {
+		const big = "artists/" + encodeURIComponent("The Notorious B.I.G");
+		const records = [
+			...Object.entries(recordSlugs),
+			["artists/N.W.A", "artists/N.W.A."],
+			[big, big + "."]
+		];
+		// The offline snapshot still publishes the original artist credit and
+		// separate CDs. Only Record Room has the corrected credit and two-CD set.
+		if (process.env.RECORD_ROOM_READ_TOKEN) {
+			const credit = "artists/" + encodeURIComponent("Fugees, Ms. Lauryn Hill, Wyclef Jean");
+			records.push(
+				[credit, "artists/Fugees"],
+				[credit.replaceAll("%2C", ","), "artists/Fugees"],
+				["cd-straight-outta-compton", "cd-efil4zaggin"]
+			);
+		}
 		return [
-			...["", "/et"].flatMap(prefix => Object.entries(recordSlugs).map(([id, slug]) => ({
-				source: prefix + "/records/" + id,
-				destination: prefix + "/records/" + slug,
+			...["", "/et"].flatMap(prefix => records.map(([from, to]) => ({
+				source: prefix + "/records/" + from,
+				destination: prefix + "/records/" + to,
 				permanent: true
 			}))),
 			{
@@ -120,16 +136,11 @@ const config = {
 				destination: "/digital-art",
 				permanent: true
 			},
-			{
-				source: "/projects",
+			...["/home", "/index.html", "/projects", "/skills"].map(source => ({
+				source,
 				destination: "/",
 				permanent: true
-			},
-			{
-				source: "/skills",
-				destination: "/",
-				permanent: true
-			}
+			}))
 		];
 	}
 };

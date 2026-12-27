@@ -163,27 +163,59 @@ const oldRecord =
 	"/records/vinyl-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd";
 const record = "/records/lana-del-rey-ocean-blvd-vinyl-5553396";
 
-async function checkEdition(prefix) {
-	const response = await fetch(new URL(prefix + oldRecord, target), {
+async function checkRedirect(from, to) {
+	const response = await fetch(new URL(from, target), {
 		redirect: "manual",
 		signal: AbortSignal.timeout(15000)
 	});
-	assert.equal(response.status, 308);
-	assert.equal(
-		new URL(response.headers.get("location"), target).pathname,
-		prefix + record
-	);
+	await response.body?.cancel();
+	assert.equal(response.status, 308, from + " expected a permanent redirect");
+	const location = response.headers.get("location");
+	assert(location, from + " missing Location");
+	assert.equal(new URL(location, target).href, new URL(to, target).href, from);
+}
+
+async function checkEdition(prefix) {
+	await checkRedirect(prefix + oldRecord, prefix + record);
 	await checkPage(prefix + record, prefix + record + "/share.png");
 }
 
+async function checkCollectionRedirects(prefix, sitemap) {
+	const base = prefix + "/records/";
+	const listed = path => sitemap.includes(`<loc>${origin}${base}${path}</loc>`);
+	for (const artist of ["N.W.A", "The%20Notorious%20B.I.G"]) {
+		const old = "artists/" + artist;
+		assert(listed(old + "."), "Missing canonical artist " + artist);
+		await checkRedirect(base + old, base + old + ".");
+	}
+	// Offline builds still publish the original pages. Check each deployment
+	// against its own catalogue, without requiring the private feed in CI.
+	const credit =
+		"artists/" + encodeURIComponent("Fugees, Ms. Lauryn Hill, Wyclef Jean");
+	for (const [from, to] of [
+		["cd-straight-outta-compton", "cd-efil4zaggin"],
+		[credit, "artists/Fugees"]
+	]) {
+		if (listed(from)) {
+			const response = await get(base + from, "text/html");
+			await response.body?.cancel();
+			continue;
+		}
+		assert(listed(to), "Missing redirect target " + to);
+		await checkRedirect(base + from, base + to);
+		if (from === credit)
+			await checkRedirect(
+				base + credit.replaceAll("%2C", ","),
+				base + to
+			);
+	}
+}
+
 async function checkDiscovery() {
-	const retired = await fetch(
-		new URL("/digital-art/tell-your-mother-you-love-her", target),
-		{ redirect: "manual", signal: AbortSignal.timeout(15000) }
-	);
-	assert.equal(retired.status, 308);
-	assert.equal(
-		new URL(retired.headers.get("location"), target).pathname,
+	await checkRedirect("/home", "/");
+	await checkRedirect("/index.html?ref=legacy", "/?ref=legacy");
+	await checkRedirect(
+		"/digital-art/tell-your-mother-you-love-her",
 		"/digital-art"
 	);
 	const robots = await (await get("/robots.txt", "text/plain")).text();
@@ -200,6 +232,7 @@ async function checkDiscovery() {
 		assert(sitemap.includes("<urlset"), "Invalid " + path);
 		if (path.endsWith("/records/sitemap.xml")) {
 			const prefix = path.startsWith("/et/") ? "/et" : "";
+			await checkCollectionRedirects(prefix, sitemap);
 			assert(
 				!sitemap.includes(`<loc>${origin}${prefix}${oldRecord}</loc>`)
 			);
