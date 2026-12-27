@@ -24,6 +24,8 @@ const config = {
 		NEXT_PUBLIC_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? ""
 	},
 	poweredByHeader: false,
+	// Match retired paths before removing a trailing slash (see redirects).
+	skipTrailingSlashRedirect: true,
 	outputFileTracingIncludes: {
 		"/records/**/share.png": recordFonts,
 		"/et/records/**/share.png": recordFonts,
@@ -125,7 +127,7 @@ const config = {
 				["cd-straight-outta-compton", "cd-efil4zaggin"]
 			);
 		}
-		return [
+		const aliases = [
 			...["", "/et"].flatMap(prefix => records.map(([from, to]) => ({
 				source: prefix + "/records/" + from,
 				destination: prefix + "/records/" + to,
@@ -141,6 +143,22 @@ const config = {
 				destination: "/",
 				permanent: true
 			}))
+		];
+		const www = "https://www.nigol.ee";
+		const apex = [{ type: "host", value: "nigol\\.ee" }];
+		return [
+			// When the apex is connected to this deployment, change host and path
+			// together. Keep redirects on previews and local builds relative.
+			...aliases.map(rule => ({
+				...rule,
+				has: apex,
+				destination: www + rule.destination
+			})),
+			{ source: "/:path*", has: apex, destination: www + "/:path*", permanent: true },
+			...aliases,
+			// Next accepts either slash form for custom redirects. Only paths
+			// that didn't match an alias still need the default slash cleanup.
+			{ source: "/:path+/", destination: "/:path+", permanent: true }
 		];
 	}
 };

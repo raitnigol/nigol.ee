@@ -24,6 +24,7 @@ if (!live)
 	);
 const issues = [],
 	destinations = new Map(),
+	internalLinks = new Map(),
 	cooldown = new Set(),
 	skipped = [];
 const counts = {
@@ -32,6 +33,8 @@ const counts = {
 	byLanguage: { en: 0, et: 0 },
 	covers: 0,
 	links: 0,
+	internalLinks: 0,
+	directLinks: 0,
 	images: 0,
 	cards: 0,
 	skipped: 0
@@ -54,12 +57,23 @@ function add(raw, kind, page) {
 	let url;
 	try {
 		url = new URL(raw, publicOrigin + page);
-		if (url.origin === publicOrigin && url.pathname === "/_next/image")
+		if (kind === "image" && url.origin === publicOrigin && url.pathname === "/_next/image")
 			url = new URL(url.searchParams.get("url"), publicOrigin);
 	} catch {
 		return report("error", "Invalid " + kind + " URL", page);
 	}
-	if (kind === "link" && url.origin === publicOrigin) return;
+	if (
+		kind === "link" &&
+		["www.nigol.ee", "nigol.ee"].includes(url.hostname) &&
+		["http:", "https:"].includes(url.protocol) &&
+		!url.username &&
+		!url.password &&
+		!url.port
+	) {
+		const key = url.origin + url.pathname;
+		if (!internalLinks.has(key)) internalLinks.set(key, page);
+		return;
+	}
 	if (!allowed(url))
 		return report(
 			"review",
@@ -225,6 +239,26 @@ async function main() {
 	});
 	if (counts.pages !== counts.expectedPages)
 		report("error", "Incomplete page coverage", "sitemaps");
+	// read() rejects redirects for every sitemap entry. Compare the rendered
+	// links with those verified paths without visiting arbitrary hrefs.
+	counts.internalLinks = internalLinks.size;
+	for (const [href, source] of internalLinks) {
+		const url = new URL(href);
+		if (url.origin === publicOrigin && plan.pages.has(url.pathname)) {
+			counts.directLinks++;
+			continue;
+		}
+		const redirect =
+			url.origin !== publicOrigin ||
+			(url.pathname !== "/" && url.pathname.endsWith("/"));
+		report(
+			"review",
+			redirect
+				? "Internal link uses a redirect"
+				: "Internal link outside sitemaps",
+			source + " → " + safeLabel(url)
+		);
+	}
 	const dest = [...destinations.values()];
 	const groups = Object.groupBy(dest, item => item.url.hostname);
 	await pool(Object.values(groups), 4, async group => {
@@ -297,6 +331,9 @@ const summary = [
 		" English · " +
 		counts.byLanguage.et +
 		" Estonian",
+	"",
+	counts.directLinks + "/" + counts.internalLinks +
+		" internal link paths match the canonical sitemaps",
 	"",
 	counts.covers +
 		" record pages with covers · " +

@@ -8,14 +8,32 @@ async function redirects(live: boolean) {
 		if (live) process.env.RECORD_ROOM_READ_TOKEN = "test-only";
 		else delete process.env.RECORD_ROOM_READ_TOKEN;
 		const rules = await config.redirects();
-		const paths = new Map(rules.map(r => [r.source, r.destination]));
-		assert.equal(paths.size, rules.length, "duplicate redirect source");
-		for (const rule of rules) {
+		assert.equal(config.skipTrailingSlashRedirect, true);
+		assert.deepEqual(rules.at(-1), {
+			source: "/:path+/",
+			destination: "/:path+",
+			permanent: true
+		});
+		const aliases = rules.slice(0, -1).filter(rule => !rule.has);
+		const paths = new Map(aliases.map(r => [r.source, r.destination]));
+		assert.equal(paths.size, aliases.length, "duplicate redirect source");
+		for (const rule of aliases) {
 			assert.equal(rule.permanent, true, rule.source);
 			assert(
 				!paths.has(rule.destination),
 				"redirect chain at " + rule.source
 			);
+		}
+		const apex = rules.filter(rule => rule.has);
+		assert.equal(apex.length, paths.size + 1);
+		assert.equal(apex.at(-1)?.source, "/:path*");
+		assert.equal(new Set(apex.map(r => r.source)).size, apex.length);
+		for (const rule of apex) {
+			assert.deepEqual(rule.has, [{ type: "host", value: "nigol\\.ee" }]);
+			const path = rule.source === "/:path*" ? rule.source : paths.get(rule.source);
+			assert(path);
+			assert.equal(rule.destination, "https://www.nigol.ee" + path);
+			assert.equal(rule.permanent, true);
 		}
 		return paths;
 	} finally {
