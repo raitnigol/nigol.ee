@@ -25,6 +25,7 @@ if (!live)
 const issues = [],
 	destinations = new Map(),
 	internalLinks = new Map(),
+	directPaths = new Set(),
 	cooldown = new Set(),
 	skipped = [];
 const counts = {
@@ -57,7 +58,11 @@ function add(raw, kind, page) {
 	let url;
 	try {
 		url = new URL(raw, publicOrigin + page);
-		if (kind === "image" && url.origin === publicOrigin && url.pathname === "/_next/image")
+		if (
+			kind === "image" &&
+			url.origin === publicOrigin &&
+			url.pathname === "/_next/image"
+		)
 			url = new URL(url.searchParams.get("url"), publicOrigin);
 	} catch {
 		return report("error", "Invalid " + kind + " URL", page);
@@ -106,7 +111,10 @@ async function read(path) {
 				redirect: "error",
 				signal: AbortSignal.timeout(15000)
 			});
-			if (response.status === 200) return await response.text();
+			if (response.status === 200) {
+				if (!url.search) directPaths.add(url.pathname);
+				return await response.text();
+			}
 			await response.body?.cancel();
 			if (response.status === 429 || i === 1) break;
 		} catch {
@@ -118,6 +126,41 @@ async function read(path) {
 }
 async function sitemap(path) {
 	return sitemapPaths(await read(path));
+}
+
+async function checkInternalLinks() {
+	const media = /^\/(?:images|_next\/static)\/[\w./-]+\.(?:webp|jpe?g|png|gif|avif|svg)$/i;
+	counts.internalLinks = internalLinks.size;
+	for (const [href, source] of internalLinks) {
+		const url = new URL(href);
+		const path = url.pathname;
+		const where = source + " → " + safeLabel(url);
+		if (
+			url.origin !== publicOrigin ||
+			(path !== "/" && path.endsWith("/"))
+		) {
+			report("review", "Internal link uses a redirect", where);
+			continue;
+		}
+		// read() already rejected redirects for the sitemap and catalogue.
+		// Only probe public media paths. Never follow arbitrary hrefs.
+		if (directPaths.has(path)) counts.directLinks++;
+		else if (media.test(path)) {
+			try {
+				const response = await fetch(origin + path, {
+					redirect: "manual",
+					signal: AbortSignal.timeout(15000)
+				});
+				await response.body?.cancel();
+				if (response.status === 200) counts.directLinks++;
+				else
+					report("review", "Internal link HTTP " + response.status, where);
+			} catch {
+				report("review", "Unable to check internal link", where);
+			}
+			if (live) await wait(150);
+		} else report("review", "Unverified internal link", where);
+	}
 }
 
 async function checkPage(path, fetchCard = true) {
@@ -239,26 +282,7 @@ async function main() {
 	});
 	if (counts.pages !== counts.expectedPages)
 		report("error", "Incomplete page coverage", "sitemaps");
-	// read() rejects redirects for every sitemap entry. Compare the rendered
-	// links with those verified paths without visiting arbitrary hrefs.
-	counts.internalLinks = internalLinks.size;
-	for (const [href, source] of internalLinks) {
-		const url = new URL(href);
-		if (url.origin === publicOrigin && plan.pages.has(url.pathname)) {
-			counts.directLinks++;
-			continue;
-		}
-		const redirect =
-			url.origin !== publicOrigin ||
-			(url.pathname !== "/" && url.pathname.endsWith("/"));
-		report(
-			"review",
-			redirect
-				? "Internal link uses a redirect"
-				: "Internal link outside sitemaps",
-			source + " → " + safeLabel(url)
-		);
-	}
+	await checkInternalLinks();
 	const dest = [...destinations.values()];
 	const groups = Object.groupBy(dest, item => item.url.hostname);
 	await pool(Object.values(groups), 4, async group => {
@@ -332,8 +356,10 @@ const summary = [
 		counts.byLanguage.et +
 		" Estonian",
 	"",
-	counts.directLinks + "/" + counts.internalLinks +
-		" internal link paths match the canonical sitemaps",
+	counts.directLinks +
+		"/" +
+		counts.internalLinks +
+		" internal link paths returned 200 without redirects",
 	"",
 	counts.covers +
 		" record pages with covers · " +
