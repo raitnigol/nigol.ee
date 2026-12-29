@@ -9,7 +9,12 @@ import { getPublishedCollection } from "../../../lib/publishedCollection";
 import { editions } from "../../../lib/catalogue";
 import { recordMetadata } from "../../../lib/metadata";
 import { recordSchema } from "../../../lib/musicSchema";
-import { findRelease, recordPath, recordSlug } from "../../../lib/recordPath";
+import {
+	editionId,
+	findRelease,
+	recordPath,
+	recordSlug
+} from "../../../lib/recordPath";
 import "../../../styles/collection-modern.css";
 
 export type Props = { params: Promise<{ id: string }> };
@@ -22,7 +27,12 @@ const getRecord = cache(async (id: string, locale: Locale) => {
 	if (!record) notFound();
 	if (recordSlug(record) !== id)
 		permanentRedirect(localPath(recordPath(record), locale));
-	return { record, versions: editions(records, record) };
+	const copies = record.edition
+		? records
+				.filter(row => editionId(row) === record.id)
+				.map(row => row.copyId)
+		: undefined;
+	return { record, versions: editions(records, record), copies };
 });
 
 export async function metadataFor({ params }: Props, locale: Locale) {
@@ -35,7 +45,12 @@ export async function RecordPage({
 	locale
 }: Props & { locale: Locale }) {
 	const t = translator(locale);
-	const { record, versions } = await getRecord((await params).id, locale);
+	const { record, versions, copies } = await getRecord(
+		(
+			await params
+		).id,
+		locale
+	);
 	return (
 		<article className="rr-room site-shell rr-index-page">
 			<JsonLd data={recordSchema(record, locale)} />
@@ -53,7 +68,12 @@ export async function RecordPage({
 					{t("Full record index", "Kõik plaadid")}
 				</Link>
 			</nav>
-			<RecordContent record={record} versions={versions} standalone />
+			<RecordContent
+				record={record}
+				versions={versions}
+				copies={copies}
+				standalone
+			/>
 		</article>
 	);
 }

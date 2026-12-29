@@ -12,6 +12,8 @@ export function shelfPayload(row: PublishedRecord) {
 	return {
 		id: row.id,
 		copyId: row.copyId,
+		...(row.edition && { edition: row.edition }),
+		...(row.barcode && { barcode: row.barcode }),
 		title: row.title,
 		artist: row.artist,
 		format: row.format,

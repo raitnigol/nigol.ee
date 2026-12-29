@@ -4,12 +4,54 @@ import { getPublishedArtwork } from "./publishedCollection";
 
 const maxBytes = 5 * 1024 * 1024;
 
-async function readCover(source: string) {
+// The Cover Art Archive delegates each front image to Internet Archive.
+// Check each hop against the same release before sending a request.
+async function archiveCover(source: string) {
+	const id =
+		/^https:\/\/coverartarchive\.org\/release\/([0-9a-f-]{36})\/front(?:-500)?$/.exec(
+			source
+		)?.[1];
+	if (!id) return;
+	const signal = AbortSignal.timeout(2400);
+	let target = new URL(source);
+	for (let i = 0; i < 4; i++) {
+		const response = await fetch(target, {
+			redirect: "manual",
+			cache: "no-store",
+			signal
+		});
+		if (response.status < 300 || response.status >= 400) return response;
+		await response.body?.cancel();
+		const location = response.headers.get("location");
+		if (!location) return;
+		target = new URL(location, target);
+		if (
+			target.protocol !== "https:" ||
+			target.port ||
+			target.username ||
+			target.password ||
+			!/^(?:(?:ia|dn)\d+\.[a-z]+\.)?archive\.org$/.test(
+				target.hostname
+			) ||
+			!target.pathname.includes("/mbid-" + id + "/")
+		)
+			return;
+	}
+}
+
+export async function readCover(source: string, allowArchive = false) {
 	// Local special-edition artwork stays on the shelf. Use the disc design for unfurls.
 	const upload = source.match(/^\/api\/collection-art\/([a-f0-9-]{36})$/);
 	let response: Response;
 	if (upload) response = await getPublishedArtwork(upload[1]);
-	else {
+	else if (
+		allowArchive &&
+		source.startsWith("https://coverartarchive.org/")
+	) {
+		const archive = await archiveCover(source);
+		if (!archive) return;
+		response = archive;
+	} else {
 		// Never follow a redirect, forward credentials, or fetch a visitor-supplied URL.
 		if (
 			!/^https:\/\/(?:i\.scdn\.co\/image\/[a-zA-Z0-9]+|i\.discogs\.com\/[a-zA-Z0-9_/.:=-]+)$/.test(

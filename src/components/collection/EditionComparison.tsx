@@ -14,6 +14,7 @@ const fields = [
 	["Label", "Plaadifirma", "label"],
 	["Country", "Riik", "country"],
 	["Catalogue no.", "Katalooginr", "catalogNumber"],
+	["Barcode", "Vöötkood", "barcode"],
 	["Packaging", "Ümbris", "packaging"],
 	["Colour", "Värv", "color"],
 	["Tracks", "Lugude arv", "tracks"]
@@ -86,6 +87,14 @@ export function EditionComparison({
 						</tr>
 					</thead>
 					<tbody>
+						{versions.some(v => v.edition) && (
+							<tr>
+								<th scope="row">{t("Copies", "Eksemplare")}</th>
+								{versions.map(v => (
+									<td key={v.id}>{v.edition?.count ?? 1}</td>
+								))}
+							</tr>
+						)}
 						{fields.map(
 							([name, eesti, field]) =>
 								versions.some(v => v[field] != null) && (

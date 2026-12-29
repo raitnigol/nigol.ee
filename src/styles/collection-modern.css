@@ -1223,11 +1223,15 @@ body:has(.rr-dialog[open]) {
 	font-size: var(--site-type-body);
 	line-height: var(--site-leading-prose);
 }
+.rr-copy-number {
+	white-space: nowrap;
+}
 .rr-source-links {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.35rem 1rem;
 }
+.rr-credit a,
 .rr-source-links a {
 	overflow-wrap: anywhere;
 	min-height: 1.5rem;
@@ -1236,6 +1240,7 @@ body:has(.rr-dialog[open]) {
 	text-decoration-color: rgb(196 181 253 / 50%);
 	text-underline-offset: 0.2em;
 }
+.rr-credit a:is(:hover, :focus-visible),
 .rr-source-links a:is(:hover, :focus-visible) {
 	color: var(--rr-text);
 	text-decoration-color: currentColor;

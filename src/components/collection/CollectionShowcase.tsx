@@ -65,7 +65,7 @@ import { RecentRecords } from "./RecentRecords";
 import { Spectrum, WallTile } from "./CoverWall";
 import { type Tone, wallRecords } from "../../lib/coverColours";
 import { RecordArt } from "./RecordArt";
-import { formatName } from "../../lib/recordLabels";
+import { copyPosition, formatName } from "../../lib/recordLabels";
 import { formatLabels, unit } from "./collectionLabels";
 
 // A tall cover can be partly visible while its title is below the fold.
@@ -1022,6 +1022,16 @@ export function CollectionShowcase({
 										<strong>{record.title}</strong>
 										<span className="rr-record-artist">
 											{record.artist}
+											{record.edition && (
+												<span className="rr-copy-number">
+													{" "}
+													·{" "}
+													{copyPosition(
+														record,
+														locale
+													)}
+												</span>
+											)}
 										</span>
 									</a>
 									<ShelfLink record={record} compact />

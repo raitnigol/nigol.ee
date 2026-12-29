@@ -1,6 +1,6 @@
 import { HandpickedShelves } from "../../components/collection/HandpickedShelves";
 import "../../styles/handpicked.css";
-import { lookupCoverRank } from "../../lib/coverIndex";
+import { coverRanksFor } from "../../lib/coverIndex";
 import "../../styles/cover-wall.css";
 import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
@@ -40,6 +40,7 @@ export async function CollectionPage({
 }: CollectionProps & { locale: Locale }) {
 	await connection();
 	const records = await getPublishedCollection();
+	const ranks = await coverRanksFor(records);
 	const params = new URLSearchParams();
 	for (const [key, value] of Object.entries(await searchParams)) {
 		if (typeof value === "string") params.set(key, value);
@@ -57,7 +58,7 @@ export async function CollectionPage({
 			initial={readFilters(params)}
 			catalogue={records.map(row => ({
 				...shelfPayload(row),
-				coverRank: lookupCoverRank(row.image)
+				coverRank: ranks.get(row.image)
 			}))}
 			selections={<HandpickedShelves records={records} locale={locale} />}
 		/>

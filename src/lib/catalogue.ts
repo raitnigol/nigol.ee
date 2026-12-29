@@ -1,6 +1,6 @@
 import { readTone, type Tone } from "./coverColours";
 import type { ShelfRecord } from "./shelfRecord";
-import { formatNames } from "./recordPath";
+import { editionId, formatNames } from "./recordPath";
 import { recordDescription, recordValue } from "./recordLabels";
 
 export const formats = ["all", "vinyl", "cd", "mixed"] as const;
@@ -127,6 +127,8 @@ function field(token: string) {
 		const value = formatTokens.get(format[1]);
 		if (value) return { key: "format" as const, value };
 	}
+	if (term === "unverified" || term === "kontrollimata")
+		return { key: "unverified" as const, value: true };
 	const year = /^(?:year|aasta):(\d{4})$/.exec(term);
 	if (year) return { key: "year" as const, value: year[1] };
 	if (
@@ -147,14 +149,16 @@ export function parseRecordQuery(query: string) {
 	let format: Format | undefined;
 	let year: string | undefined;
 	let signed = false;
+	let unverified = false;
 	for (const token of query.match(/\S+/g) ?? []) {
 		const part = field(token);
 		if (!part) words.push(token);
 		else if (part.key === "format") format = part.value;
 		else if (part.key === "year") year = part.value;
+		else if (part.key === "unverified") unverified = true;
 		else signed = true;
 	}
-	return { format, year, signed, words };
+	return { format, year, signed, words, ...(unverified && { unverified }) };
 }
 
 export function editRecordQuery(
@@ -173,6 +177,7 @@ export interface RecordTerms {
 	year?: ShelfRecord["year"];
 	text: string;
 	signed: boolean;
+	unverified?: boolean;
 }
 
 // Both searches use this allowlist. Only the public pressing note can confirm a signature.
@@ -192,6 +197,7 @@ export function recordTerms(r: ShelfRecord): RecordTerms {
 			r.year,
 			r.label,
 			r.catalogNumber,
+			r.barcode,
 			r.country,
 			r.packaging,
 			r.color,
@@ -207,12 +213,19 @@ export function recordTerms(r: ShelfRecord): RecordTerms {
 			description === r.description ? "" : description,
 			keywords
 		),
-		signed: keywords.includes("signed")
+		signed: keywords.includes("signed"),
+		...(!r.editionConfirmed && { unverified: true })
 	};
 }
 
 export function indexedMatcher(query: string) {
-	const { format, year, signed, words: free } = parseRecordQuery(query);
+	const {
+		format,
+		year,
+		signed,
+		unverified,
+		words: free
+	} = parseRecordQuery(query);
 	const input = free.join(" ").normalize("NFKC");
 	const tokens = input.split(/\s+/);
 	// A symbol-only title is a literal, even in an artist query like "XXXTENTACION ?".
@@ -226,6 +239,7 @@ export function indexedMatcher(query: string) {
 		if (format && terms.format !== format) return false;
 		if (year && terms.year !== year) return false;
 		if (signed && !terms.signed) return false;
+		if (unverified && !terms.unverified) return false;
 		return words.every(word => terms.text.includes(word));
 	};
 }
@@ -294,18 +308,18 @@ export const editionTitle = (name: string) =>
 // Use deliberately stricter matching than free text. Alternate case and curly
 // apostrophes describe the same title, but a deluxe edition keeps its subtitle.
 export function editions<
-	T extends Pick<ShelfRecord, "artist" | "title" | "id">
+	T extends Pick<ShelfRecord, "artist" | "title" | "id" | "edition">
 >(records: T[], work: T) {
 	const key = editionTitle(work.title);
 	// The selected copy belongs in the first visible column, even on a phone.
-	const versions = new Map([[work.id, work]]);
+	const versions = new Map([[editionId(work), work]]);
 	for (const item of records) {
 		if (
 			item.artist === work.artist &&
-			!versions.has(item.id) &&
+			!versions.has(editionId(item)) &&
 			editionTitle(item.title) === key
 		)
-			versions.set(item.id, item);
+			versions.set(editionId(item), item);
 	}
 	return Array.from(versions.values());
 }

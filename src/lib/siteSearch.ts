@@ -10,7 +10,7 @@ import {
 import type { PublishedRecord } from "./publishedRecord";
 import type { Locale } from "./i18n";
 import { formatName } from "./recordLabels";
-import { recordPath } from "./recordPath";
+import { editionId, recordPath } from "./recordPath";
 
 type RecordHit = { kind: "Record"; copies: RecordTerms[] };
 type SiteHit = {
@@ -38,12 +38,12 @@ export function collectionHits(
 ): SearchHit[] {
 	const records = new Map<string, SearchHit & RecordHit>();
 	for (const r of rows) {
-		const existing = records.get(r.id);
+		const existing = records.get(editionId(r));
 		if (existing) {
 			existing.copies.push(recordTerms(r));
 			continue;
 		}
-		records.set(r.id, {
+		records.set(editionId(r), {
 			kind: "Record",
 			name: r.title,
 			href: recordPath(r),
@@ -51,7 +51,11 @@ export function collectionHits(
 				r.artist,
 				formatName(r.format, locale),
 				r.year,
-				r.catalogNumber
+				r.catalogNumber,
+				r.edition &&
+					(locale === "et"
+						? r.edition.count + " eksemplari"
+						: r.edition.count + " copies")
 			]
 				.filter(Boolean)
 				.join(" · "),

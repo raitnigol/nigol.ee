@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { historyFormats } from "./historyFormats";
 import { recordValue } from "../../lib/recordLabels";
-import { artistPath } from "../../lib/catalogue";
+import { artistPath, shelfPath } from "../../lib/catalogue";
 import {
 	milestones,
 	periodChanges,
@@ -56,7 +56,7 @@ function Growth({
 				<table>
 					<caption className="rr-sr">
 						{t(
-							`{t("Net","Muutus")} changes in copy count by ${interval}, Tallinn time`,
+							`Net changes in copy count by ${interval}, Tallinn time`,
 							interval === "month"
 								? "Plaatide arvu muutus kuude kaupa Tallinna aja järgi"
 								: "Plaatide arvu muutus aastate kaupa Tallinna aja järgi"
@@ -216,12 +216,12 @@ export function CollectionInsights({
 	const [view, choose] = useState<(typeof views)[number]>("Artists");
 	const stats = useMemo(() => shelfStats(records, series), [records, series]);
 	const withoutTerritory = stats.confirmed - stats.known;
-	const unconfirmed = stats.editions - stats.confirmed;
+	const unconfirmed = stats.copies - stats.confirmedCopies;
 	const undated = stats.copies - stats.dated;
 	const figures = [
 		[t("Copies", "Eksemplare"), stats.copies],
 		[t("Album titles", "Albumeid"), stats.titles],
-		[t("Listed editions", "Eri väljaandeid"), stats.editions],
+		[t("Catalogue entries", "Kataloogikirjeid"), stats.editions],
 		[t("Artist credits", "Esitajaid"), stats.artists.length]
 	] as const;
 	return (
@@ -288,8 +288,8 @@ export function CollectionInsights({
 						/>
 						<p>
 							{t(
-								`${stats.confirmed} of ${stats.editions} catalogue entries have confirmed edition details. Titles are grouped by album name and artist. A joint credit counts once.`,
-								`Kataloogi ${stats.editions} kirjest on ${stats.confirmed} puhul väljaande andmed kinnitatud. Albumid on rühmitatud pealkirja ja artisti järgi. Mitme artisti koostöö läheb arvesse ühe esitajana.`
+								`I’ve identified the pressing for ${stats.confirmedCopies} of ${stats.copies} copies. These cover ${stats.confirmed} distinct editions. Copies of the same pressing share one catalogue entry.`,
+								`${stats.copies} eksemplarist olen ${stats.confirmedCopies} puhul kindlaks teinud, millise väljaandega on tegu. Neid väljaandeid on ${stats.confirmed}. Sama väljaande eksemplaridel on ühine kataloogikirje.`
 							)}{" "}
 							<Link
 								prefetch={false}
@@ -297,6 +297,30 @@ export function CollectionInsights({
 							>
 								{t("All artists", "Kõik artistid")}
 							</Link>
+							{unconfirmed > 0 && (
+								<>
+									{" · "}
+									<a
+										href={localPath(
+											shelfPath({
+												format: series,
+												query: t(
+													"unverified",
+													"kontrollimata"
+												),
+												sort: "artist",
+												view: "list"
+											}),
+											locale
+										)}
+									>
+										{t(
+											`Unverified pressings (${unconfirmed})`,
+											`Kontrollimata väljaanded (${unconfirmed})`
+										)}
+									</a>
+								</>
+							)}
 						</p>
 					</>
 				) : view === "Decades" ? (
