@@ -1,4 +1,5 @@
 import "server-only";
+import { prepareCatalogue } from "./prepareCatalogue";
 import { parseCountHistory } from "./collectionHistory";
 import { unstable_cache } from "next/cache";
 import snapshot from "../../data/generated/publishedCollection.json";
@@ -15,7 +16,9 @@ const cacheSeconds = 60;
 const legacyArt = new Map(
 	snapshot.map(row => ["/assets/covers/" + row.id + ".webp", row.image])
 );
-const originalRecords = parsePublishedRecords(snapshot, path => String(path));
+const originalRecords = prepareCatalogue(
+	parsePublishedRecords(snapshot, path => String(path))
+);
 
 function artwork(path: unknown) {
 	if (typeof path !== "string") return placeholder;
@@ -80,8 +83,8 @@ export async function getPublishedCollection() {
 	// Next revalidates stale entries in the background. On this request, verify
 	// expired rows synchronously as well so a long outage cannot restore old listings.
 	if (Date.now() - result.fetchedAt >= cacheSeconds * 1000)
-		return refreshCollection();
-	return result.rows;
+		return prepareCatalogue(await refreshCollection());
+	return prepareCatalogue(result.rows);
 }
 
 const noStore = {

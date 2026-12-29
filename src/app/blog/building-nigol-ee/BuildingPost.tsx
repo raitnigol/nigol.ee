@@ -83,8 +83,19 @@ export function BuildingPost({ locale }: { locale: Locale }) {
 			</p>
 			<p>
 				{t(
-					"For the CD, I still need to check the catalogue number on the case. Spotify can fill in the track list, but it can’t tell me which pressing I have. That’s why you’ll see a missing number when you",
-					"CD puhul pean katalooginumbri veel karbilt üle vaatama. Spotifyst saan küll lugude nimekirja, aga mitte seda, milline press mul on. Seepärast ongi üks number puudu, kui"
+					"The CD is now listed under",
+					"Nüüd on kogus kirjas ka CD katalooginumber"
+				)}{" "}
+				<IntentLink
+					href={recordPath(
+						"cd-lana-del-rey-did-you-know-that-theres-a-tunnel-under-ocean-blvd"
+					)}
+				>
+					<code>4859175</code>
+				</IntentLink>
+				{t(
+					". Spotify can fill in the track list, but it can’t tell me which pressing I have. You can see all three numbers when you",
+					". Spotifyst saan küll lugude nimekirja, aga mitte seda, milline press mul on. Kõiki kolme numbrit näed, kui"
 				)}{" "}
 				<IntentLink href={vinyl + "#editions"}>
 					{t("compare the editions", "väljaandeid võrdled")}

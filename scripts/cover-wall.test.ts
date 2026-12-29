@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFilters, shelfPath, setFilters } from "../src/lib/catalogue";
 import { toneOf, wallRecords } from "../src/lib/coverColours";
-import { coverRank } from "./cover-palette";
+import sharp from "sharp";
+import { coverRank, sampleCover } from "../src/lib/sampleCover";
 import catalogue from "../data/generated/publishedCollection.json";
 import index from "../data/generated/coverRanks.json";
 
@@ -72,4 +73,17 @@ test("shares a filtered wall and ignores stale or malformed colour values", () =
 	assert(!params.has("colour"));
 	params.set("colour", "pink");
 	assert.equal(readFilters(params).colour, undefined);
+});
+
+test("the live sampler ranks image bytes the same way as the offline index", async () => {
+	const png = await sharp({
+		create: { width: 50, height: 50, channels: 3, background: "#00ff00" }
+	})
+		.png()
+		.toBuffer();
+	assert.equal(
+		await sampleCover(png),
+		coverRank(Uint8Array.from([0, 255, 0]))
+	);
+	await assert.rejects(sampleCover(Buffer.from("invalid artwork")));
 });

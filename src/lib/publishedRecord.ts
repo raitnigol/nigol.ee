@@ -1,6 +1,9 @@
 export interface PublishedRecord {
 	id: string;
 	copyId: string;
+	// Computed only after filtering the public feed. Neither source ID changes.
+	edition?: { id: string; slug: string; number: number; count: number };
+	barcode?: string;
 	collectionId: string;
 	title: string;
 	artist: string;

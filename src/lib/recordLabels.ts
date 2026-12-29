@@ -2,6 +2,17 @@ import type { Locale } from "./i18n";
 import type { PublishedRecord } from "./publishedRecord";
 import { formatNames } from "./recordPath";
 
+export function copyPosition(
+	row: Pick<PublishedRecord, "edition">,
+	locale: Locale
+) {
+	const group = row.edition;
+	if (!group) return "";
+	return locale === "et"
+		? `Eksemplar ${group.number}/${group.count}`
+		: `Copy ${group.number} of ${group.count}`;
+}
+
 const estonianFormats: typeof formatNames = {
 	cd: "CD",
 	vinyl: "Vinüül",
@@ -76,6 +87,10 @@ const values = new Map([
 	["Orange with black splatter", "Oranž mustade pritsmetega"],
 	["Transparent green", "Läbipaistev roheline"],
 	["Translucent yellow", "Poolläbipaistev kollane"],
+	["Printed inner sleeves", "Trükiga siseümbrised"],
+	["Paper sleeve", "Paberümbris"],
+	["Poly sleeve with a 10″ insert", "Kileümbris ja 10-tolline vaheleht"],
+	["White anti-static inner sleeve", "Valge antistaatiline siseümbris"],
 	["Gatefold", "Lahtivolditav ümbris"]
 ]);
 

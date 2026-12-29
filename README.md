@@ -20,6 +20,10 @@ The public site reads the published collection at `/physical-media`. The managem
 
 Record URLs identify an edition. Keep the ID-to-name entries in `src/data/recordSlugs.json` permanent, including after a title correction. To give a new UUID a shorter URL, append a unique lowercase, hyphenated name keyed by its public ID. Until then its readable URL ends in a lossless ID suffix. Both the original ID and previously shared suffixed links continue to resolve. All links require the edition to be public.
 
+The shelf counts each physical copy by `copyId`. For confirmed physical pressings with one exact Discogs release reference, matching artist, album and format, nigol.ee keeps every public ID but assigns one canonical record page. An existing assigned slug takes priority over an automatically generated name. Old permalinks redirect to the shared page. Master references, barcodes, digital metadata and unconfirmed candidates cannot establish a shared pressing. Search for `unverified` or `kontrollimata` to see the copies still awaiting identification.
+
+`data/generated/releaseBarcodes.json` contains retail barcodes from the December 2026 Discogs exports, keyed by Discogs release ID. Keep leading zeros. Include only unambiguous, checksum-valid codes from the release itself. Skip sticker-only codes. The site uses exact confirmed release references for these details. Published packaging and track counts take priority over supplementary data.
+
 Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. The grid shows three rows per page. Opening a record or Plinth leaves the page and filters intact. Reloading returns to page one with the URL filters. **Reset shelf** restores the unfiltered grid in shelf order.
 
 ### Export Discogs releases for review
@@ -55,7 +59,9 @@ The compact JSON uses one line per release. It retains release and artist IDs, f
 
 Open [the cover wall](https://www.nigol.ee/physical-media?view=wall#collection) and select a colour, or combine a colour with the existing search and format filters. The arrow keys move between covers. Home and End reach the first and last match. The shelf link includes the colour and view. Grid and list keep their three-row pages.
 
-To refresh the colour index, prepare a JSON object mapping exact public cover URLs to approved local image filenames. Use the same path for a site asset that the public shelf uses. Keep this input outside the repository. Run `node --import tsx scripts/cover-palette.ts /path/to/inputs.json` with the full selection, then run `npm test`. The offline tool samples 48 × 48 pixels per cover. Only a URL digest and colour rank go into `data/generated/coverRanks.json`. A new or replaced image appears under **Unsorted** until it has a match. Refresh the index if artwork changes at the same URL.
+The site samples new public Discogs, Spotify, Cover Art Archive and uploaded artwork on demand, with an hourly cache and bounded parallel reads. Unavailable images stay under **Unsorted** until a successful retry. Existing indexed images need no remote lookup.
+
+To add or refresh permanent colour ranks, prepare a JSON object mapping exact public cover URLs to approved local image filenames. Use the same path for a site asset that the public shelf uses. Keep this input outside the repository. Run `node --import tsx scripts/cover-palette.ts /path/to/inputs.json` with the new or changed images, then run `npm test`. The offline tool samples 48 × 48 pixels per cover. Only a URL digest and colour rank go into `data/generated/coverRanks.json`. Existing keys are preserved. Refresh the index if artwork changes at the same URL.
 
 **Recently viewed** starts off. Enabling it stores up to six copy IDs under `nigol:recent-copies:v1` in the visitor’s browser. Each title and image comes from the current public catalogue. Clearing the list keeps the preference. Switching it off removes the key. If storage is unavailable, the list lasts only for the current page session.
 

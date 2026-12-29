@@ -1,3 +1,4 @@
+import { editionId } from "./recordPath";
 import { artistCounts, editionTitle } from "./catalogue";
 import { count, type CountPoint, type Series } from "./collectionHistory";
 import type { ShelfRecord } from "./shelfRecord";
@@ -5,6 +6,7 @@ import type { ShelfRecord } from "./shelfRecord";
 type Row = Pick<
 	ShelfRecord,
 	| "id"
+	| "edition"
 	| "copyId"
 	| "artist"
 	| "format"
@@ -33,12 +35,12 @@ export function shelfStats(records: readonly Row[], series: Series) {
 	);
 	const editions = new Map<string, Row>();
 	for (const row of items) {
-		const old = editions.get(row.id);
+		const old = editions.get(editionId(row));
 		if (
 			!old ||
 			(row.editionConfirmed && (!old.editionConfirmed || !old.country))
 		)
-			editions.set(row.id, row);
+			editions.set(editionId(row), row);
 	}
 	const confirmed = [...editions.values()].filter(r => r.editionConfirmed);
 	const known = confirmed.flatMap(r =>
@@ -56,6 +58,7 @@ export function shelfStats(records: readonly Row[], series: Series) {
 	);
 	return {
 		copies: items.length,
+		confirmedCopies: items.filter(r => r.editionConfirmed).length,
 		titles: titles.size,
 		editions: editions.size,
 		artists,

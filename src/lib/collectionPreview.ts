@@ -1,3 +1,4 @@
+import { editionId } from "./recordPath";
 import { editionTitle } from "./catalogue";
 import type { PublishedRecord } from "./publishedRecord";
 
@@ -21,7 +22,7 @@ export function collectionPreview(records: PublishedRecord[]) {
 		i >= 0 && covers.length < previewSize;
 		i--
 	) {
-		const { id, collectionId, title, artist, format, image } = records[i];
+		const { collectionId, title, artist, format, image } = records[i];
 		const album = JSON.stringify([artist, editionTitle(title)]);
 		if (
 			!image ||
@@ -32,7 +33,13 @@ export function collectionPreview(records: PublishedRecord[]) {
 			continue;
 		seen.add(collectionId);
 		titles.add(album);
-		covers.push({ id, title, artist, format, image });
+		covers.push({
+			id: editionId(records[i]),
+			title,
+			artist,
+			format,
+			image
+		});
 	}
 	return { counts, covers };
 }

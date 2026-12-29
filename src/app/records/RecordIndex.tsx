@@ -6,7 +6,7 @@ import { PlinthHost, ShelfLink } from "../../components/collection/Plinth";
 import { artistPath } from "../../lib/catalogue";
 import { getPublishedCollection } from "../../lib/publishedCollection";
 import { pageMetadata } from "../../lib/metadata";
-import { recordPath } from "../../lib/recordPath";
+import { editionId, recordPath } from "../../lib/recordPath";
 import "../../styles/collection-modern.css";
 import "../../styles/print.css";
 
@@ -31,7 +31,8 @@ export async function RecordIndex({ locale }: { locale: Locale }) {
 	const records = await getPublishedCollection();
 	const unique = new Map<string, (typeof records)[number]>();
 	for (const record of records) {
-		if (!unique.has(record.id)) unique.set(record.id, record);
+		if (editionId(record) === record.id && !unique.has(record.id))
+			unique.set(record.id, record);
 	}
 	const releases = [...unique.values()].sort(
 		(a, b) =>
@@ -90,7 +91,12 @@ export async function RecordIndex({ locale }: { locale: Locale }) {
 									{[
 										formatName(record.format, locale),
 										record.year,
-										record.catalogNumber
+										record.catalogNumber,
+										record.edition &&
+											t(
+												`${record.edition.count} copies`,
+												`${record.edition.count} eksemplari`
+											)
 									]
 										.filter(Boolean)
 										.join(" · ")}

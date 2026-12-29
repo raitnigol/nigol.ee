@@ -204,10 +204,12 @@ export function RecordDetail({
 export function RecordContent({
 	record,
 	versions,
+	copies,
 	standalone = false
 }: {
 	record: ShelfRecord;
 	versions: ShelfRecord[];
+	copies?: string[];
 	standalone?: boolean;
 }) {
 	const locale = useLocale();
@@ -244,6 +246,7 @@ export function RecordContent({
 		],
 		[t("Country", "Riik"), recordValue(record.country, locale)],
 		[t("Catalogue number", "Katalooginumber"), record.catalogNumber],
+		[t("Barcode", "Vöötkood"), record.barcode],
 		[t("Packaging", "Ümbris"), recordValue(record.packaging, locale)],
 		[t("Colour", "Värv"), recordValue(record.color, locale)],
 		[t("Tracks", "Lugude arv"), record.tracks]
@@ -284,6 +287,33 @@ export function RecordContent({
 					</p>
 				)}
 				<dl className="rr-facts">
+					{record.edition && (
+						<div>
+							<dt>{t("Copies", "Eksemplarid")}</dt>
+							<dd className="rr-source-links">
+								{copies
+									? copies.map((id, i) => (
+											<a
+												key={id}
+												href={localPath(
+													"/physical-media#record=" +
+														encodeURIComponent(id),
+													locale
+												)}
+											>
+												{t(
+													`Copy ${i + 1}`,
+													`${i + 1}. eksemplar`
+												)}
+											</a>
+									  ))
+									: t(
+											`${record.edition.number} of ${record.edition.count}`,
+											`${record.edition.number} / ${record.edition.count}`
+									  )}
+							</dd>
+						</div>
+					)}
 					{facts.map(([label, value]) =>
 						value ? (
 							<div key={label}>
@@ -295,12 +325,14 @@ export function RecordContent({
 					{record.references.length > 0 && (
 						<div>
 							<dt>
-								{t(
-									"Data provided by",
-									record.references.length === 1
-										? "Andmeallikas"
-										: "Andmeallikad"
-								)}
+								{!record.editionConfirmed
+									? t("Possible matches", "Võimalikud vasted")
+									: t(
+											"Data provided by",
+											record.references.length === 1
+												? "Andmeallikas"
+												: "Andmeallikad"
+									  )}
 							</dt>
 							<dd className="rr-source-links">
 								{record.references.map(source => (
@@ -317,11 +349,29 @@ export function RecordContent({
 						</div>
 					)}
 				</dl>
-				{digital && !record.editionConfirmed && (
+				{!record.editionConfirmed && (
 					<p className="rr-credit">
-						{t(
-							"These details are from the digital release. I haven’t verified the pressing yet.",
-							"Andmed pärinevad digiväljaandelt. Ma pole veel kontrollinud, millise pressiga on tegu."
+						{digital
+							? t(
+									"These details are from the digital release. I haven’t verified the pressing yet.",
+									"Andmed pärinevad digiväljaandelt. Ma pole veel kontrollinud, millise pressiga on tegu."
+							  )
+							: t(
+									"The exact pressing is still unverified.",
+									"Täpne väljaanne on veel kontrollimata."
+							  )}{" "}
+						{record.format === "cd" && (
+							<a
+								href={localPath(
+									"/blog/cd-matrix-codes-guide",
+									locale
+								)}
+							>
+								{t(
+									"How to identify a CD",
+									"Kuidas CD väljaannet tuvastada"
+								)}
+							</a>
 						)}
 					</p>
 				)}

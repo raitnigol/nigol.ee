@@ -932,8 +932,8 @@
 	gap: 0.6rem;
 	border-top: 1px solid var(--rr-line);
 }
-/* Leave room for values at large text sizes, including in the dialog. */
-@container (max-width: 13rem) {
+/* Stack narrow label/value pairs before long Estonian labels break mid-word. */
+@container (max-width: 20rem) {
 	.rr-facts > div {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.125rem;
@@ -1223,11 +1223,18 @@ body:has(.rr-dialog[open]) {
 	font-size: var(--site-type-body);
 	line-height: var(--site-leading-prose);
 }
+.rr-copy-number {
+	display: block;
+	color: var(--rr-accent);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
 .rr-source-links {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.35rem 1rem;
 }
+.rr-credit a,
 .rr-source-links a {
 	overflow-wrap: anywhere;
 	min-height: 1.5rem;
@@ -1236,6 +1243,7 @@ body:has(.rr-dialog[open]) {
 	text-decoration-color: rgb(196 181 253 / 50%);
 	text-underline-offset: 0.2em;
 }
+.rr-credit a:is(:hover, :focus-visible),
 .rr-source-links a:is(:hover, :focus-visible) {
 	color: var(--rr-text);
 	text-decoration-color: currentColor;

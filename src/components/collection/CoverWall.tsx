@@ -2,7 +2,7 @@ import type { KeyboardEvent } from "react";
 import { localPath, translator } from "../../lib/i18n";
 import { toneOf, tones, type Tone } from "../../lib/coverColours";
 import { recordPath } from "../../lib/recordPath";
-import { formatName } from "../../lib/recordLabels";
+import { copyPosition, formatName } from "../../lib/recordLabels";
 import type { ShelfRecord } from "../../lib/shelfRecord";
 import { useLocale } from "../useLocale";
 import { RecordArt } from "./RecordArt";
@@ -142,7 +142,11 @@ export function WallTile({
 	onOpen: (r: ShelfRecord) => void;
 }) {
 	const locale = useLocale();
-	const edition = [formatName(record.format, locale), record.catalogNumber]
+	const edition = [
+		formatName(record.format, locale),
+		record.catalogNumber,
+		copyPosition(record, locale)
+	]
 		.filter(Boolean)
 		.join(" · ");
 	return (

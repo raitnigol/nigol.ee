@@ -1,4 +1,4 @@
-import { formatName } from "../../../../lib/recordLabels";
+import { copyPosition, formatName } from "../../../../lib/recordLabels";
 import { localPath, translator, type Locale } from "../../../../lib/i18n";
 import Link from "next/link";
 import { cache } from "react";
@@ -138,6 +138,11 @@ export async function ArtistPage({
 									{r.year}
 								</span>
 								<strong>{r.title}</strong>
+								{r.edition && (
+									<span className="rr-credit">
+										{copyPosition(r, locale)}
+									</span>
+								)}
 								{r.catalogNumber && (
 									<span className="rr-credit">
 										{r.catalogNumber}
