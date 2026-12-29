@@ -932,8 +932,8 @@
 	gap: 0.6rem;
 	border-top: 1px solid var(--rr-line);
 }
-/* Leave room for values at large text sizes, including in the dialog. */
-@container (max-width: 13rem) {
+/* Stack narrow label/value pairs before long Estonian labels break mid-word. */
+@container (max-width: 20rem) {
 	.rr-facts > div {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.125rem;
@@ -1224,7 +1224,10 @@ body:has(.rr-dialog[open]) {
 	line-height: var(--site-leading-prose);
 }
 .rr-copy-number {
-	white-space: nowrap;
+	display: block;
+	color: var(--rr-accent);
+	font-size: 0.875rem;
+	line-height: 1.5;
 }
 .rr-source-links {
 	display: flex;

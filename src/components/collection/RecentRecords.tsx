@@ -9,7 +9,7 @@ import {
 import { useLocale } from "../useLocale";
 import { translator } from "../../lib/i18n";
 import type { ShelfRecord } from "../../lib/shelfRecord";
-import { formatName } from "../../lib/recordLabels";
+import { copyPosition, formatName } from "../../lib/recordLabels";
 import { RecordArt } from "./RecordArt";
 
 export function RecentRecords({
@@ -92,6 +92,9 @@ export function RecentRecords({
 									<span>
 										<b>{record.title}</b>
 										<span>
+											{record.edition &&
+												copyPosition(record, locale) +
+													" · "}
 											{record.artist} ·{" "}
 											{formatName(record.format, locale)}
 										</span>

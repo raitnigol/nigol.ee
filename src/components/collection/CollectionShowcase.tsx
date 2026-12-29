@@ -1024,8 +1024,6 @@ export function CollectionShowcase({
 											{record.artist}
 											{record.edition && (
 												<span className="rr-copy-number">
-													{" "}
-													·{" "}
 													{copyPosition(
 														record,
 														locale
