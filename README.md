@@ -26,6 +26,19 @@ The shelf counts each physical copy by `copyId`. For confirmed physical pressing
 
 Visitors can browse exact artist credits at `/records/artists`. Each artist page lists every public copy. The comparison table groups releases by artist and title and collapses duplicate copies of a release. The shelf's **Copy shelf link** includes search text (`q`), format, sort and view. The grid shows three rows per page. Opening a record or Plinth leaves the page and filters intact. Reloading returns to page one with the URL filters. **Reset shelf** restores the unfiltered grid in shelf order.
 
+### Tracks, pressing details and collector notes
+
+Try `Sean Paul Dynamite format:vinyl` in the shelf or site search. The shelf keeps each physical copy, while Ctrl+K links to the edition with the matching song highlighted. A link ending in `?track=A8#tracklist` opens that position. Search covers the track titles available for published editions. Open **Pressing details** for manufacturing credits and reference markings where available. A Discogs variant does not establish which matrix is on an individual copy.
+
+Rebuild the supplementary archive offline with the public collection array and the complete set of reviewed Discogs exports. Choose one full or compact export per release. The command replaces `data/generated/pressingArchive.json`. Inspect the diff for unexpected removals or changed counts. Keep source files outside the repository.
+
+```sh
+node --import tsx scripts/import-pressing-archive.ts /path/to/public-shelf.json /path/to/exports/*.json
+npm test
+```
+
+Add bilingual public notes to `src/data/collectorNotes.ts` with both the copy ID and record ID. Optional photos go in `public/images/physical-media/photos/` with English and Estonian descriptions. Use only material intended for public display. Separately, `src/data/pressingPhotos.json` maps exact release IDs to reviewed Discogs reference photos. These are labelled separately from the owner's photographs.
+
 ### Export Discogs releases for review
 
 Use Python 3.9 or newer from the repository root. The exporter uses the standard library. Run the first command once to save a [Discogs personal token](https://www.discogs.com/settings/developers) at a hidden prompt. Run the second whenever you want to export. Paste release links or IDs, one occurrence per owned copy, then enter a blank line.

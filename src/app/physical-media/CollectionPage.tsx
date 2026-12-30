@@ -6,7 +6,8 @@ import { readFilters } from "../../lib/catalogue";
 import { connection } from "next/server";
 import { CollectionShowcase } from "../../components/collection/CollectionShowcase";
 import { getPublishedCollection } from "../../lib/publishedCollection";
-import { shelfPayload } from "../../lib/shelfRecord";
+import { songIndex } from "../../lib/songIndex";
+import { packShelf } from "../../lib/shelfRecord";
 import { pageMetadata } from "../../lib/metadata";
 import "../../styles/collection-modern.css";
 import "../../styles/collection-insights.css";
@@ -48,6 +49,7 @@ export async function CollectionPage({
 	const start = Number(params.get("shelfStart"));
 	return (
 		<CollectionShowcase
+			songs={songIndex(records)}
 			initialStart={
 				Number.isSafeInteger(start) &&
 				start > 0 &&
@@ -56,10 +58,7 @@ export async function CollectionPage({
 					: 0
 			}
 			initial={readFilters(params)}
-			catalogue={records.map(row => ({
-				...shelfPayload(row),
-				coverRank: ranks.get(row.image)
-			}))}
+			catalogue={packShelf(records, ranks)}
 			selections={<HandpickedShelves records={records} locale={locale} />}
 		/>
 	);

@@ -1,5 +1,6 @@
 import { getPublishedCollection } from "../../../lib/publishedCollection";
 import { publicShelves } from "../../../lib/handpicked";
+import { songIndex } from "../../../lib/songIndex";
 import { collectionHits } from "../../../lib/siteSearch";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,15 @@ export async function GET(request: Request) {
 					? "Valik plaadiriiulilt · "
 					: "Handpicked shelf · ") + s.count
 		}));
-		return Response.json([...collectionHits(records, locale), ...shelves], {
-			headers
-		});
+		return Response.json(
+			[
+				...collectionHits(records, locale, songIndex(records)),
+				...shelves
+			],
+			{
+				headers
+			}
+		);
 	} catch {
 		return Response.json(
 			{ error: "collection_unavailable" },

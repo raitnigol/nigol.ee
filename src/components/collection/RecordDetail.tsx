@@ -1,5 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import type { RecordExtras as Extras } from "../../lib/recordExtras";
+import { positionLink } from "../../lib/trackSearch";
 import { rememberRecord } from "../../lib/recentRecords";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/20/solid";
@@ -20,6 +23,8 @@ import {
 } from "../../lib/recordLabels";
 import { RecordArt, SpotifyEmbed, SpotifyLink } from "./RecordArt";
 
+const RecordExtras = dynamic(() => import("./RecordExtras"));
+
 const artworkCredits = new Map([
 	["spotify", "Spotify"],
 	["discogs", "Discogs"],
@@ -29,6 +34,7 @@ const artworkCredits = new Map([
 
 export function RecordDetail({
 	record,
+	query,
 	versions,
 	position,
 	total,
@@ -36,6 +42,7 @@ export function RecordDetail({
 	onClose
 }: {
 	record: ShelfRecord;
+	query?: string;
 	versions: ShelfRecord[];
 	position: number;
 	total: number;
@@ -196,6 +203,7 @@ export function RecordDetail({
 				key={record.copyId}
 				record={record}
 				versions={versions}
+				query={query}
 			/>
 		</dialog>
 	);
@@ -203,13 +211,17 @@ export function RecordDetail({
 
 export function RecordContent({
 	record,
+	query,
 	versions,
 	copies,
+	extras,
 	standalone = false
 }: {
 	record: ShelfRecord;
+	query?: string;
 	versions: ShelfRecord[];
 	copies?: string[];
+	extras?: Extras;
 	standalone?: boolean;
 }) {
 	const locale = useLocale();
@@ -397,7 +409,7 @@ export function RecordContent({
 					{record.spotifyUrl && <SpotifyLink record={record} />}
 					<CopyLink
 						className="rr-link-button"
-						href={recordPath(record)}
+						href={positionLink(recordPath(record), query)}
 						label={t("Copy link", "Kopeeri link")}
 					/>
 					{versions.length > 1 && (
@@ -420,6 +432,12 @@ export function RecordContent({
 				</div>
 				{play && <SpotifyEmbed record={record} />}
 			</div>
+			<RecordExtras
+				key={record.copyId}
+				record={record}
+				initial={extras}
+				query={query}
+			/>
 			<EditionComparison versions={versions} current={record.id} />
 		</div>
 	);
