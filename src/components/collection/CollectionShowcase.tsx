@@ -34,12 +34,13 @@ import {
 	useRef,
 	useState
 } from "react";
+import { songLabel, songLink, type SongIndex } from "../../lib/trackSearch";
 import { recordPath } from "../../lib/recordPath";
 import { spotifyListeningRoomEnabled } from "../../lib/site";
 import {
 	type ShelfRecord,
-	type ShelfPayload,
-	unpackShelfRecord
+	type PackedShelf,
+	unpackShelf
 } from "../../lib/shelfRecord";
 import { SpotifyListeningSection } from "../SpotifyListeningSection";
 import {
@@ -60,13 +61,17 @@ import {
 import { LazyListeningRoom } from "./LazyListeningRoom";
 import { PlinthHost, ShelfLink } from "./Plinth";
 import { ShelfPager, useShelfColumns } from "./ShelfPager";
-import { RecordDetail } from "./RecordDetail";
+import dynamic from "next/dynamic";
 import { RecentRecords } from "./RecentRecords";
 import { Spectrum, WallTile } from "./CoverWall";
 import { type Tone, wallRecords } from "../../lib/coverColours";
 import { RecordArt } from "./RecordArt";
 import { copyPosition, formatName } from "../../lib/recordLabels";
 import { formatLabels, unit } from "./collectionLabels";
+
+const RecordDetail = dynamic(() =>
+	import("./RecordDetail").then(mod => mod.RecordDetail)
+);
 
 // A tall cover can be partly visible while its title is below the fold.
 // Firefox may leave it there when tabbing at high zoom. Let the browser
@@ -138,21 +143,20 @@ function Sleeve({
 
 export function CollectionShowcase({
 	catalogue,
+	songs,
 	selections,
 	initialStart,
 	initial
 }: {
-	catalogue: ShelfPayload[];
+	catalogue: PackedShelf;
+	songs: SongIndex;
 	selections: React.ReactNode;
 	initial: ShelfFilters;
 	initialStart: number;
 }) {
 	const locale = useLocale();
 	const t = translator(locale);
-	const records = useMemo(
-		() => catalogue.map(unpackShelfRecord),
-		[catalogue]
-	);
+	const records = useMemo(() => unpackShelf(catalogue), [catalogue]);
 	const showListeningRoom =
 		spotifyListeningRoomEnabled &&
 		records.some(record => record.spotifyUrl);
@@ -217,8 +221,8 @@ export function CollectionShowcase({
 		setAnchor(0);
 	}
 	const matches = useMemo(
-		() => filterRecords(records, format, query, sort),
-		[records, format, query, sort]
+		() => filterRecords(records, format, query, sort, songs),
+		[records, format, query, sort, songs]
 	);
 
 	const filtered = useMemo(
@@ -400,7 +404,8 @@ export function CollectionShowcase({
 					records,
 					saved.format,
 					saved.query,
-					saved.sort
+					saved.sort,
+					songs
 				);
 				const card = locateCopy(
 					saved.anchor,
@@ -439,7 +444,7 @@ export function CollectionShowcase({
 			controller.abort();
 			window.removeEventListener("hashchange", readHash);
 		};
-	}, [records, browseFormat, showListeningRoom, initialStart]);
+	}, [records, browseFormat, showListeningRoom, initialStart, songs]);
 	useLayoutEffect(() => {
 		if (position === null) releasePreview();
 		else if (position)
@@ -732,15 +737,15 @@ export function CollectionShowcase({
 						/>
 						<span className="rr-sr">
 							{t(
-								"Find an artist or record",
-								"Otsi artisti või plaati"
+								"Find an artist or record by name or song",
+								"Otsi artisti, plaati või lugu"
 							)}
 						</span>
 						<input
 							type="search"
 							placeholder={t(
-								"Artist, title, pressing or country",
-								"Artist, pealkiri, press või riik"
+								"Artist, album, song or pressing",
+								"Artist, album, lugu või väljaanne"
 							)}
 							maxLength={queryLimit}
 							value={query}
@@ -982,7 +987,10 @@ export function CollectionShowcase({
 								<li key={record.copyId}>
 									<a
 										href={localPath(
-											recordPath(record),
+											songLink(
+												recordPath(record),
+												record.matchedSong
+											),
 											locale
 										)}
 										className="rr-record"
@@ -1022,6 +1030,14 @@ export function CollectionShowcase({
 										<strong>{record.title}</strong>
 										<span className="rr-record-artist">
 											{record.artist}
+											{record.matchedSong && (
+												<small className="block rr-credit">
+													{songLabel(
+														record.matchedSong,
+														locale
+													)}
+												</small>
+											)}
 											{record.edition && (
 												<span className="rr-copy-number">
 													{copyPosition(
@@ -1114,6 +1130,7 @@ export function CollectionShowcase({
 			</section>
 			{selected && (
 				<RecordDetail
+					query={filtered[selectedIndex]?.matchedSong?.[0]}
 					record={selected}
 					position={selectedIndex}
 					total={filtered.length}

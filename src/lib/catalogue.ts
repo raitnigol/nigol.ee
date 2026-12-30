@@ -1,4 +1,5 @@
 import { readTone, type Tone } from "./coverColours";
+import type { Song, SongIndex } from "./trackSearch";
 import type { ShelfRecord } from "./shelfRecord";
 import { editionId, formatNames } from "./recordPath";
 import { recordDescription, recordValue } from "./recordLabels";
@@ -234,20 +235,64 @@ export function indexedMatcher(query: string) {
 		? tokens.find(token => /^[?!]+$/.test(token))
 		: input;
 	const words = tokens.map(normalizeSearch).filter(Boolean);
-	return (name: string, terms: RecordTerms) => {
-		if (literal && name.trim().normalize("NFKC") !== literal) return false;
+	const phrase = words.join("");
+	return (
+		name: string,
+		terms: RecordTerms,
+		songs?: readonly Song[]
+	): boolean | Song => {
 		if (format && terms.format !== format) return false;
 		if (year && terms.year !== year) return false;
 		if (signed && !terms.signed) return false;
 		if (unverified && !terms.unverified) return false;
-		return words.every(word => terms.text.includes(word));
+		const missing = words.filter(word => !terms.text.includes(word));
+		const recordMatch =
+			!missing.length &&
+			(!literal || name.trim().normalize("NFKC") === literal);
+		// The album title keeps its normal link. An exact song title should
+		// still open the tracklist when it's also in a pressing note.
+		if (
+			!songs ||
+			!phrase ||
+			(recordMatch && normalizeSearch(name) === phrase)
+		)
+			return recordMatch;
+		const fragment = missing.join("");
+		let best: Song | false = false;
+		let rank = 0;
+		for (const song of songs) {
+			if (
+				literal &&
+				!song[1].normalize("NFKC").split(/\s+/).includes(literal)
+			)
+				continue;
+			const title = normalizeSearch(song[1]);
+			if (title === phrase) return song;
+			// All remaining words must match a single song on this copy.
+			if (!missing.length || !missing.every(word => title.includes(word)))
+				continue;
+			const score = title.includes(phrase)
+				? 4
+				: title === fragment
+				? 3
+				: title.includes(fragment)
+				? 2
+				: 1;
+			if (score > rank) {
+				best = song;
+				rank = score;
+			}
+		}
+		return best || recordMatch;
 	};
 }
 
 export function matcher(query: string) {
 	const matches = indexedMatcher(query);
 	return (name: string, ...fields: (string | null | undefined)[]) =>
-		matches(name, { text: searchText(name, ...fields), signed: false });
+		Boolean(
+			matches(name, { text: searchText(name, ...fields), signed: false })
+		);
 }
 
 const collator = new Intl.Collator("en", {
@@ -259,14 +304,19 @@ export function filterRecords(
 	records: ShelfRecord[],
 	format: Format,
 	query: string,
-	sort: Sort
+	sort: Sort,
+	songs?: SongIndex
 ) {
 	const match = indexedMatcher(query);
-	const matches = records.filter(
-		r =>
-			(format === "all" || r.format === format) &&
-			(!query.trim() || match(r.title, recordTerms(r)))
-	);
+	const matches: ShelfRecord[] = [];
+	for (const r of records) {
+		if (format !== "all" && r.format !== format) continue;
+		const result =
+			!query.trim() ||
+			match(r.title, recordTerms(r), songs?.get(editionId(r)));
+		if (result)
+			matches.push(result === true ? r : { ...r, matchedSong: result });
+	}
 	if (sort === "artist" || sort === "title")
 		matches.sort(
 			(a, b) =>

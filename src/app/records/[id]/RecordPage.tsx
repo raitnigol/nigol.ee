@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { RecordContent } from "../../../components/collection/RecordDetail";
 import { JsonLd } from "../../../components/JsonLd";
 import { getPublishedCollection } from "../../../lib/publishedCollection";
+import { recordExtras } from "../../../lib/recordExtras";
 import { editions } from "../../../lib/catalogue";
 import { recordMetadata } from "../../../lib/metadata";
 import { recordSchema } from "../../../lib/musicSchema";
@@ -17,7 +18,10 @@ import {
 } from "../../../lib/recordPath";
 import "../../../styles/collection-modern.css";
 
-export type Props = { params: Promise<{ id: string }> };
+export type Props = {
+	params: Promise<{ id: string }>;
+	searchParams?: Promise<{ track?: string | string[] }>;
+};
 
 // Metadata and body must resolve against the same published catalogue.
 const getRecord = cache(async (id: string, locale: Locale) => {
@@ -32,7 +36,12 @@ const getRecord = cache(async (id: string, locale: Locale) => {
 				.filter(row => editionId(row) === record.id)
 				.map(row => row.copyId)
 		: undefined;
-	return { record, versions: editions(records, record), copies };
+	return {
+		record,
+		versions: editions(records, record),
+		copies,
+		extras: recordExtras(records, record, locale, "edition")
+	};
 });
 
 export async function metadataFor({ params }: Props, locale: Locale) {
@@ -42,15 +51,22 @@ export async function metadataFor({ params }: Props, locale: Locale) {
 
 export async function RecordPage({
 	params,
+	searchParams,
 	locale
 }: Props & { locale: Locale }) {
 	const t = translator(locale);
-	const { record, versions, copies } = await getRecord(
+	const { record, versions, copies, extras } = await getRecord(
 		(
 			await params
 		).id,
 		locale
 	);
+	const position = (await searchParams)?.track;
+	const query =
+		typeof position === "string" &&
+		extras.details?.tracks.some(track => track.position === position)
+			? position
+			: undefined;
 	return (
 		<article className="rr-room site-shell rr-index-page">
 			<JsonLd data={recordSchema(record, locale)} />
@@ -72,6 +88,8 @@ export async function RecordPage({
 				record={record}
 				versions={versions}
 				copies={copies}
+				extras={extras}
+				query={query}
 				standalone
 			/>
 		</article>

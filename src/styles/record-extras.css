@@ -1,0 +1,125 @@
+.rr-extra {
+	grid-column: 1/-1;
+	min-width: 0;
+}
+.rr-detail-content .rr-extra > :is(h2, h3, h4) {
+	letter-spacing: normal;
+	font: 650 1.25rem/1.2 var(--site-font-heading);
+	margin: 0;
+}
+.rr-note {
+	border-left: 2px solid var(--rr-accent);
+	padding-inline-start: 1rem;
+}
+.rr-note p {
+	max-width: 65ch;
+	margin: 0.5rem 0;
+}
+.rr-note a,
+.rr-related small {
+	color: var(--rr-accent);
+}
+.rr-note a {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.rr-note .rr-gallery {
+	margin-top: 1rem;
+}
+.rr-photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(6.75rem, 100%), 1fr));
+	max-width: 32rem;
+	margin-top: 0.85rem;
+	gap: 0.75rem;
+}
+.rr-photos button {
+	display: grid;
+	gap: 0.375rem;
+	padding: 0;
+	max-width: 10rem;
+	background: none;
+	border: none;
+	color: var(--rr-muted);
+	font-size: 0.875rem;
+	cursor: zoom-in;
+}
+.rr-photos img {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	object-fit: contain;
+	background: var(--rr-ink);
+	border-radius: 0.4rem;
+	border: 1px solid var(--rr-line);
+}
+.rr-photos button:hover img {
+	border-color: var(--rr-accent);
+}
+.rr-photo-viewer {
+	width: min(92vw, 52rem);
+	background: var(--rr-surface);
+	color: var(--rr-text);
+	padding: 1rem;
+	margin: auto;
+	border: 1px solid var(--rr-line);
+	border-radius: 0.75rem;
+}
+.rr-photo-viewer::backdrop {
+	background: rgb(0 0 0 / 0.85);
+}
+.rr-photo-viewer header {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 0.75rem;
+}
+.rr-photo-viewer img {
+	width: 100%;
+	height: auto;
+	max-height: 72dvh;
+	object-fit: contain;
+}
+.rr-related {
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--rr-line);
+}
+.rr-related > div {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+	gap: 1rem;
+	margin-top: 1rem;
+}
+.rr-related a {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem;
+	line-height: 1.3;
+}
+.rr-related img {
+	width: 4rem;
+	aspect-ratio: 1;
+	border-radius: 0.375rem;
+	object-fit: cover;
+}
+.rr-related strong,
+.rr-related span {
+	display: block;
+}
+.rr-related strong {
+	margin: 0.16rem 0;
+}
+.rr-related a:hover strong {
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+}
+.rr-related span {
+	color: var(--rr-muted);
+	font-size: 0.875rem;
+}
+.rr-extra :is(button, a):focus-visible {
+	outline: 2px solid var(--rr-accent);
+	outline-offset: 3px;
+}

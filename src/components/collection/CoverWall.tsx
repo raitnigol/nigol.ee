@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { localPath, translator } from "../../lib/i18n";
 import { toneOf, tones, type Tone } from "../../lib/coverColours";
+import { songLabel, songLink } from "../../lib/trackSearch";
 import { recordPath } from "../../lib/recordPath";
 import { copyPosition, formatName } from "../../lib/recordLabels";
 import type { ShelfRecord } from "../../lib/shelfRecord";
@@ -142,6 +143,7 @@ export function WallTile({
 	onOpen: (r: ShelfRecord) => void;
 }) {
 	const locale = useLocale();
+	const song = record.matchedSong && songLabel(record.matchedSong, locale);
 	const edition = [
 		formatName(record.format, locale),
 		record.catalogNumber,
@@ -153,8 +155,13 @@ export function WallTile({
 		<li>
 			<a
 				className="rr-record"
-				href={localPath(recordPath(record), locale)}
-				title={record.artist + " – " + record.title + " · " + edition}
+				href={localPath(
+					songLink(recordPath(record), record.matchedSong),
+					locale
+				)}
+				title={[record.artist + " – " + record.title, song, edition]
+					.filter(Boolean)
+					.join(" · ")}
 				onKeyDown={navigate}
 				onClick={e => {
 					if (
@@ -174,6 +181,7 @@ export function WallTile({
 				</span>
 				<span className="rr-wall-caption">
 					{record.artist} <b>{record.title}</b>
+					{song && <b>{song}</b>}
 				</span>
 				<span className="rr-sr"> · {edition}</span>
 			</a>

@@ -15,6 +15,7 @@ import { socials } from "../data/socials";
 import { artworkHash, fullView } from "../lib/artwork";
 import { plinthHref } from "../lib/plinthLink";
 import { spotifyListeningRoomEnabled } from "../lib/site";
+import { songLabel } from "../lib/trackSearch";
 import { searchHits, type SearchHit } from "../lib/siteSearch";
 
 import { useLocale } from "./useLocale";
@@ -326,15 +327,15 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 					aria-expanded="true"
 					aria-autocomplete="list"
 					aria-label={t(
-						"Search records, artists and pages",
-						"Otsi plaate, artiste ja lehti"
+						"Search records, songs, artists and pages",
+						"Otsi plaate, lugusid, artiste ja lehti"
 					)}
 					aria-activedescendant={
 						active >= 0 ? "finder-" + active : undefined
 					}
 					placeholder={t(
-						"Records, artists, posts, pages…",
-						"Plaadid, artistid, postitused, lehed…"
+						"Records, songs, artists, pages…",
+						"Plaadid, lood, artistid, lehed…"
 					)}
 					onChange={event => {
 						setQuery(event.target.value);
@@ -411,6 +412,15 @@ export default function SearchDialog({ dismiss }: { dismiss: () => void }) {
 								>
 									<span className="site-finder__name">
 										{hit.name}
+										{hit.kind === "Record" &&
+											hit.matchedSong && (
+												<small>
+													{songLabel(
+														hit.matchedSong,
+														locale
+													)}
+												</small>
+											)}
 										{hit.detail && (
 											<small>{hit.detail}</small>
 										)}

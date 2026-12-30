@@ -7,12 +7,18 @@ import {
 	recordTerms,
 	type RecordTerms
 } from "./catalogue";
+import { songLink, type Song, type SongIndex } from "./trackSearch";
 import type { PublishedRecord } from "./publishedRecord";
 import type { Locale } from "./i18n";
 import { formatName } from "./recordLabels";
 import { editionId, recordPath } from "./recordPath";
 
-type RecordHit = { kind: "Record"; copies: RecordTerms[] };
+type RecordHit = {
+	kind: "Record";
+	copies: RecordTerms[];
+	songs?: readonly Song[];
+	matchedSong?: Song;
+};
 type SiteHit = {
 	kind:
 		| "Page"
@@ -34,16 +40,20 @@ export type SearchHit = (RecordHit | SiteHit) & {
 // One destination per release, but test each public copy independently.
 export function collectionHits(
 	rows: PublishedRecord[],
-	locale: Locale = "en"
+	locale: Locale = "en",
+	songs?: SongIndex
 ): SearchHit[] {
 	const records = new Map<string, SearchHit & RecordHit>();
 	for (const r of rows) {
-		const existing = records.get(editionId(r));
+		const key = editionId(r);
+		const existing = records.get(key);
 		if (existing) {
 			existing.copies.push(recordTerms(r));
 			continue;
 		}
-		records.set(editionId(r), {
+		const list = songs?.get(key);
+		records.set(key, {
+			...(list && { songs: list }),
 			kind: "Record",
 			name: r.title,
 			href: recordPath(r),
@@ -81,16 +91,34 @@ export function searchHits(query: string, items: SearchHit[]) {
 	const checkRecord = indexedMatcher(query);
 	const term = normalizeSearch(query);
 	const score = (r: SearchHit) => {
-		const name = normalizeSearch(r.name);
+		const name = normalizeSearch(
+			r.kind === "Record" && r.matchedSong ? r.matchedSong[1] : r.name
+		);
 		if (name === term) return 0;
 		if (name.startsWith(term)) return 1;
 		return name.includes(term) ? 2 : 3;
 	};
-	return items
-		.filter(item =>
-			item.kind === "Record"
-				? item.copies.some(copy => checkRecord(item.name, copy))
-				: check(item.name, item.kind, item.detail, item.tags)
-		)
-		.sort((a, b) => score(a) - score(b));
+	const found: SearchHit[] = [];
+	for (const item of items) {
+		if (item.kind !== "Record") {
+			if (check(item.name, item.kind, item.detail, item.tags))
+				found.push(item);
+			continue;
+		}
+		for (const copy of item.copies) {
+			const match = checkRecord(item.name, copy, item.songs);
+			if (!match) continue;
+			found.push(
+				match === true
+					? item
+					: {
+							...item,
+							matchedSong: match,
+							href: songLink(item.href, match)
+					  }
+			);
+			break;
+		}
+	}
+	return found.sort((a, b) => score(a) - score(b));
 }

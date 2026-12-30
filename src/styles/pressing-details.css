@@ -1,0 +1,139 @@
+.rr-pressing-details {
+	grid-column: 1 / -1;
+	min-width: 0;
+	container-type: inline-size;
+	border-bottom: 1px solid var(--rr-line);
+}
+.rr-pressing-details details {
+	border-top: 1px solid var(--rr-line);
+	scroll-margin-top: calc(var(--site-header-bar-height, 4.25rem) + 1rem);
+}
+.rr-pressing-details summary {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding-block: 0.85rem;
+	min-height: 48px;
+	font: 650 1.25rem/1.2 var(--site-font-heading);
+	cursor: pointer;
+	list-style: none;
+}
+.rr-pressing-details summary::-webkit-details-marker {
+	display: none;
+}
+.rr-pressing-details summary:focus-visible {
+	outline: 2px solid var(--rr-accent);
+	outline-offset: 3px;
+}
+.rr-pressing-details summary svg {
+	flex-shrink: 0;
+	margin-left: auto;
+}
+.rr-pressing-details summary:is(:hover, :focus-visible),
+.rr-pressing-details summary small,
+.rr-pressing-details summary svg,
+.rr-pressing-label,
+.rr-track-pos {
+	color: var(--rr-accent);
+}
+.rr-pressing-details [open] summary svg {
+	transform: rotate(180deg);
+}
+.rr-pressing-details summary small,
+.rr-track-pos,
+.rr-track-time,
+.rr-pressing-details dt {
+	font: 0.875rem/1.5 var(--rr-mono);
+}
+.rr-track-groups,
+.rr-markings {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem 2rem;
+	margin-bottom: 1.25rem;
+}
+.rr-track-groups ol {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+.rr-pressing-label {
+	font-weight: 600;
+	margin-bottom: 0.5rem;
+}
+.rr-track {
+	display: grid;
+	grid-template-columns: 4.5ch minmax(0, 1fr) auto;
+	column-gap: 0.75rem;
+	padding: 0.6rem 0.5rem;
+	align-items: baseline;
+	border-top: 1px solid var(--rr-line);
+}
+.rr-track-heading {
+	grid-column: 1/-1;
+	font-weight: 600;
+	margin-bottom: 0.5rem;
+}
+.rr-track small {
+	display: block;
+	font-size: 0.875rem;
+}
+.rr-track[data-match] {
+	box-shadow: inset 3px 0 var(--rr-accent);
+	background: rgb(196 181 253 / 13%);
+}
+.rr-track[data-match] .rr-track-title {
+	font-weight: 650;
+}
+.rr-track small,
+.rr-track-time,
+.rr-pressing-details dt,
+.rr-pressing-source {
+	color: var(--rr-muted);
+}
+.rr-pressing-source {
+	line-height: 1.6;
+	margin-bottom: 1rem;
+}
+.rr-pressing-source a {
+	color: var(--rr-accent);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.rr-pressing-source a:is(:hover, :focus-visible) {
+	color: var(--rr-text);
+}
+.rr-manufacturing,
+.rr-markings > div {
+	border-top: 1px solid var(--rr-line);
+	padding-top: 0.75rem;
+}
+.rr-manufacturing {
+	display: grid;
+	gap: 0.8rem 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	margin-bottom: 1.25rem;
+}
+.rr-markings dl {
+	display: grid;
+	gap: 0.55rem 1rem;
+}
+.rr-markings code {
+	font: 0.9375rem/1.55 var(--rr-mono);
+	white-space: pre-wrap;
+}
+@container (min-width: 42rem) {
+	.rr-track-groups,
+	.rr-markings {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.rr-track-groups > :only-child,
+	.rr-markings > :only-child {
+		grid-column: 1 / -1;
+	}
+}
+@media (forced-colors: active) {
+	.rr-track[data-match] {
+		outline: 2px solid Highlight;
+	}
+}

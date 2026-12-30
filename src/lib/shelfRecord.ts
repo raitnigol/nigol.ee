@@ -1,10 +1,11 @@
+import type { Song } from "./trackSearch";
 import type { PublishedRecord } from "./publishedRecord";
 
 // The shelf is already ordered. Grouping and sorting IDs belong to the server.
 export type ShelfRecord = Omit<
 	PublishedRecord,
 	"collectionId" | "sortOrder"
-> & { coverRank?: number };
+> & { coverRank?: number; matchedSong?: Song };
 
 // Leave optional details out of the server component payload when unset.
 // Keep actual edition data and notes local for instant search and dialogs.
@@ -66,4 +67,40 @@ export function unpackShelfRecord(row: ShelfPayload): ShelfRecord {
 				  row.spotifyId
 				: null
 	};
+}
+
+// Share column names between identically shaped rows. This offsets the song
+// index without dropping fields, reordering copies or exposing server keys.
+export function packShelf(
+	records: PublishedRecord[],
+	ranks: ReadonlyMap<string, number>
+) {
+	const columns: string[][] = [];
+	const shapes = new Map<string, number>();
+	const rows = records.map(record => {
+		const row = shelfPayload(record);
+		const rank = ranks.get(record.image);
+		const item: ShelfPayload =
+			rank === undefined ? row : { ...row, coverRank: rank };
+		const fields = Object.keys(item);
+		const key = fields.join(",");
+		let index = shapes.get(key);
+		if (index === undefined) {
+			index = columns.push(fields) - 1;
+			shapes.set(key, index);
+		}
+		return [index, Object.values(item)] as const;
+	});
+	return { columns, rows };
+}
+
+export type PackedShelf = ReturnType<typeof packShelf>;
+
+export function unpackShelf({ columns, rows }: PackedShelf) {
+	return rows.map(([index, values]) => {
+		const row = Object.fromEntries(
+			columns[index].map((key, i) => [key, values[i]])
+		) as ShelfPayload;
+		return unpackShelfRecord(row);
+	});
 }
