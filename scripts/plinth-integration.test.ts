@@ -12,7 +12,7 @@ const copy = (n: number) => ({
 	copyId: "copy-" + n,
 	artist: "Same artist",
 	title: "Same title",
-	format: n % 6 === 0 ? "vinyl" : "cd",
+	format: n < 140 ? "cd" : "vinyl",
 	published: true,
 	sortOrder: n
 });
@@ -21,9 +21,18 @@ test("the pinned room places the exact public copy across all three bays", async
 	const { validateFeed } = await viewer("public-feed");
 	const { publicCollection } = await viewer("public-collection");
 	const { createBaySession } = await viewer("bay-session");
-	const copies = Array.from({ length: 155 }, (_, i) => copy(i));
-	const feed = projectShelves([...copies, { ...copy(155), published: false }]);
+	// Repeat titles intentionally. The room must keep distinct physical IDs
+	// even when a whole row represents copies of the same pressing.
+	const copies = Array.from({ length: 204 }, (_, i) => ({
+		...copy(i),
+		editionConfirmed: true,
+		packaging: i === 0 ? "Super Jewel Box" : i === 1 ? "Digipak" :
+			i >= 140 && i < 151 ? "Gatefold" : null
+	}));
+	const hidden = { ...copy(copies.length), published: false };
+	const feed = projectShelves([...copies, hidden]);
 	const shelves = publicCollection(await validateFeed(feed));
+	assert.equal(shelves.lookup.get("copy-0").item.kind, "jewel");
 	assert.equal(shelves.lookup.size, copies.length);
 	assert.equal(shelves.overflow.length, 0);
 	const session = createBaySession(() => {}, shelves);
@@ -39,7 +48,7 @@ test("the pinned room places the exact public copy across all three bays", async
 		assert.equal(session.putBack().bay, slot.bay);
 	}
 	assert.equal(bays.size, 3);
-	assert.throws(() => session.inspect("copy-155"));
+	assert.throws(() => session.inspect(hidden.copyId));
 	assert.throws(() => session.inspect("release-1"));
 	session.inspect("copy-1");
 	session.place();

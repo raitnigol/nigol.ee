@@ -145,6 +145,10 @@ test("estimates distinguish supported, unconfirmed and overflow packages", () =>
 	const cases = [
 		["cd", true, null, "jewel", 125, 142, 10.4],
 		["cd", true, "Jewel Case", "jewel", 125, 142, 10.4],
+		["cd", true, "Super Jewel Box", "jewel", 125, 142, 10.4],
+		["cd", true, " SUPER JEWEL BOX ", "jewel", 125, 142, 10.4],
+		["cd", true, "Super Jewel Box Plus", "unknown", 0, 0, 0],
+		["vinyl", true, "Super Jewel Box", "unknown", 0, 0, 0],
 		["cd", true, "Double jewel case", "double", 125, 142, 24],
 		["cd", false, "Double CD", "jewel", 125, 142, 10.4],
 		["cd", true, "2CD digipak", "unknown", 0, 0, 0],
