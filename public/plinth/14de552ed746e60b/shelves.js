@@ -1,6 +1,7 @@
 import {publicCollection,locationLabel} from './public-collection.js';
 import {slots as samples,byId as sampleLookup,hitSlot,shelfRig,deskRig,projectPoint} from './bay-layout.js';
-import {createBaySession,searchBay} from './bay-session.js';
+import {createBaySession,browseIndex,browseScopes,hasPrint} from './bay-session.js';
+import {binding} from './bay-stock.js';
 import {bindExtras} from './extras.js';
 import {printSurface,dressCover} from './pressings.js';
 import {attachBooklet} from './booklet.js';
@@ -21,6 +22,7 @@ const glyph={
   walk:'M15 5a1.6 1.6 0 1 1 0-3.2A1.6 1.6 0 0 1 15 5ZM5 13l3-5 5-1 3 5 4 1M13 7l-3 7 5 3 2 5M10 14l-2 5-5 2',
   cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10',
   room:'M3 20V4h18v16zm7-16v16m0-7h11M5 15h2',
+  strips:'M3 4h18v6H3zM3 14h18v6H3zM7 4v6M17 14v6',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
   desk:'M3 11h18v3H3zM5 14v6m14-6v6M7 11V3h10v8',
   back:'M3 19h18M4 16V4m4 12V4m4 12V4m5 6 5-5m-5 0 5 5',
@@ -86,13 +88,24 @@ const skin=() => `
       <div class="bs-heading"><h2>Collection</h2><span class="bs-count"></span></div>
       <p class="bs-hint">Select a copy to inspect</p>
       <label class="bs-search">${icon('search')}<input type="search" aria-label="Search collection" placeholder="Search artist or release" autocomplete="off"></label>
-      <div class="bs-formats" role="group" aria-label="Format">
+      <div class="bs-formats" role="group" aria-label="Collection view">
         <button data-format="all">All <small></small></button>
         <button data-format="cd">CDs <small></small></button>
         <button data-format="vinyl">Vinyl <small></small></button>
+        <button data-go="strips" aria-pressed="false" title="Read the spines horizontally" hidden>${icon('strips')}Spines</button>
       </div>
     </div>
-    <div class="bs-source" hidden><span></span><a target="_blank" rel="noopener noreferrer">Record index ${icon('external')}</a></div>
+    <div class="bs-refine" hidden>
+      <label><select class="bs-scope" aria-label="Filter copies" autocomplete="off">
+        ${Object.entries(browseScopes).map(([v,name])=>'<option value="'+v+'">'+name+'</option>').join('')}
+      </select></label>
+      <label><select class="bs-order" aria-label="Sort copies" autocomplete="off">
+        <option value="default">Default order</option><option value="shelf">Shelf order</option>
+        <option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
+        <option value="newest">Newest first</option>
+      </select></label>
+    </div>
+    <div class="bs-source" hidden><span role="status"></span><button data-go="reset" hidden>Clear filters</button><a target="_blank" rel="noopener noreferrer">Record index</a></div>
     <div class="bs-message" role="status" hidden><p></p><button data-go="retry">Retry</button></div>
     <div class="bs-list" role="group" aria-label="Copies"></div>
     <div class="bs-empty" hidden><p>No matching copies</p><button data-go="clear">Clear filters</button></div>
@@ -152,6 +165,10 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   const face=el('stage'),host=el('object'),search=el('search').querySelector('input'),list=el('list');
   const go=k=>root.querySelector('[data-go="'+k+'"]');
   const rows=new Map(),initialFocus=()=>go('shelves');
+  const scope=el('scope'),order=el('order');
+  let strips=false,renderedOrder='default';
+  const filtering=()=>search.value.trim()||filter!=='all'||scope.value!=='all';
+  const rowPart=id=>byId.get(id)??collection?.overflow.find(s=>s.item.id===id);
   const inerted=[];
   let state=session.snapshot(),filter='all',matches=slots,selection=null,hover=null,previousFocus=null;
   let inspected=null,inspection=null,pulled=false,yaw=0,pitch=0,turnFrame=0,drag=null,returning=false,flight=null,ready=false;
@@ -162,11 +179,51 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   if(publicSource){
     root.dataset.collection='public';
     el('source').hidden=false;
+    go('strips').hidden=el('refine').hidden=false;
     el('source').querySelector('a').href=publicSource.records;
   }
+  function horizontal(bar){
+    const canvas=document.createElement('canvas');
+    canvas.width=bar.height;canvas.height=bar.width;
+    const g=canvas.getContext('2d');g.translate(0,canvas.height);g.rotate(-Math.PI/2);g.drawImage(bar,0,0);
+    return canvas;
+  }
   function drawThumbnail(row,item){
-    const art=dressCover(printSurface(item,'front',100),item);
+    // Show the actual binding under a removable obi. The 3D case keeps
+    // its wrap, so both faces remain inspectable without extra downloads.
+    const art=strips?horizontal(binding(item.obi?{...item,obi:false}:item,720)):
+      dressCover(printSurface(item,'front',100),item);
     art.setAttribute('aria-hidden','true');row.firstElementChild.replaceWith(art);
+  }
+  function describeRow(row,part){
+    const i=part.item,role=strips?'spine':'front';
+    const source=artworkError?'Unavailable':i.trial?.includes(role)?'Preview':
+      hasPrint(i,role)?i.art?.[role]?(strips?'Scan':'Cover'):'On file':'Label';
+    const location=locationLabel(part);
+    const code=[i.year,i.catalog].filter(Boolean).join(' · ');
+    const extra=i.copyNo?code:'';
+    const caption=row.querySelector('em');
+    caption.textContent=extra;
+    caption.hidden=!extra;
+    const print=row.querySelector('b');
+    print.textContent=source;print.hidden=!strips&&source==='Label';
+    print.classList.toggle('bs-scan',source==='Scan'||source==='Cover');
+    const desc=[i.artist,i.title+copySuffix(i),code,location,(strips?'Spine':'Front')+' · '+source].filter(Boolean);
+    row.title=(part.overflow?'':'Inspect ')+desc.join(' · ');
+    row.setAttribute('aria-label',(part.overflow?'':'Inspect ')+desc.join(', '));
+  }
+  function toggleStrips(){
+    // Keep the first visible copy in place when row heights change.
+    const y=list.scrollTop;
+    const anchor=matches.map(s=>rows.get(s.item.id)).find(row=>row.offsetTop+row.offsetHeight>y);
+    strips=!strips;pressed(go('strips'),strips);
+    list.classList.toggle('bs-strips',strips);
+    for(const part of collection.all){
+      const row=rows.get(part.item.id);
+      describeRow(row,part);
+      if(row.firstElementChild.width)drawThumbnail(row,part.item);
+    }
+    if(anchor)list.scrollTop=anchor.offsetTop;
   }
   // Release offscreen thumbnails instead of keeping a full collection of
   // decoded canvases when navigating a thousand-copy library.
@@ -176,7 +233,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       if(rows.get(row.dataset.id)!==row)continue;
       const canvas=row.firstElementChild;
       if(entry.isIntersecting&&!canvas.width){
-        const part=byId.get(row.dataset.id);
+        const part=rowPart(row.dataset.id);
         if(!part)continue;
         drawThumbnail(row,part.item);
       }else if(!entry.isIntersecting&&canvas.width)canvas.width=0;
@@ -218,8 +275,8 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     const id=item.id;
     const row=document.createElement(overflow?'a':'button');
     row.className='bs-row';row.dataset.id=item.id;
-    const art=thumbs||overflow?document.createElement('canvas'):dressCover(printSurface(item,'front',112),item);
-    if(thumbs||overflow){art.width=0;art.style.backgroundColor=item.color}
+    const art=thumbs?document.createElement('canvas'):dressCover(printSurface(item,'front',112),item);
+    if(thumbs){art.width=0;art.style.backgroundColor=item.color}
     art.setAttribute('aria-hidden','true');
     const names=document.createElement('span'),title=document.createElement('strong'),artist=document.createElement('span');
     title.textContent=item.title;artist.textContent=item.artist+copySuffix(item);
@@ -227,23 +284,22 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     names.append(title,artist);row.append(art,names,kind);
     if(item.public){
       kind.textContent=overflow?'Index':label(item)+' · '+(part.bay+1);
-      row.title=item.artist+' — '+item.title+' · '+locationLabel(part);
-      row.setAttribute('aria-label',item.artist+', '+item.title+copySuffix(item)+', '+locationLabel(part));
-    }
-    if(!overflow){
+      names.append(document.createElement('em'));kind.append(document.createElement('b'));
+      describeRow(row,part);
+      if(strips&&!thumbs)drawThumbnail(row,item);
+    }else if(!overflow){
       row.title='Inspect '+(row.title||item.title);
       row.setAttribute('aria-label','Inspect '+(row.getAttribute('aria-label')||item.artist+', '+item.title+copySuffix(item)));
     }
     if(overflow){
-      kind.insertAdjacentHTML('beforeend',icon('external'));
       row.href=publicSource.records+'/'+encodeURIComponent(item.publicId);
       row.rel='noopener noreferrer';row.target='_blank';
-      list.append(row);rows.set(item.id,row);return;
+      list.append(row);rows.set(item.id,row);thumbs?.observe(row);return;
     }
     row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')highlight(id)});
     row.addEventListener('pointerleave',()=>highlight(null));
     row.addEventListener('focus',()=>highlight(id));row.addEventListener('blur',()=>highlight(null));
-    row.addEventListener('click',()=>inspect(id));
+    row.addEventListener('click',()=>inspect(id,true,false,strips));
     list.append(row);rows.set(item.id,row);if(!overflow)thumbs?.observe(row);
   }
   const browseMode=()=>state.mode==='browse';
@@ -259,7 +315,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     const note=el('note');note.hidden=true;
     if(!browseMode())return;
     if(hover)rows.get(hover)?.classList.add('bs-active');
-    const marked=hover?[byId.get(hover)]:(search.value.trim()||filter!=='all'?matches:[]);
+    const marked=hover?[byId.get(hover)]:(filtering()?matches:[]);
     const view=rig();
     for(const slot of marked){
       if(!slot||slot.overflow||collection&&slot.bay!==state.bay)continue;
@@ -280,8 +336,16 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   function updateList(followSearch=false){
     const source=collection?.all??slots;
     const verified=status==='ready';
-    if(!rows.size)source.forEach(addCopy);
-    matches=searchBay(search.value,filter,source);
+    if(!rows.size){source.forEach(addCopy);renderedOrder='default'}
+    // Sort only the rail. Reorder once per sort change, never on a keystroke.
+    if(renderedOrder!==order.value){
+      const sorted=browseIndex(source,'','all','all',order.value).matches;
+      const fragment=document.createDocumentFragment();
+      for(const part of sorted)fragment.append(rows.get(part.item.id));
+      list.append(fragment);renderedOrder=order.value;
+    }
+    const result=browseIndex(source,search.value,filter,scope.value,order.value,!artworkError);
+    matches=result.matches;
     const visible=new Set(matches);
     for(const part of source)rows.get(part.item.id).hidden=!visible.has(part);
     all('[data-format]').forEach(b=>{
@@ -296,8 +360,23 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     const n=source.length;
     el('count').textContent=!verified?'':matches.length===n?n+(collection?(n===1?' copy':' copies'):' samples'):matches.length+' of '+n;
     if(collection){
-      const extra=collection.overflow.length;
-      el('source').querySelector('span').textContent=(publicSource.caption||'Published copies')+(extra?' · '+extra+' index only':'');
+      const counts=result.counts;
+      const usesArt=k=>['front','spine','noFront','noSpine'].includes(k);
+      for(const option of scope.options){
+        const k=option.value,unknown=artworkError&&usesArt(k);
+        option.disabled=unknown;
+        option.textContent=browseScopes[k]+(verified&&!unknown?' ('+counts[k]+')':'');
+      }
+      const total=matches.length;
+      scope.disabled=order.disabled=go('strips').disabled=!verified||!n;
+      const countText=(m,unit)=>m+' '+unit+(m===1?'':'s');
+      const coverage=countText(counts.front,'cover')+' · '+countText(counts.spine,'spine');
+      const reset=go('reset');
+      reset.hidden=!verified||!n||!filtering()||!total||!!publicSource.caption;
+      el('source').querySelector('span').textContent=publicSource.caption||(!verified?'':artworkError?'Artwork unavailable':
+        filtering()?total+' of '+n:coverage);
+      if(!reset.hidden)el('count').textContent=n+(n===1?' copy':' copies');
+      el('empty').querySelector('p').textContent=artworkError&&usesArt(scope.value)?'Artwork filter unavailable':'No matching copies';
       el('message').hidden=n>0;
       el('message').querySelector('p').textContent=status==='error'?'Couldn’t verify the collection.':status==='loading'?'Checking the collection…':'No published copies.';
       go('retry').hidden=status!=='error';
@@ -327,7 +406,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     el('angles').inert=active;
   }
   wait.querySelector('button').onclick=()=>{
-    if(!artworkError)return inspect(state.selectedId,false);
+    if(!artworkError)return inspect(state.selectedId,false,state.walkInspect,strips&&!state.walkInspect);
     preferred=state.selectedId;loading(true);feed?.refresh();
   };
   function resumeLP(id,format='vinyl'){
@@ -357,17 +436,18 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     // Same membership, dimensions, order, approved surfaces and shelf plan.
     // Keep focus, scroll, the active reader and the existing observed rows.
     if(incremental&&(!wasOpen||replacement.lookup.has(state.selectedId))){
-      for(const {item} of replacement.placed){
-        const old=byId.get(item.id)?.item,row=rows.get(item.id);
+      for(const part of replacement.all){
+        const {item}=part,old=rowPart(item.id)?.item,row=rows.get(item.id);
         if(!row||!old)continue;
         if(old.art?.front===item.art?.front&&old.art?.spine===item.art?.spine&&
            old.art?.obi===item.art?.obi)continue;
+        describeRow(row,part);
         const canvas=row.firstElementChild;
         if(canvas.width)drawThumbnail(row,item);
         else canvas.style.backgroundColor=item.color;
       }
       collection=replacement;slots=collection.placed;byId=collection.lookup;
-      matches=searchBay(search.value,filter,collection.all);
+      matches=browseIndex(collection.all,search.value,filter,scope.value,order.value).matches;
       state=session.replace(collection);
       return;
     }
@@ -530,10 +610,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   function drawSpine(item,side){
     const src=item.art?.[side];
     const bar=(side!=='left'&&extras?.spine())||printSurface(src?{...item,art:{...item.art,spine:src}}:item,'spine',1200);
-    const canvas=document.createElement('canvas');
-    canvas.width=bar.height;canvas.height=bar.width;
-    const g=canvas.getContext('2d');g.translate(0,canvas.height);g.rotate(-Math.PI/2);g.drawImage(bar,0,0);
-    el('macro').replaceChildren(canvas);barSide=side;
+    el('macro').replaceChildren(horizontal(bar));barSide=side;
   }
   function pose(a,p){
     yaw=a;pitch=p;selection?.pose(a,p);
@@ -614,7 +691,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     el('mini').hidden=pending;
     el('number').textContent=(state.mode==='desk'?(player?'CD player':'On the desk'):'Inspect')+'  /  '+(i.public?locationLabel(part):i.id.toUpperCase());
     const cycleRows=cycleOptions();
-    el('context').textContent='Copy '+(cycleRows.indexOf(part)+1)+' of '+cycleRows.length;
+    el('context').textContent=(cycleRows.indexOf(part)+1)+' of '+cycleRows.length+(filtering()&&matches.includes(part)?' in results':' on shelf');
     go('prev').disabled=go('next').disabled=cycleRows.length<2;
     detachBook?.();detachBook=null;
     if(!pending){
@@ -634,7 +711,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       ['Edition',i.public&&i.format==='vinyl'&&typeof i.editionConfirmed==='boolean'?(i.editionConfirmed?'Confirmed':'Unconfirmed'):null],
       ['Catalogue',i.catalog],
       ['Package',(({'double':'Double jewel case · 2 CDs','box':'Box set','slim':'Slim jewel case','digipak':'Digipak'})[i.kind]|| (i.gatefold?(mediaCount(i)===2?'Gatefold · 2 LPs':'Gatefold'):i.format==='cd'?'Jewel case':'Single jacket'))+(i.obi?' · Obi':'')+(i.hasInsert?' · Insert':'')],
-      ['Spine',i.spineSource],['Front cover',i.trial?.includes('front')?'Unsaved preview':i.art?.front?'Approved image':i.public?'Plinth label':i.missing?'Title label':'Original sample']]){
+      ['Spine',i.trial?.includes('spine')?'Unsaved preview':i.spineSource||(i.public?'Plinth label':null)],['Front cover',i.trial?.includes('front')?'Unsaved preview':i.art?.front?'Approved image':i.public?'Plinth label':i.missing?'Title label':'Original sample']]){
       if(!v)continue;
       const key=document.createElement('dt'),value=document.createElement('dd');
       key.textContent=k;
@@ -646,7 +723,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     }
     announce(i.artist+', '+i.title+', '+(i.public?locationLabel(part):i.id));
   }
-  function moveCase(out){
+  function moveCase(out,readSpine=false){
     const slot=byId.get(state.selectedId),ps=points(slot);
     if(ps.some(p=>!p)){if(!out)finishReturn();return}
     const cx=ps.reduce((a,p)=>a+p[0],0)/4,cy=ps.reduce((a,p)=>a+p[1],0)/4;
@@ -659,11 +736,11 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
     const duration=reduced()?0:out?490:365;
     flight=host.animate(frames,{duration,easing:'cubic-bezier(.27,.15,.25,1)',direction:out?'normal':'reverse',fill:'both'});
     const angle=slot.front?0:88;
-    const from=out?angle:yaw,to=out?14:yaw+((angle-turn(yaw)+540)%360)-180;
+    const from=out?angle:yaw,to=out?(readSpine?90:14):yaw+((angle-turn(yaw)+540)%360)-180;
     const time=performance.now(),p=pitch;
     function step(t){
       const k=duration?at((t-time)/duration,0,1):1,e=k*k*(3-2*k);
-      pose(from+(to-from)*e,out?-4*e:p*(1-e));
+      pose(from+(to-from)*e,out?(readSpine?0:-4)*e:p*(1-e));
       if(k<1)turnFrame=requestAnimationFrame(step);
     }
     step(time);
@@ -673,7 +750,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       current.cancel();flight=null;if(!out)finishReturn();
     };
   }
-  function inspect(id,animate=true,walking=!!state.walkInspect){
+  function inspect(id,animate=true,walking=!!state.walkInspect,readSpine=false){
     if(returning||!byId.has(id))return;
     stop();
     state=session.inspect(id,walking);markButtons();host.hidden=false;el('detail').scrollTop=0;
@@ -721,10 +798,10 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       host.dataset.printed=copy.art?.front?'yes':'no';
       selection.setPulled(pulled);
       drawSpine(copy,twin?'right':'spine');
-      pose(yaw,pitch);
+      pose(readSpine?90:yaw,readSpine?0:pitch);
       if(animate&&ready){
         deck.sound?.play(copy.format==='cd'?'case':'sleeve');
-        moveCase(true);
+        moveCase(true,readSpine);
       }
     }
     if(artworkError){details(i,true);loading(true,true);announce('Artwork unavailable. Retry artwork.')}
@@ -782,7 +859,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   function cycle(n){
     if(state.walkInspect||returning||state.mode!=='inspect')return;
     const items=cycleOptions();
-    if(items.length>1)inspect(items[(items.indexOf(byId.get(state.selectedId))+n+items.length)%items.length].item.id,false);
+    if(items.length>1)inspect(items[(items.indexOf(byId.get(state.selectedId))+n+items.length)%items.length].item.id,false,false,strips&&Math.abs(turn(yaw)-90)<3);
   }
   const pick=e=>{
     const b=face.getBoundingClientRect();
@@ -885,7 +962,9 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       if(lightMenu.getAttribute('aria-expanded')==='true'){closeLights();lightMenu.focus()}
     }
     switch(action){
-      case 'clear':filter='all';search.value='';updateList();search.focus();break;
+      case 'strips':toggleStrips();break;
+      case 'reset':
+      case 'clear':filter='all';scope.value='all';search.value='';updateList();search.focus();break;
       case 'retry':feed?.refresh();break;
       case 'resume':leave();break;
       case 'room':leave();deck.endWalk();break;
@@ -902,6 +981,10 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       case 'next':cycle(1);break;
     }
   });
+  scope.onchange=order.onchange=()=>{
+    if(state.zoom){state=session.zoom(null);markButtons()}
+    updateList(true);
+  };
   search.addEventListener('input',()=>{
     if(state.zoom){state=session.zoom(null);markButtons()}
     updateList(true);
@@ -910,6 +993,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
   function keydown(e){
     if(e.key==='Tab')host.classList.add('bs-key');
     if(document.querySelector('dialog[open]')||state.mode==='room'||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.target===scope||e.target===order)return;
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();
       if(hand.cancel()||fold?.cancel()||sleeve?.cancel())return;
@@ -917,6 +1001,7 @@ export function mountShelves({stage,scene,deck,trigger,standalone=false,initial=
       if(fold?.open)fold.escape();
       else if(!browseMode())putBack();
       else if(search.value){search.value='';updateList()}
+      else if(scope.value!=='all'){scope.value='all';updateList()}
       else if(state.zoom){state=session.zoom(null);markButtons()}
       else leave();
     }else if(e.target===host&&state.mode==='inspect'&&!fold?.open&&['ArrowUp','ArrowDown'].includes(e.key)){

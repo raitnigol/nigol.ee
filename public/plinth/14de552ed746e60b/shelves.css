@@ -1076,3 +1076,60 @@ dialog.dv-vinyl{background:radial-gradient(ellipse at 42% 42%,#28180b28,#110b08a
 @media(max-width:370px),(min-width:651px) and (max-width:900px){
  .bs .bs-tabletop a{padding:0 5px;font-size:13px}
 }
+
+/* Browse the printed edges without changing physical shelf positions. */
+.bs[data-collection=public] .bs-formats{justify-content:space-between;gap:7px}
+.bs .bs-formats [data-go=strips]{gap:5px;font-weight:500;white-space:nowrap}
+.bs .bs-formats [data-go=strips] svg{width:17px}
+.bs .bs-refine{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:12px 23px 0}
+.bs-refine label{position:relative;display:flex;align-items:center}
+.bs-refine label::after{content:'';position:absolute;right:11px;width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid var(--b-muted);border-width:0 1.5px 1.5px 0;pointer-events:none}
+.bs-refine select{
+  color-scheme:dark;appearance:none;background:#ffffff06;color:var(--b-text);font:400 14px/1.3 "Helvetica Neue",Arial,sans-serif;
+  letter-spacing:0;border:1px solid var(--b-line);border-radius:6px;width:100%;min-width:0;height:36px;
+  padding:0 25px 0 10px;cursor:pointer;text-overflow:ellipsis
+}
+.bs-refine select:hover{border-color:#ffffff55}
+.bs-refine select:focus-visible{outline:2px solid #ffc485;outline-offset:-1px}
+.bs-refine select:disabled{opacity:.55}
+.bs-refine option{background:#24231f;color:var(--b-text)}
+.bs-refine option:disabled{color:var(--b-muted)}
+.bs-refine select:has(option:not(:first-child):checked){color:var(--copper)}
+.bs[data-collection=public] .bs-source{padding-block:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.bs .bs-source [data-go=reset]{color:var(--copper);min-height:34px;margin-block:-8px;white-space:nowrap}
+.bs .bs-source [data-go=reset]:hover{text-decoration:underline}
+.bs .bs-list{position:relative;min-height:0;overflow-anchor:none}
+.bs .bs-list .bs-row small{display:flex;align-items:end;flex-direction:column;gap:3px}
+.bs .bs-list .bs-row b{font:400 12px/1.25 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;color:var(--b-muted)}
+.bs .bs-list .bs-row b.bs-scan{color:var(--copper)}
+.bs .bs-list .bs-row em{font:400 12px/1.3 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--b-muted)}
+.bs .bs-strips .bs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center}
+.bs .bs-strips .bs-row canvas{grid-column:1/-1;width:100%;height:clamp(23px,2.1vw,30px);box-shadow:0 2px 6px #0008}
+.bs .bs-strips .bs-row>span{display:flex;flex-direction:column;gap:1px}
+.bs .bs-strips .bs-row em{display:none}
+.bs .bs-empty{margin:14px auto}
+.bs .bs-empty button{margin:3px auto;min-height:38px;padding:0 8px}
+@media(min-width:651px) and (max-width:900px) and (orientation:landscape){
+ .bs .bs-refine,.bs[data-collection=public] .bs-source{padding-inline:13px}
+ .bs .bs-formats [data-go=strips] svg{display:none}
+}
+@media(max-width:800px) and (orientation:portrait),(max-width:650px){
+ .bs[data-collection=public] .bs-hint{display:none}
+ .bs .bs-refine{padding:8px 16px 0}
+ .bs[data-collection=public] .bs-source{padding:7px 16px}
+ .bs .bs-strips .bs-row canvas{height:clamp(24px,6.8vw,40px)}
+}
+@media(pointer:coarse){.bs-refine select{height:44px;font-size:16px}}
+@media(max-height:515px) and (orientation:landscape){
+ .bs[data-collection=public] .bs-hint{display:none}
+ .bs[data-collection=public] .bs-intro{padding-top:6px}
+ .bs[data-collection=public] .bs-search{margin-block:5px 1px}
+ .bs .bs-refine{padding-top:6px}
+ .bs[data-collection=public] .bs-source{padding-block:5px}
+}
+@media(max-height:420px) and (orientation:landscape),(max-height:640px) and (max-width:650px){
+ .bs[data-collection=public] .bs-browse{overflow-y:auto;overscroll-behavior:contain}
+ .bs[data-collection=public] .bs-list:not(:empty){flex:1 0 126px}
+ .bs[data-collection=public] .bs-heading{display:none}
+ .bs[data-collection=public] .bs-search{grid-column:1/-1}
+}

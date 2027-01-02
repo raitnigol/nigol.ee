@@ -69,3 +69,23 @@ test("an empty or corrupted projection cannot become a sample shelf", async () =
 	changed.items[0].copyId = "other";
 	await assert.rejects(validateFeed(changed));
 });
+
+test("the pinned artwork filters keep repeats distinct and drop withdrawn prints", async () => {
+	const { publicCollection } = await viewer("public-collection");
+	const { browseIndex } = await viewer("bay-session");
+	const feed = projectShelves([copy(0), copy(1), copy(140)]);
+	const packages = new Map([
+		["copy-1", { pack: feed.items[1].package, roles: ["front", "spine"], art: {} }]
+	]);
+	const shelf = publicCollection({ ...feed, packages });
+	const order = shelf.all.map(({ item }: {item: {id: string}}) => item.id);
+	const scans = browseIndex(shelf.all, "", "cd", "spine", "shelf");
+	assert.equal(scans.counts.repeats, 2);
+	assert.equal(scans.matches.length, 1);
+	assert.equal(scans.matches[0].item.id, "copy-1");
+	assert.equal(scans.matches[0].item.copyNo, 2);
+	assert.deepEqual(shelf.all.map(({ item }: {item: {id: string}}) => item.id), order);
+	const refreshed = publicCollection(feed);
+	assert.equal(browseIndex(refreshed.all, "", "all", "spine").matches.length, 0);
+	assert.equal(refreshed.lookup.size, 3);
+});

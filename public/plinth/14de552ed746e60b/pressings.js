@@ -129,6 +129,87 @@ function nameBlock(g,value,style,font,size,y,ink){
   return y;
 }
 
+// Custom spine colours and sampled covers can land close to the contrast
+// threshold. Keep the chosen paper intact and change only the type ink.
+function spineInk(paper,ink){
+  const light=hex=>[.2126,.7152,.0722].reduce((total,weight,i)=>{
+    const c=parseInt(hex.slice(1+i*2,3+i*2),16)/255;
+    return total+weight*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+  },.05);
+  const a=light(paper),b=light(ink);
+  return Math.max(a,b)>=4.5*Math.min(a,b)?ink:a*a>.05*1.05?'#000000':'#ffffff';
+}
+
+// Keep type at a useful height even on a narrow spine. Allow a condensed
+// face, then shorten at a grapheme boundary rather than flattening every
+// letter into a hairline. The full strings remain in the inspector.
+function spineText(g,text,x,y,width,ink){
+  const limit=width/.68;
+  if(g.measureText(text).width>limit){
+    const chars=typeof Intl.Segmenter==='function'
+      ?Array.from(new Intl.Segmenter().segment(text),part=>part.segment):Array.from(text);
+    let low=0,high=chars.length;
+    while(low+1<high){
+      const mid=(low+high)>>1;
+      if(g.measureText(chars.slice(0,mid).join('')+'…').width<=limit)low=mid;
+      else high=mid;
+    }
+    text=chars.slice(0,low).join('').trimEnd()+'…';
+  }
+  g.fillStyle=ink;g.textAlign='left';g.fillText(text,x,y,width);
+}
+
+function catalogueSpine(g,r,w,medium){
+  const {color,accent,artist,title}=r,ink=spineInk(color,r.ink);
+  const {rect,oval,type}=palette(g);
+  g.translate(w,0);g.rotate(Math.PI/2);g.scale(1,w/54);
+  // Match the front stationery. Reserve the ends for the real format,
+  // catalogue or year, and the same copy number shown in Browse.
+  const variant=(r.edition>>>6)%3,band=variant===1;
+  const tag=medium==='CD'?72:medium==='VINYL'?116:84;
+  const code=String(r.catalog||r.year||''),copy=r.copyNo?'Copy '+r.copyNo:'';
+  const meta='bold 26px '+mono;
+  g.font=meta;
+  const codeWidth=code?Math.min(212,g.measureText(code).width+32):0;
+  const copyWidth=copy?Math.min(180,g.measureText(copy).width+28):0;
+  const end=1000-copyWidth-codeWidth;
+  if(variant!==2)rect(ink,0,0,tag,54);
+  type(medium,tag/2,37,28,variant===2?ink:color,tag-20,'bold',sans,'center');
+  rect(accent,tag,0,8,54);
+  if(variant===2)rect(ink,tag-7,0,4,54);
+
+  const start=tag+26,span=end-start-52;
+  const byline=band?'italic bold 40px '+sans:'bold 40px '+sans;
+  const headline=variant===0?'italic bold 41px '+serif:variant===1?'bold 39px '+sans:'bold 41px '+serif;
+  g.font=byline;
+  const a=g.measureText(artist).width;
+  g.font=headline;
+  const b=g.measureText(title).width;
+  // A long title cannot squeeze out a short artist, and vice versa.
+  const share=Math.min(.52,Math.max(.42,a/Math.max(1,a+b)));
+  const artistWidth=Math.max(1,Math.min(a,Math.max(span*share,span-b)));
+  const titleWidth=span-artistWidth;
+  const divider=start+artistWidth+16;
+  g.font=byline;
+  spineText(g,artist,start,40,artistWidth,ink);
+  if(band)rect(ink,divider,0,end-divider,54);
+  else if(variant===0)oval(ink,divider,27,5);
+  else rect(ink,divider-2,10,4,34);
+  g.font=headline;
+  spineText(g,title,divider+16,40,titleWidth,band?color:ink);
+
+  if(code){
+    if(variant===0)rect(ink,end,0,codeWidth,54);
+    if(variant===2)rect(ink,end,11,2,32);
+    g.font=meta;
+    spineText(g,code,end+14,36,codeWidth-28,variant===0?color:ink);
+  }
+  if(copy){
+    rect(accent,1000-copyWidth,0,6,54);
+    type(copy,1000-copyWidth+14,36,26,ink,copyWidth-24,'bold',mono);
+  }
+}
+
 function catalogueLabel(g,r,side,w){
   const {color,ink,accent,title,artist,year,catalog}=r;
   const {rect,oval,type}=palette(g);
@@ -136,29 +217,7 @@ function catalogueLabel(g,r,side,w){
   // Unapproved back artwork is blank paper, including on the CD tray.
   if(side==='back')return;
   const medium=r.format==='cd'?'CD':r.format==='vinyl'?'VINYL':'SET';
-  if(side==='spine'){
-    g.translate(w,0);g.rotate(Math.PI/2);g.scale(1,w/54);
-    const tag=medium==='CD'?62:92;
-    rect(ink,0,0,tag,54);
-    type(medium,tag/2,37,29,color,tag-16,'bold',sans,'center');
-    rect(accent,tag,0,9,54);
-    const start=tag+27,code=catalog||year,limit=code?842:977;
-    const span=limit-start-30;
-    g.font='bold 41px '+sans;
-    const a=g.measureText(artist).width;
-    g.font='italic bold 40px '+serif;
-    const b=g.measureText(title).width;
-    const fit=Math.min(1,span/Math.max(1,a+b));
-    const divider=start+fit*a+15;
-    type(artist,start,41,41,ink,Math.max(1,fit*a));
-    rect(accent,divider-2,9,4,36);
-    type(title,divider+15,41,40,ink,Math.max(1,fit*b),'italic bold',serif);
-    if(code){
-      rect(ink,858,0,142,54);
-      type(String(code),929,36,26,color,121,'bold',mono,'center');
-    }
-    return;
-  }
+  if(side==='spine')return catalogueSpine(g,r,w,medium);
   // An archival sleeve. The only decoration is a cropped stack of groove
   // circles in the two inks of the stock. No imprint, track data or logos.
   const right=936;
