@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink } from "./IntentLink";
-import { ClockIcon, PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
+import { ArrowUpRightIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -12,6 +12,7 @@ import type { ShelfRecord } from "../lib/matchOwnedRecords";
 import { plinthHref } from "../lib/plinthLink";
 import { formatName } from "../lib/recordLabels";
 import { translator } from "../lib/i18n";
+import { spotifyCommand } from "../lib/terminalCommands";
 import { useLocale } from "./useLocale";
 
 const SpotifyPlayback = lazy(() => import("./SpotifyPlayback"));
@@ -52,10 +53,10 @@ export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
 				? t("Find it on my shelf", "Näita minu riiulil")
 				: t("Show in 3D", "Näita 3D-vaates");
 		return (
-			<span className="spotify-terminal__copy" key={copy.copyId}>
+			<span className="listening__copy" key={copy.copyId}>
 				<IntentLink
 					href={copyHref(copy.copyId)}
-					className="home__link home__link--pro focus-ring"
+					className="listening__record focus-ring"
 					aria-label={t(
 						`${label} of ${copy.title} in the collection`,
 						`${label} · „${copy.title}“ minu kogus`
@@ -66,7 +67,7 @@ export function ShelfMatches({ copies }: { copies: ShelfRecord[] }) {
 				{room && (
 					<IntentLink
 						href={room}
-						className="spotify-terminal__find focus-ring"
+						className="listening__find focus-ring"
 						aria-label={t(
 							`${action} · ${label} of ${copy.title} in Plinth`,
 							`${action} · „${copy.title}“ (${label}) Plinthis`
@@ -125,96 +126,132 @@ function useInViewport(rootRef: RefObject<HTMLElement | null>) {
 	return { hasAppeared, isVisible };
 }
 
-function SpotifyTerminal({ nowPlaying }: { nowPlaying?: PlaybackState }) {
+function ListeningSection({ nowPlaying }: { nowPlaying?: PlaybackState }) {
+	const t = translator(useLocale());
 	const {
 		data,
+		playedAgo,
 		failed,
 		isLoading = true,
-		playedAgo,
 		progressMs = 0
 	} = nowPlaying ?? {};
-	const t = translator(useLocale());
 	const track = data?.track;
-
-	if (isLoading) {
-		return (
-			<div className="spotify-terminal" aria-busy="true">
-				<div
-					className="spotify-terminal__art spotify-terminal__skeleton"
-					aria-hidden
-				/>
-				<div className="spotify-terminal__meta" aria-hidden>
-					<span className="spotify-terminal__skeleton" />
-					<span className="spotify-terminal__skeleton" />
-					<span className="spotify-terminal__skeleton" />
-				</div>
-				<span className="sr-only">
-					{t("Loading Spotify…", "Laadin Spotify andmeid…")}
-				</span>
-			</div>
-		);
-	}
-	if (!track) {
-		return (
-			<p className="spotify-terminal__notice">
-				{failed
-					? t(
-							"Spotify is temporarily unavailable.",
-							"Spotify pole praegu saadaval."
-					  )
-					: t(
-							"No recent Spotify activity.",
-							"Pole hiljuti Spotifys muusikat kuulanud."
-					  )}
-			</p>
-		);
-	}
-
-	const copies = data.shelfRecords;
-	const singleCopy = copies?.length === 1 ? copies[0] : undefined;
-	const { isPlayingNow, isPaused } = data;
-	const duration = track.duration_ms;
-	const elapsed = Math.max(0, Math.min(progressMs, duration));
-	const StatusIcon = isPlayingNow
-		? isPaused
-			? PauseIcon
-			: PlayIcon
-		: ClockIcon;
+	const current = Boolean(track && data?.isPlayingNow);
+	const playing = current && !data?.isPaused;
+	const historyLabel = t("Listening history", "Kuulamisajalugu");
+	const heading = !track
+		? t("On Spotify", "Spotifys")
+		: !current
+		? t("Last played", "Viimati kuulatud")
+		: playing
+		? t("Now playing", "Praegu mängib")
+		: t("Paused", "Pausil");
 
 	return (
-		<div className="spotify-terminal">
-			<Image
-				src={getAlbumArtUrl(track)}
-				alt=""
-				width={128}
-				height={128}
-				className="spotify-terminal__art"
-			/>
-			<div className="spotify-terminal__meta">
-				<div
-					className="spotify-terminal__status"
-					data-playing={(isPlayingNow && !isPaused) || undefined}
+		<>
+			<div className="home-section__heading">
+				<h2 id="listening-heading">
+					{heading}
+					{playing && (
+						<span className="listening__levels" aria-hidden>
+							<span />
+							<span />
+							<span />
+							<span />
+						</span>
+					)}
+				</h2>
+				<p className="home-command" aria-hidden>
+					<b>$</b> {spotifyCommand}
+				</p>
+				{track && !current && playedAgo && (
+					<time
+						className="listening__when"
+						dateTime={data.playedAt ?? undefined}
+					>
+						<ClockIcon aria-hidden />
+						{playedAgo}
+					</time>
+				)}
+				<IntentLink
+					className="listening__history focus-ring"
+					href="/physical-media#spotify-listening"
+					aria-label={historyLabel}
 				>
-					<StatusIcon aria-hidden="true" />
-					{isPlayingNow
-						? isPaused
-							? t("Paused", "Pausil")
-							: t("Now playing", "Praegu mängib")
-						: t("Last played", "Viimati kuulatud")}
-					{!isPlayingNow && playedAgo && ` · ${playedAgo}`}
+					<span className="listening__full">{historyLabel}</span>
+					<span className="listening__short">
+						{t("History", "Ajalugu")}
+					</span>
+					<span aria-hidden>→</span>
+				</IntentLink>
+			</div>
+			{isLoading ? (
+				<div className="listening" aria-busy="true">
+					<div className="listening__placeholder" aria-hidden />
+					<span className="sr-only">
+						{t("Loading Spotify…", "Laadin Spotify andmeid…")}
+					</span>
 				</div>
-				<a
-					className="spotify-terminal__track home__link--pro focus-ring"
-					href={track.external_urls.spotify}
-				>
-					{track.name}
-				</a>
-				<div>{track.artists.map(artist => artist.name).join(", ")}</div>
-				<div className="spotify-terminal__album">
+			) : track ? (
+				<ListeningTrack
+					track={track}
+					year={nowPlaying?.releaseYear}
+					copies={data.shelfRecords}
+					elapsed={current ? progressMs : undefined}
+				/>
+			) : (
+				<p className="home-section__copy">
+					{failed
+						? t(
+								"Spotify is temporarily unavailable.",
+								"Spotify pole praegu saadaval."
+						  )
+						: t(
+								"No recent Spotify activity.",
+								"Pole hiljuti Spotifys muusikat kuulanud."
+						  )}
+				</p>
+			)}
+		</>
+	);
+}
+
+function ListeningTrack({
+	track,
+	year,
+	copies,
+	elapsed
+}: {
+	track: SpotifyApi.TrackObjectFull;
+	year?: string | null;
+	copies?: ShelfRecord[];
+	elapsed?: number;
+}) {
+	const t = translator(useLocale());
+	const singleCopy = copies?.length === 1 ? copies[0] : undefined;
+	const duration = track.duration_ms;
+
+	return (
+		<div className="listening">
+			<div className="listening__sleeve">
+				<Image
+					src={getAlbumArtUrl(track)}
+					alt=""
+					width={192}
+					height={192}
+					className="listening__art"
+				/>
+			</div>
+			<div className="listening__info">
+				<h3 className="listening__title">{track.name}</h3>
+				<p className="listening__artist">
+					{track.artists.map(artist => artist.name).join(", ")}
+				</p>
+				<p className="listening__album">
 					<span className="sr-only">Album: </span>
 					{singleCopy ? (
 						<IntentLink
-							className="home__link--pro focus-ring"
+							className="listening__record focus-ring"
 							href={copyHref(singleCopy.copyId)}
 						>
 							{track.album.name}
@@ -222,11 +259,15 @@ function SpotifyTerminal({ nowPlaying }: { nowPlaying?: PlaybackState }) {
 					) : (
 						track.album.name
 					)}
-				</div>
+					{year && ` · ${year}`}
+					{elapsed === undefined &&
+						duration > 0 &&
+						` · ${formatDuration(duration)}`}
+				</p>
 			</div>
-			{isPlayingNow && duration > 0 && (
-				<div className="spotify-terminal__time">
-					{formatDuration(elapsed)}
+			{elapsed !== undefined && duration > 0 && (
+				<div className="listening__progress">
+					{formatDuration(Math.max(0, Math.min(elapsed, duration)))}
 					<progress
 						aria-label={t("Track progress", "Loo edenemine")}
 						max={duration}
@@ -235,16 +276,25 @@ function SpotifyTerminal({ nowPlaying }: { nowPlaying?: PlaybackState }) {
 					{formatDuration(duration)}
 				</div>
 			)}
-			<div className="spotify-terminal__shelf">
+			<div className="listening__links">
+				<a
+					className="listening__open focus-ring"
+					href={track.external_urls.spotify}
+				>
+					{t("Listen on Spotify", "Kuula Spotifys")}{" "}
+					<ArrowUpRightIcon aria-hidden />
+				</a>
 				{copies?.length ? (
-					<>
-						<span>{t("Collection", "Plaadikogu")}</span>
-						<ShelfMatches copies={copies} />
-					</>
-				) : copies ? (
-					t("Not on my shelf", "Minu riiulil pole")
+					<ShelfMatches copies={copies} />
 				) : (
-					t("Shelf unavailable", "Riiuli andmed pole saadaval")
+					<span className="listening__availability">
+						{copies
+							? t("Not on my shelf", "Minu riiulil pole")
+							: t(
+									"Shelf unavailable",
+									"Riiuli andmed pole saadaval"
+							  )}
+					</span>
 				)}
 			</div>
 		</div>
@@ -252,27 +302,29 @@ function SpotifyTerminal({ nowPlaying }: { nowPlaying?: PlaybackState }) {
 }
 
 export default function Spotify() {
-	const rootRef = useRef<HTMLDivElement>(null);
+	const rootRef = useRef<HTMLElement>(null);
 	const { hasAppeared, isVisible } = useInViewport(rootRef);
-	const loading = <SpotifyTerminal />;
+	const loading = <ListeningSection />;
 
 	return (
-		<div
+		<section
+			id="spotify"
+			aria-labelledby="listening-heading"
 			ref={rootRef}
-			className="spotify-root"
+			className="home-section spotify-root"
 			data-visible={isVisible || undefined}
 		>
 			{hasAppeared ? (
 				<Suspense fallback={loading}>
 					<SpotifyPlayback isVisible={isVisible}>
 						{nowPlaying => (
-							<SpotifyTerminal nowPlaying={nowPlaying} />
+							<ListeningSection nowPlaying={nowPlaying} />
 						)}
 					</SpotifyPlayback>
 				</Suspense>
 			) : (
 				loading
 			)}
-		</div>
+		</section>
 	);
 }

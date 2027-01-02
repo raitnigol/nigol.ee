@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeDetails, HomeProfile } from "../src/components/HomeProfile";
+import Spotify from "../src/components/Spotify";
 import { HomeTerminals } from "../src/components/HomeTerminals";
 import { copypastas } from "../src/data/copypastas";
 import { pickCopypasta } from "../src/lib/copypasta";
@@ -24,7 +25,7 @@ test("the initial profile includes the name, collection and all eight labelled p
 });
 
 test("profile and terminal shortcuts target sections in the initial document", () => {
-	const html = [HomeProfile, HomeDetails, HomeTerminals]
+	const html = [HomeProfile, HomeDetails, Spotify, HomeTerminals]
 		.map(component => renderToStaticMarkup(createElement(component)))
 		.join("");
 	const targets = [...html.matchAll(/href="#([^"]+)"/g)].map(

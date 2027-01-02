@@ -126,7 +126,8 @@ function siteShortcuts(locale: Locale) {
 			kind: "Page",
 			name: t("Now playing", "Praegu mängib"),
 			href: "/#spotify",
-			detail: "Spotify"
+			detail: "Spotify",
+			tags: "last played viimati kuulatud"
 		},
 		{
 			kind: "Page",

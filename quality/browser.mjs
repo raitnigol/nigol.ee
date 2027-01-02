@@ -156,7 +156,21 @@ async function search(page) {
 			Math.abs(numbers[0].left - numbers[1].left) < 1,
 			"Shelf counts are indented"
 		);
-	await page.locator(".spotify-root").scrollIntoViewIfNeeded();
+	const spotify = page.locator(".home-shelf + #spotify.home-section");
+	await spotify.scrollIntoViewIfNeeded();
+	await spotify.getByRole("heading", { name: "Now playing" }).waitFor();
+	assert.equal(
+		await spotify
+			.getByRole("link", { name: "Listening history" })
+			.getAttribute("href"),
+		"/physical-media#spotify-listening"
+	);
+	assert.equal(
+		await page
+			.locator("#spotify + .home-terminals > .home-terminal")
+			.count(),
+		2
+	);
 	await page.getByText("Not on my shelf", { exact: true }).waitFor();
 	await page.getByRole("progressbar", { name: "Track progress" }).waitFor();
 	const mark = page.locator("link[data-playback-icon]");

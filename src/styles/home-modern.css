@@ -412,22 +412,9 @@
 	text-underline-offset: 0.25em;
 	min-height: 2.75rem;
 }
-.home-cowsay-random,
-.spotify-terminal__find {
+.home-cowsay-random {
 	color: var(--home-mint);
 }
-.spotify-terminal__copy {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 1rem;
-}
-.spotify-terminal__copy a {
-	display: inline-flex;
-	min-height: 2rem;
-	align-items: center;
-	gap: 0.35em;
-}
-
 .home-terminals {
 	margin-block: 2rem var(--site-section-space);
 }
@@ -508,6 +495,7 @@
 }
 
 @media (scripting: none) {
+	.spotify-root,
 	.home-shelf,
 	.home-cowsay-random {
 		display: none;
@@ -637,7 +625,7 @@
 
 @media (max-width: 27.5rem) {
 	/* The title bar already identifies the host. Leave room to type. */
-	:is(#terminal, #spotify) .home-terminal__host {
+	#terminal .home-terminal__host {
 		display: none;
 	}
 }
