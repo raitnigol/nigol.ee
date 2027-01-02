@@ -48,7 +48,12 @@ function dimensions(format: Format, packaging: string | null) {
 			thicknessMm: 24,
 			basis
 		};
-	if (format === "cd" && (!label || /^jewel(?: case)?$/.test(label)))
+	// Use the single jewel estimate for standard Super Jewel Boxes. Keep the
+	// original packaging label on the edition and leave other sizes unplaced.
+	if (
+		format === "cd" &&
+		(!label || label === "super jewel box" || /^jewel(?: case)?$/.test(label))
+	)
 		return {
 			kind: "jewel",
 			heightMm: 125,
