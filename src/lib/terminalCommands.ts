@@ -1,5 +1,8 @@
 import { type Locale, translator } from "./i18n";
 
+export const shelfCommand = "ls shelf/";
+export const spotifyCommand = "playerctl metadata";
+
 // Fixed local destinations only. Never pass the input to a URL, shell or API.
 export function shortcutsFor(locale: Locale) {
 	const t = translator(locale);
@@ -15,7 +18,12 @@ export function shortcutsFor(locale: Locale) {
 		["cat about.txt", "#about", t("Beyond work", "Väljaspool tööd")],
 		["cat music.txt", "#music", t("Music and art", "Muusika ja kunst")],
 		[
-			"spotifyctl status",
+			shelfCommand,
+			"/physical-media#collection",
+			t("Browse the collection", "Vaata plaadikogu")
+		],
+		[
+			spotifyCommand,
 			"#spotify",
 			t("Spotify activity", "Spotify kuulamine")
 		],
@@ -66,6 +74,8 @@ export function parseCommand(input: string) {
 	const text = normalize(input);
 	// This one stays out of help and autocomplete.
 	if (text === "meow") return text;
+	// Keep the previous Spotify shortcut working for returning visitors.
+	if (text === "spotifyctl status") return spotifyCommand;
 	return commands.find(name => name === text);
 }
 

@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 
-const SESSION_PROMPT = "guest@nigol.ee:~$";
+export function SessionPrompt() {
+	return (
+		<span className="home-terminal__prompt" aria-hidden>
+			<span className="home-terminal__host">guest@nigol.ee:</span>~$
+		</span>
+	);
+}
 
 export function TerminalWindow({
 	id,
@@ -38,9 +44,7 @@ export function TerminalCommand({
 	return (
 		<div className="home-terminal__block">
 			<p className="home-terminal__line">
-				<span className="home-terminal__prompt" aria-hidden>
-					{SESSION_PROMPT}
-				</span>{" "}
+				<SessionPrompt />{" "}
 				<span className="home-terminal__cmd">{command}</span>
 			</p>
 			{children ? (
@@ -53,9 +57,7 @@ export function TerminalCommand({
 export function IdlePrompt() {
 	return (
 		<p className="home-terminal__line home-terminal__line--idle">
-			<span className="home-terminal__prompt" aria-hidden>
-				{SESSION_PROMPT}
-			</span>{" "}
+			<SessionPrompt />{" "}
 			<span className="home-terminal__cursor" aria-hidden />
 		</p>
 	);

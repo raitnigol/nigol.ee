@@ -3,7 +3,7 @@ import useSWR from "swr";
 import { usePlaybackIcon } from "./usePlaybackIcon";
 
 import type { NowPlayingResponseSuccess } from "../lib/nowPlaying";
-import { formatPlayedAt } from "../lib/spotify";
+import { formatPlayedAt, getReleaseYear } from "../lib/spotify";
 import { useLocale } from "./useLocale";
 
 const NOW_PLAYING_KEY = "/api/nowPlaying";
@@ -92,6 +92,7 @@ function useNowPlaying(isVisible: boolean) {
 		data,
 		failed: sample?.available === false,
 		isLoading: !sample,
+		releaseYear: getReleaseYear(data?.track?.album.release_date),
 		playedAgo: data?.playedAt
 			? formatPlayedAt(data.playedAt, locale)
 			: null,

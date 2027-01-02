@@ -1,9 +1,11 @@
 import "../styles/home-terminal.scss";
 import "../styles/home-modern.css";
+import "../styles/home-listening.css";
 import "../styles/terminal-prompt.css";
 import { Clock } from "../components/Clock";
 import { HomeDetails, HomeProfile } from "../components/HomeProfile";
 import { HomeShelf } from "../components/HomeShelf";
+import Spotify from "../components/Spotify";
 import { HomeTerminals } from "../components/HomeTerminals";
 import { JsonLd } from "../components/JsonLd";
 import { profileSchemaFor } from "../lib/profileSchema";
@@ -35,6 +37,7 @@ export function Home({ locale }: { locale: Locale }) {
 				<HomeProfile locale={locale} />
 				<HomeDetails locale={locale} />
 				<HomeShelf locale={locale} />
+				<Spotify />
 				<HomeTerminals locale={locale} />
 				<blockquote className="home__greeting" lang="en">
 					<p>

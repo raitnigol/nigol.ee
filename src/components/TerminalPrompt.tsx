@@ -12,6 +12,7 @@ import {
 	shortcutsFor,
 	type Command
 } from "../lib/terminalCommands";
+import { SessionPrompt, TerminalCommand } from "./TerminalWindow";
 import { NekoFace } from "./NekoFace";
 import { IntentLink } from "./IntentLink";
 
@@ -62,6 +63,15 @@ export function TerminalPrompt({
 
 	useEffect(() => () => pending.current?.abort(), []);
 
+	// New output appears above the prompt. Keep the next command in reach.
+	useEffect(() => {
+		if (result && result !== "loading")
+			field.current?.scrollIntoView({
+				block: "nearest",
+				behavior: "instant"
+			});
+	}, [result]);
+
 	async function pickRecord(neko = false) {
 		const request = new AbortController();
 		pending.current = request;
@@ -93,7 +103,7 @@ export function TerminalPrompt({
 
 	function edit(text: string) {
 		pending.current?.abort();
-		setResult(null);
+		if (result === "loading") setResult(null);
 		setCursor(null);
 		setLine(text);
 	}
@@ -142,7 +152,7 @@ export function TerminalPrompt({
 		if (event.key === "ArrowUp" && history.length) {
 			event.preventDefault();
 			pending.current?.abort();
-			setResult(null);
+			if (result === "loading") setResult(null);
 			setCursor(Math.max(0, (cursor ?? history.length) - 1));
 		} else if (event.key === "ArrowDown" && cursor !== null) {
 			event.preventDefault();
@@ -158,82 +168,22 @@ export function TerminalPrompt({
 	const commit = process.env.NEXT_PUBLIC_COMMIT_SHA;
 	return (
 		<div className="terminal-prompt">
-			<form
-				onSubmit={event => {
-					event.preventDefault();
-					run(value.trim() ? parseCommand(value) : "help");
-				}}
-				autoComplete="off"
-			>
-				<label htmlFor="terminal-command">
-					<span aria-hidden="true">
-						<span>guest@nigol.ee:</span>~$
-					</span>
-					<span className="sr-only">
-						{t("Terminal command", "Terminali käsk")}
-					</span>
-				</label>
-				<input
-					id="terminal-command"
-					ref={field}
-					value={value}
-					onChange={event => edit(event.target.value)}
-					onKeyDown={keyDown}
-					autoCapitalize="none"
-					autoCorrect="off"
-					enterKeyHint="go"
-					spellCheck={false}
-					aria-describedby="terminal-hint"
-					maxLength={64}
-					placeholder={t("Type help", "Trüki help")}
-				/>
-				<button type="submit">
-					{t("Run", "Käivita")} <span aria-hidden="true">↵</span>
-				</button>
-			</form>
-			<div className="terminal-hints">
-				<span id="terminal-hint">
-					{t(
-						"Site shortcuts only. Tab to complete. ↑ ↓ for history.",
-						"Ainult saidi otseteed. Tab lõpetab käsu, ↑ ↓ näitavad ajalugu."
-					)}
-				</span>
-				<div>
-					{["help", "history", "clear"].map(name => (
-						<button
-							type="button"
-							key={name}
-							onClick={() => run(parseCommand(name))}
-						>
-							{name}
-						</button>
-					))}
-				</div>
-			</div>
 			<div role="status" aria-atomic="true" className="terminal-output">
-				{matches.length > 0 ? (
-					<div className="terminal-options">
-						<span>{t("Complete", "Täienda käsku")}</span>
-						{matches.map(name => (
-							<button
-								type="button"
-								key={name}
-								onClick={() => {
-									edit(name);
-									field.current?.focus();
-								}}
-							>
-								{name}
-							</button>
-						))}
-					</div>
-				) : (
-					<>
+				{result === "unknown" &&
+					t(
+						"Unknown command. Try help.",
+						"Tundmatu käsk. Proovi käsku help."
+					)}
+				{result && result !== "unknown" && (
+					<TerminalCommand
+						key={history.at(-1)}
+						command={history.at(-1)}
+					>
 						{result === "loading" &&
 							t("Picking a record…", "Valin plaati…")}
 						{result === "empty" &&
 							t("The shelf is empty.", "Riiul on tühi.")}
-						{result && typeof result === "object" && (
+						{typeof result === "object" && (
 							<div className="terminal-pick">
 								<NekoFace />
 								<div>
@@ -269,11 +219,6 @@ export function TerminalPrompt({
 								</button>
 							</>
 						)}
-						{result === "unknown" &&
-							t(
-								"Unknown command. Try help.",
-								"Tundmatu käsk. Proovi käsku help."
-							)}
 						{result === "neofetch" && (
 							<dl className="terminal-stack">
 								<div>
@@ -359,8 +304,85 @@ export function TerminalPrompt({
 								)}
 							</div>
 						)}
-					</>
+					</TerminalCommand>
 				)}
+			</div>
+			<form
+				onSubmit={event => {
+					event.preventDefault();
+					run(value.trim() ? parseCommand(value) : "help");
+				}}
+				autoComplete="off"
+			>
+				<label htmlFor="terminal-command">
+					<SessionPrompt />
+					<span className="sr-only">
+						{t("Terminal command", "Terminali käsk")}
+					</span>
+				</label>
+				<span className="terminal-entry">
+					<input
+						id="terminal-command"
+						ref={field}
+						value={value}
+						onChange={event => edit(event.target.value)}
+						onKeyDown={keyDown}
+						autoCapitalize="none"
+						autoCorrect="off"
+						enterKeyHint="go"
+						spellCheck={false}
+						aria-describedby="terminal-hint"
+						maxLength={64}
+					/>
+					{!value && (
+						<span className="home-terminal__cursor" aria-hidden />
+					)}
+				</span>
+				<button
+					type="submit"
+					aria-label={t("Run command", "Käivita käsk")}
+					title={t("Run command", "Käivita käsk")}
+				>
+					<span aria-hidden="true">↵</span>
+				</button>
+			</form>
+			<div role="status" aria-atomic="true">
+				{matches.length > 0 && (
+					<div className="terminal-options">
+						<span>{t("Complete", "Täienda käsku")}</span>
+						{matches.map(name => (
+							<button
+								type="button"
+								key={name}
+								onClick={() => {
+									edit(name);
+									field.current?.focus();
+								}}
+							>
+								{name}
+							</button>
+						))}
+					</div>
+				)}
+			</div>
+			<div className="terminal-hints">
+				<span id="terminal-hint">
+					{t(
+						"Site shortcuts only. Tab to complete. ↑ ↓ for history.",
+						"Ainult saidi otseteed. Tab lõpetab käsu, ↑ ↓ näitavad ajalugu."
+					)}
+				</span>
+				<div>
+					{["help", "history", "clear"].map(name => (
+						<button
+							type="button"
+							key={name}
+							onClick={() => run(parseCommand(name))}
+						>
+							{name}
+						</button>
+					))}
+				</div>
 			</div>
 		</div>
 	);

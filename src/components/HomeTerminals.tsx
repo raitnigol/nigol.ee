@@ -6,7 +6,6 @@ import { IntentLink } from "./IntentLink";
 import { TerminalPrompt } from "./TerminalPrompt";
 import { copypastas } from "../data/copypastas";
 import { CowsayTerminal } from "./CowsayTerminal";
-import Spotify from "./Spotify";
 import { SshTranscript } from "./SshTranscript";
 import { IdlePrompt, TerminalCommand, TerminalWindow } from "./TerminalWindow";
 
@@ -15,17 +14,6 @@ export function HomeTerminals({ locale = "en" }: { locale?: Locale }) {
 	const shortcuts = shortcutsFor(locale);
 	return (
 		<div className="home-terminals">
-			<TerminalWindow
-				id="spotify"
-				title="guest@nigol.ee — spotify"
-				ariaLabel={t("Spotify activity", "Spotify kuulamine")}
-			>
-				<TerminalCommand command="spotifyctl status">
-					<Spotify showArtwork />
-				</TerminalCommand>
-				<IdlePrompt />
-			</TerminalWindow>
-
 			<TerminalWindow
 				title="guest@nigol.ee — ssh"
 				ariaLabel={t("SSH session", "SSH-seanss")}

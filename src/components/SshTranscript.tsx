@@ -7,7 +7,11 @@ import {
 	markHomeTerminalIntroSeen
 } from "../lib/homeTerminal";
 import type { Locale } from "../lib/i18n";
-import { formatSshLastLogin, sshLoginBanner } from "../lib/sshTranscript";
+import {
+	formatSshLastLogin,
+	sshHostVerification,
+	sshLoginBanner
+} from "../lib/sshTranscript";
 
 export function SshTranscript({ locale }: { locale: Locale }) {
 	const command = useRef<HTMLSpanElement>(null);
@@ -84,18 +88,25 @@ export function SshTranscript({ locale }: { locale: Locale }) {
 				</span>
 			</p>
 			<div ref={output} className="home-terminal__ssh-output">
-				{sshLoginBanner(locale).map(line => (
-					<p
-						key={line}
-						className="home-terminal__line home-terminal__line--muted"
-					>
-						{line}
-					</p>
-				))}
+				<div className="home-terminal__host-verification">
+					{sshHostVerification(locale).map(transcriptLine)}
+				</div>
+				{sshLoginBanner(locale).map(transcriptLine)}
 				<p className="home-terminal__line home-terminal__line--muted">
 					{lastLogin}
 				</p>
 			</div>
 		</div>
+	);
+}
+
+function transcriptLine(line: string) {
+	return (
+		<p
+			key={line}
+			className="home-terminal__line home-terminal__line--muted"
+		>
+			{line}
+		</p>
 	);
 }

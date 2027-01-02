@@ -1,38 +1,53 @@
 .terminal-prompt {
-	margin-top: 0.9rem;
+	margin-top: 0.5rem;
 	max-width: 80ch;
 	color: var(--text-secondary);
-	font: 1rem/1.5 var(--home-mono);
 	overflow-wrap: anywhere;
 }
 .terminal-prompt form {
 	display: flex;
 	align-items: center;
-	background: #101113;
-	gap: 0.8rem;
-	border: 1px solid #73737d;
-	border-radius: 0.4rem;
-	padding-inline: 0.8rem 0.35rem;
-}
-.terminal-prompt form:focus-within {
-	outline: 2px solid var(--home-mint);
-	outline-offset: 1px;
+	gap: 1ch;
 }
 .terminal-prompt label {
-	color: var(--home-mint);
+	display: flex;
+	align-items: center;
+	min-height: 2.75rem;
 	cursor: text;
+	white-space: nowrap;
 }
-.terminal-prompt input {
-	min-width: 0;
+.terminal-entry {
+	display: grid;
+	align-items: center;
 	flex: 1;
-	padding: 0.7rem 0;
+	min-width: 0;
+}
+.terminal-entry input,
+.terminal-entry .home-terminal__cursor {
+	grid-area: 1 / 1;
+}
+.terminal-entry input {
+	width: 100%;
+	min-width: 0;
+	min-height: 2.75rem;
+	padding: 0;
 	background: transparent;
 	color: var(--text-primary);
+	font: inherit;
 	caret-color: var(--home-mint);
 	outline: none;
 }
-.terminal-prompt input::placeholder {
-	color: #b4b4bf;
+.terminal-entry .home-terminal__cursor {
+	pointer-events: none;
+	background: var(--home-mint);
+}
+.terminal-entry input:focus + .home-terminal__cursor {
+	display: none;
+}
+.terminal-prompt form:focus-within .home-terminal__prompt {
+	color: var(--home-mint);
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
 }
 .terminal-prompt button,
 .terminal-output a {
@@ -48,11 +63,14 @@
 	text-underline-offset: 0.2em;
 }
 .terminal-prompt form button {
-	padding-inline: 0.55rem;
-	color: var(--home-mint);
+	justify-content: center;
+	width: 2.75rem;
+	color: var(--text-subtle);
+	font-size: 1.25rem;
 }
-.terminal-prompt form button span {
-	font-size: 1.2em;
+.terminal-prompt form button:hover,
+.terminal-prompt form:focus-within button {
+	color: var(--home-mint);
 }
 .terminal-prompt button:focus-visible {
 	outline-offset: 0;
@@ -67,20 +85,20 @@
 }
 .terminal-hints {
 	justify-content: space-between;
-	padding-top: 0.25rem;
-	color: #b8b8c2;
+	color: var(--text-subtle);
 	font-size: 0.8125rem;
 }
 .terminal-hints button {
 	font-size: 0.875rem;
 }
-.terminal-output {
-	font-size: 0.9375rem;
-}
 .terminal-output:not(:empty) {
-	border-top: var(--home-rule);
-	margin-top: 0.4rem;
-	padding-top: 0.8rem;
+	margin-block: 0.5rem;
+}
+.terminal-output .home-terminal__output {
+	max-height: min(45svh, 22rem);
+	overflow-y: auto;
+	padding-inline: 0.2rem;
+	font-size: 0.9375rem;
 }
 .terminal-output :is(button, a) {
 	color: var(--home-mint);
@@ -111,22 +129,17 @@
 .terminal-stack dt {
 	color: var(--home-mint);
 }
-@media (max-width: 42rem) {
-	.terminal-prompt label > span > span {
+@media (hover: none) and (pointer: coarse) {
+	.terminal-hints #terminal-hint {
 		display: none;
 	}
-	.terminal-prompt form {
-		gap: 0.4rem;
-		padding-inline: 0.6rem 0.1rem;
-	}
-	.terminal-hints {
-		padding-top: 0.8rem;
-	}
+}
+@media (max-width: 42rem) {
 	.terminal-help > div {
 		grid-template-columns: 1fr;
 		padding-bottom: 0.7rem;
 	}
-	.terminal-output {
+	.terminal-output .home-terminal__output {
 		font-size: 0.875rem;
 	}
 }
