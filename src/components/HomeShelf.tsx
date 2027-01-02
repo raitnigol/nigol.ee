@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { previewSize, type CollectionPreview } from "../lib/collectionPreview";
 import { type Locale, translator } from "../lib/i18n";
 import { shelfHeading, shelfRetry } from "../lib/homeTerminal";
+import { shelfCommand } from "../lib/terminalCommands";
 import { unit } from "./collection/collectionLabels";
 import { recordPath } from "../lib/recordPath";
 import { RecordArt } from "./collection/RecordArt";
@@ -18,6 +19,7 @@ async function fetchPreview(url: string): Promise<CollectionPreview> {
 
 export function HomeShelf({ locale }: { locale: Locale }) {
 	const t = translator(locale);
+	const historyLabel = t("Collection history", "Plaadikogu ajalugu");
 	const { ref, inView } = useInView({
 		rootMargin: "400px",
 		fallbackInView: true
@@ -42,7 +44,7 @@ export function HomeShelf({ locale }: { locale: Locale }) {
 			<div className="home-section__heading">
 				<h2 id="shelf-heading">{shelfHeading(locale)}</h2>
 				<p className="home-command" aria-hidden="true">
-					<b>$</b> cat shelf.txt
+					<b>$</b> {shelfCommand}
 				</p>
 				{counts && (
 					<nav
@@ -61,12 +63,6 @@ export function HomeShelf({ locale }: { locale: Locale }) {
 									href={`/physical-media?format=${format}#collection`}
 									key={format}
 								>
-									<span
-										aria-hidden="true"
-										className="shelf-output"
-									>
-										&gt;
-									</span>
 									<strong>{amount}</strong>{" "}
 									{unit(format, amount, locale)}
 								</IntentLink>
@@ -75,13 +71,15 @@ export function HomeShelf({ locale }: { locale: Locale }) {
 						<IntentLink
 							className="focus-ring shelf-log"
 							href="/physical-media#collection-history"
-							aria-label={t(
-								"history of my collection",
-								"Plaadikogu ajalugu"
-							)}
+							aria-label={historyLabel}
 						>
-							<span aria-hidden="true">$</span>{" "}
-							<span>{t("history", "ajalugu")}</span>
+							<span className="shelf-log__full">
+								{historyLabel}
+							</span>
+							<span className="shelf-log__short">
+								{t("History", "Ajalugu")}
+							</span>
+							<span aria-hidden="true">→</span>
 						</IntentLink>
 					</nav>
 				)}

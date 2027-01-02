@@ -1,7 +1,7 @@
 import next from "next/package.json";
 import react from "react/package.json";
 import { type Locale, translator } from "../lib/i18n";
-import { shortcutsFor } from "../lib/terminalCommands";
+import { shortcutsFor, spotifyCommand } from "../lib/terminalCommands";
 import { IntentLink } from "./IntentLink";
 import { TerminalPrompt } from "./TerminalPrompt";
 import { copypastas } from "../data/copypastas";
@@ -20,10 +20,9 @@ export function HomeTerminals({ locale = "en" }: { locale?: Locale }) {
 				title="guest@nigol.ee — spotify"
 				ariaLabel={t("Spotify activity", "Spotify kuulamine")}
 			>
-				<TerminalCommand command="spotifyctl status">
-					<Spotify showArtwork />
+				<TerminalCommand command={spotifyCommand}>
+					<Spotify />
 				</TerminalCommand>
-				<IdlePrompt />
 			</TerminalWindow>
 
 			<TerminalWindow

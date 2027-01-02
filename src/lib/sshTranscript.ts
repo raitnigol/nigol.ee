@@ -1,6 +1,6 @@
 import { type Locale, translator } from "./i18n";
 
-export function sshLoginBanner(locale: Locale) {
+export function sshHostVerification(locale: Locale) {
 	const t = translator(locale);
 	return [
 		t(
@@ -16,7 +16,13 @@ export function sshLoginBanner(locale: Locale) {
 		t(
 			"Warning: Permanently added 'nigol.ee' (ED25519) to the list of known hosts.",
 			"Hoiatus: 'nigol.ee' (ED25519) lisati püsivalt tuntud serverite loendisse."
-		),
+		)
+	];
+}
+
+export function sshLoginBanner(locale: Locale) {
+	const t = translator(locale);
+	return [
 		t(
 			'Authenticated to nigol.ee using "publickey".',
 			"Autentimine serveris nigol.ee avaliku võtmega õnnestus."

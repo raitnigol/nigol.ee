@@ -45,6 +45,14 @@ test("the prompt only accepts complete shortcuts, with predictable case and spac
 	assert.equal(sharedPrefix(completions("help")), "");
 });
 
+test("shelf and player shortcuts work in the prompt, including the old player command", () => {
+	assert.deepEqual(completions("ls s"), ["ls shelf/"]);
+	assert.deepEqual(completions("playerctl"), ["playerctl metadata"]);
+	assert.equal(parseCommand("spotifyctl status"), "playerctl metadata");
+	assert.equal(parseCommand("ls shelf/.."), undefined);
+	assert.equal(parseCommand("playerctl play"), undefined);
+});
+
 test("command history is bounded and ignores immediate repeats", () => {
 	let history: Command[] = [];
 	for (let i = 0; i < 25; i++)

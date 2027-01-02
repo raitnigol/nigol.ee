@@ -158,6 +158,7 @@ async function search(page) {
 		);
 	await page.locator(".spotify-root").scrollIntoViewIfNeeded();
 	await page.getByText("Not on my shelf", { exact: true }).waitFor();
+	await page.getByRole("progressbar", { name: "Track progress" }).waitFor();
 	const mark = page.locator("link[data-playback-icon]");
 	await mark.waitFor({ state: "attached" });
 	await page.evaluate(() => window.dispatchEvent(new Event("offline")));
@@ -587,6 +588,21 @@ async function checkArtistLinks(page) {
 async function terminal(page) {
 	const field = page.getByRole("textbox", { name: "Terminal command" });
 	const output = page.locator("#terminal .terminal-output");
+	const login = await page.locator(".home-terminal__ssh-output").innerText();
+	assert.match(login, /Debian GNU\/Linux/);
+	if (
+		await page.evaluate(
+			() =>
+				matchMedia(
+					"(max-width: 42rem), (max-height: 32rem) and (pointer: coarse)"
+				).matches
+		)
+	)
+		assert.doesNotMatch(
+			login,
+			/authenticity|ED25519|fingerprint|known hosts/
+		);
+	else assert.match(login, /ED25519 key fingerprint/);
 	await field.fill("cat w");
 	await field.press("Tab");
 	assert.equal(await field.inputValue(), "cat work.txt");
@@ -606,6 +622,11 @@ async function terminal(page) {
 	else await help.click();
 	await output.getByRole("button", { name: "neofetch" }).click();
 	await output.getByText(/Next.js/).waitFor();
+	assert.equal(
+		await output.locator(".home-terminal__cmd").innerText(),
+		"neofetch"
+	);
+	assert((await output.boundingBox()).y < (await field.boundingBox()).y);
 	await scan(page, "Terminal output");
 	const empty = route => route.fulfill({ json: [] });
 	await page.route("**/api/search", empty);
